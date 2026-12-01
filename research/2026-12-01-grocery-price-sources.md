@@ -32,3 +32,7 @@ Not found: any free open feed of US per-store prices.
 Cost for ~1,000 daily users (GUESS): server $5-10 + SerpApi $75-150 = about $80-160/mo. Kroger and Flipp $0. Without SerpApi, about $10/mo.
 
 credits used: 19
+
+## Live test through Firecrawl Alexandria (1 Dec 2026, 15 credits, seen)
+Providers: walmart-com products/search (all prices; store chosen by Walmart from the proxy location, here Sacramento 95829), flipp-com deals/search_deals (weekly-ad sale prices by ZIP: Kroger, Publix, Meijer, Target, ALDI, Safeway...), traderjoes-com products/search (all prices per store code). Target-com provider has no prices.
+Eggs: Walmart Great Value Large 12 ct $1.67 · Kroger 18 ct $1.77 with digital coupon (Dec 2-8, ZIP 45202) · Publix Vital Farms BOGO · Meijer Happy Egg organic $6.79 · Trader Joe's pasture-raised dozen $5.99 (store 701 LA). 5 credits per lookup.
