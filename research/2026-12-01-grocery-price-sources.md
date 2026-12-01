@@ -44,3 +44,13 @@ Eggs: Walmart Great Value Large 12 ct $1.67 · Kroger 18 ct $1.77 with digital c
 - reddit.com/r/SideProject/comments/1x3p1ho: Firecrawl cannot read Reddit ("not supported").
 - Direct test from this cloud container to backflipp.wishabi.com, walmart.com and traderjoes.com: blocked by the environment network (code 000), so the free self-hosted path is NOT tested yet.
 - Cost note (guess): Firecrawl at 10k daily users ≈ 30k lookups/day × 5 credits ≈ 4.5M credits/month: far too expensive. Own scraper on a small server is the way; Walmart likely needs paid proxies.
+
+## Direct test, our own reader, no Firecrawl (1 Dec 2026, from a cloud server IP, seen)
+- **Flipp** keyless JSON `backflipp.wishabi.com/flipp/items/search?locale=en-us&postal_code=45202&q=eggs`: **works, free**, 200 OK. Kroger 18 ct $1.77 (to Dec 9), Ruler Foods $2.59, Fresh Thyme $1.99, Meijer $6.79, Publix BOGO.
+- **Walmart** search page: **blocked** (redirect to walmart.com/blocked, bot check).
+- **Trader Joe's** /api/graphql: **blocked** (Akamai "Access Denied").
+- Reading: server IPs get blocked by Walmart and Trader Joe's. Options: paid home proxies, or let each phone fetch its own prices (phone IP; guess, must be tested on a real phone).
+
+## Free servers (checked 1 Dec 2026)
+- GitHub Student Pack (needs proof of student status): Azure $100 credit; Heroku $13/month for 24 months (heroku.com/github-students). **DigitalOcean left the pack: credits expired 1 Aug 2026** (github.com/orgs/community/discussions/201240).
+- Not checked today (my knowledge): Cloudflare Workers free tier, Oracle Cloud Always Free VM.
