@@ -17,7 +17,7 @@ Anass. Solo founder in Morocco. Works 12-hour shifts, so his time and energy are
 1. **Look first.** Read the files, read real reviews, open the real store pages. Do not answer from memory when a fact decides money or a store submission.
 2. **Label what you know:** seen by me / a source says / my guess. Never present a guess as a fact.
 3. **Start from a real person's pain**, not from a feature list.
-4. **Constraints first:** US users, Morocco money rails for getting paid (playbook/07), one person, no server, small budget.
+4. **Constraints first:** US users, Morocco money rails for getting paid (playbook/07), one person, no big server (a small, cheap server is fine; see Hard rules), small budget.
 5. **Each app is its own world.** Its look, its feel and its one special thing come from its own users. Never reuse another app's design, mascot or loop (playbook/04, 05).
 6. **Small, shipped, measured.** Then decide: grow it, fix it, or kill it.
 7. **Check your work by looking at it.** Run it, screenshot it, test it. "Done" means you saw it work.
@@ -32,7 +32,7 @@ Anass. Solo founder in Morocco. Works 12-hour shifts, so his time and energy are
 - Android in Morocco = ads only (no purchases). iOS = purchases allowed. Re-check `research/` before every money decision.
 - Only art, sound and code we have the right to sell. Log every source and licence.
 - No dark patterns: no fake timers, no hidden prices, no rigged "almost won", no guilt notifications, nothing aimed at children.
-- User content stays on the phone unless Anass approves a server.
+- **Servers (Anass, 1 Dec 2026):** a small, cheap server is allowed when an app needs one (for example to hide an API key or fetch store prices). A big server (around $1,000 or more) needs Anass's yes. Paying for any server still follows the no-spending rule. User content stays on the phone by default.
 
 ## Git (Anass's rule, 13 Nov 2026)
 - **Commits are in Anass's name.** Before the first commit of a session, in this repo: `git config user.name "anosswb"` and `git config user.email "147461163+anosswb@users.noreply.github.com"`.
