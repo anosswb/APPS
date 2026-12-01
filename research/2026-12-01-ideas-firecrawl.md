@@ -150,3 +150,64 @@ Reddit:
 Audience (source says): about 13% of US households (~11M) own backyard chickens; paper cites 13% of 131.2M households. https://pmc.ncbi.nlm.nih.gov/articles/PMC10812673/
 
 Credits: 78 (8 for 4 package-finding searches + 25 app + 25 reviews + 20 for 10 searches). Errors: none. PoultryPal not checked. Enchlist not checked.
+
+# Round 2 (same day, 1 Dec 2026): 10 more niches
+Anass's bar for this round: **50+/100**. Server rule changed today: small cheap servers are allowed.
+
+| # | Idea | /40 (/100) | P cells | Key numbers (seen) | Links |
+|---|---|---|---|---|---|
+| 6 | **Wedding seating chart** (drag guests to tables, import list, print chart) | **27 (68)** | 3 | Play leader Table Tailor 50K+, **2.6★**, reviews: "Can only add 75 guests for the free version", "paywall popped up. Wasted time". Apple best: 404 ratings. | https://www.reddit.com/r/weddingplanning/comments/bcz6cn/good_seating_chart_apps/ · https://www.reddit.com/r/Weddingsunder10k/comments/1sp85us/0k_i_couldnt_find_a_good_app_to_build_my_seating/ |
+| 7 | **Hot tub care log** (test results, refill/filter reminders; no chemical advice) | **27 (68)** | 3 | No independent leader: TubTest 500+, Apple apps 0-5 ratings; only brand apps (FROG 4,939 Apple). ~12 new 2026 entrants. | https://www.reddit.com/r/hottub/comments/1n0enle/are_there_any_apps_to_help_manage_hot_tub/ |
+| 8 | **Warranty tracker** (photo of receipt, end date, reminder before it ends) | **26 (65)** | 2 | Leader Warranty Keeper 10K+ 4.3; Apple best 15 ratings; 20+ tiny entrants. No Reddit proof pulled. | https://play.google.com/store/apps/details?id=com.warranty_keeper |
+| 9 | **Potluck sign-up** (share a link, guests pick a dish without installing; small server) | **23 (58)** | 3 | YoBring 1K+, 1★ "People can't get into my event" (guests must install). Punchbowl 111K Apple is the adjacent giant. | https://www.reddit.com/r/thanksgiving/comments/1oqsizm/looking_for_an_app_to_text_tday_sign_up_to_family/ |
+
+Scores (Dem, Mon, Bld, Gap, Edge, Rch, Rsk, Hab): seating 4P 4G 4G 4P 1G 4G 5G 1G · hot tub 3P 3G 5G 4P 1G 3G 4G 4G · warranty 3G 3G 5G 4P 1G 4G 5G 1G · potluck 3P 2G 3G 4P 1G 4G 4G 2G.
+Not picked: home bar cocktail (My Cocktail Bar 1M+), sneakers (BoxedUp 21,932 Apple), roommate chores (Flatastic 500K+), dream journal (Dream Catcher 500K+), emergency binder (mid, no proof), watch collection (two trackers updated today, WristTrack 202 / ChronoQueue 194 ratings).
+Credits round 2: 116 (20 store searches, 3 web searches, 2 review pulls). **Total today: 311 of 1,000** (195 + 116).
+
+## Round 2 raw notes
+# Round 2 niche screen (US stores, seen 1 Dec 2026)
+Format: Play = installs, rating, title (package). Apple = ratings count, avg, price, last version.
+
+**1 Warranty tracker: WEAK.** Play: Warranty Keeper 10K+, 4.3 (com.warranty_keeper); WarrantyVault 100+ (com.vizaxis.warrantyvault); Warrantly 100+ (com.techbasi.warrantly); WarrantyWiz 100+ (com.nordicstack.warrantywiz); Value Guard 50+ (com.eazyverse.valueguard). Apple: Warranty Keeper App 15, 4.4, Free, 2 Nov 26; Warranty Tracker AI Coverage 10, 4.6, Free, 26 Aug 26; CoverKeep 3, 5.0; Covered 3, 5.0; rest 0. 20+ tiny entrants, nobody has traction.
+
+**2 Emergency info binder: MID.** Play: My SOS Family Emergency Alert 100K+, 3.6 (com.mysosfamily); Emergency Management Suite 10K+, 2.9; Emergency Info on Lock Screen 500+; Ready Kit 100+; Family Vault: Secure Binder 50+. Apple: Trustworthy Family OS 120, 4.28, Free, 24 Nov 26; Everplans 29, 4.24, Free, 18 Sep 26; My Family Life Binder 1, 5.0. Big adjacent (FamilyWall 5M+ Play / 25K Apple, Cozi 5M+) but they are calendars, not binders.
+
+**3 Wedding seating chart: WEAK on seating itself (adjacent giants).** Play: Table Tailor 50K+, 2.6 (toptable.matthewalner.com); Seated 5K+ (com.anniefalkllc.seated); Brindis 100+; Seating Chart Planner 100+ (com.veltislabs.weddingseating); Seating Charts Planner 100+ (com.seatpuzzle). Apple: Wedding Seating Chart Planner 404, 4.56, Free, 19 Nov 26; Wedding Seating Planner Lily 2; Seatful 3; Tablecharm 2; reSeated 2. Giants (planners, not seating): Zola 99.5K, The Knot 224K Apple; MyWed/WeddingWire/Bridebook 1M+ Play.
+
+**4 Roommate chores: MID.** Play: Nipto 500K+, 4.4 (com.nipto.niptoapp); Flatastic 500K+, 4.5 (com.flatastic.app); House Chores Cleaning Schedule 500K+, 4.4 (io.hometasker.android); Roommates/Rooms for Rent 100K+, 4.2 (rent, off-topic-ish); Tidywell 5K+, 4.3. Apple: House Chores Cleaning Schedule 3,018, 4.81, Free, 1 Dec 26; Flatastic 326, 4.74, Free, 2 Nov 26; Dwell 84, 4.57; Roomiz 5; BoBo 13.
+
+**5 Home bar cocktail: BIG LEADER.** Play: My Cocktail Bar 1M+, 4.7 (com.mybarapp.free); Cocktail Flow 1M+, 4.0 (hu.distinction.cflow); Cocktails Guru 500K+, 4.5; Mixel 100K+, 4.4; Make Me a Cocktail 10K+, 3.2. Apple: Cocktail Flow 21,481, 4.73, Free, 10 Nov 26; Make Me A Cocktail 2,320, 4.64; Mixel 1,557, 4.76; My Bar 1,245, 4.63 (last update Dec 2024); Cocktail Land 192.
+
+**6 Watch collection: WEAK for trackers (Chrono24 is a marketplace giant).** Play: Chrono24 1M+, 4.7 (com.chrono24.mobile); WatchCharts 50K+, 4.6 (com.watchcharts.watchcharts); Watch Identifier 10K+, 4.6; WatchBox game 10K+, 4.7; Klokker 1K+, 5.0. Apple: Chrono24 70,511, 4.88; WristTrack 202, 4.89, Free, 1 Dec 26; ChronoQueue 194, 4.93, Free, 1 Dec 26; WatchBox game 402, 4.77; Watch Collection Orio 26. Collector trackers: nobody above 1K ratings.
+
+**7 Dream journal: MID.** Play: Dream Catcher 500K+, 4.3 (com.vojtkovszky.dreamcatcher); Lucidity 100K+, 4.8 (ch.b3nz.lucidity); LucidMe 100K+, 3.6; Dream Journal Ultimate 100K+, 4.2; Oniri 10K+, 3.7. Apple: DreamApp 3,924, 4.57 (Jul 26); Oniri 3,882, 4.57 (19 Nov 26); Dream Dictionary 2,945, 4.55; DreamKeeper 596, 4.79 (last update Nov 2023); Dream Journal Ultimate 575, 4.47.
+
+**8 Hot tub care: WEAK (brand apps only).** Play: HTH Test to Swim 100K+, 4.6 (pool-brand tester, com.hthpools.tester.release); Care tube 5K+ (unclear); TubTest 500+, 4.8 (com.stevelucky.testtub); HTReminder 100+; Western Hot Tub 100+. Apple: FROG Water Care 4,939, 4.55 (spa-brand app, 5 Nov 26); PoolBoy 5; Hot Tub Buddy 1; TubTender 1; rest 0. About 12 new 2026 entrants, all under 10 ratings.
+
+**9 Sneaker collection: BIG LEADER.** Play: StockX 10M+, 4.3; Nike SNKRS 10M+, 4.2; Stadium Goods 500K+; BoxedUp 100K+, 4.6; Sole Retriever 100K+, 4.4. Apple: BoxedUp 21,932, 4.76; Unlaced 16,036, 4.74; Unboxed 839, 4.48; SoleCase 30; SneakerVault 16. Collection trackers (non-marketplace) are small.
+
+**10 Potluck sign up: WEAK.** Play: YoBring 1K+, 4.0 (com.yobring.app); BringThis 100+; Potluck Planner Guest List 50+; Potluck Planner 10+; Potluck Sign Up & Dish Planner 5+. (SignUp.com 10K+, 2.4 is generic volunteer sign-up.) Apple: Potluck Coordinator 28, 3.82, Free, 23 Nov 26; YoBring 47, 4.74, Free, 17 Nov 26; Dopotluck 13; Piknik 3; BringThis 1. Big adjacent: Punchbowl 111K Apple.
+
+## Top 3 for proof: wedding seating, potluck sign up, hot tub care
+Why: weak competition plus a big audience nearby (Zola/Knot, Punchbowl, millions of hot tub owners) and a wave of tiny 2026 entrants.
+
+**Wedding seating** (Reddit, seen in search snippets)
+- https://www.reddit.com/r/weddingplanning/comments/bcz6cn/good_seating_chart_apps/ : "I want to start working on my seating chart, and I'd love to do it from my phone (iPhone). Has anyone found a seating chart app that's actually good?"
+- https://www.reddit.com/r/Weddingsunder10k/comments/1sp85us/0k_i_couldnt_find_a_good_app_to_build_my_seating/ (title): "I couldn't find a good app to build my seating plan that I didn't have to ..." (pay). Also https://www.reddit.com/r/weddingplanning/comments/1mxvjsb/ : seating "approaches I tried", one tool "overkill for us".
+- Play reviews of Table Tailor (50K+, 2.6), verbatim: 1 star "Can only add 75 guests for the free version. Uninstall." / 2 stars "Got almost all the way through adding my guests and then a paywall popped up. Wasted time." Also 1 star: "Deceptively 'free' to let you put in work then be locked up." Pain = hidden paywall after data entry, no bulk import, no free-tier honesty.
+
+**Potluck sign up**
+- https://www.reddit.com/r/partyplanning/comments/1cws1nj/potluck_signup_sheet/ : "...coordinate a potluck for a relatively small bunny themed picnic..." (asking for a signup sheet).
+- https://www.reddit.com/r/thanksgiving/comments/1oqsizm/looking_for_an_app_to_text_tday_sign_up_to_family/ : "Looking for an app to text T-Day sign up to family. Any free apps out there? ... Punchbowl for the win (potluck in the options)."
+- https://www.reddit.com/r/Office365/comments/yrjas8/ : "The staff need to be able to see each other's responses so they don't all bring the same thing."
+- YoBring Play review (only 1 returned, count=20 gave 1): 1 star "doesn't work. People can't get into my event." (guests must install the app first = friction; a link-only flow is the gap).
+
+**Hot tub care**
+- https://www.reddit.com/r/hottub/comments/1n0enle/are_there_any_apps_to_help_manage_hot_tub/ : "Does anyone use any apps or websites to manage their Hot tub maintenance? I need help keeping track of tasks or test results etc. any recommendations ..."
+- https://www.reddit.com/r/hottub/comments/acli9w/best_spa_hot_tub_chemistry_management_apps/ : "Pool Cloud seems to be one of the best totally free apps. I found AquaChek and Leslie's - Pool Care helpful too."
+- Several hobbyists are launching their own (r/hottub TubTest v1.7, TestTub, r/pools AI strip reader): demand exists but nobody has scale. Reviews not pulled (credits).
+
+Reading: seating has the clearest, quotable complaint (paywall trap) and a big audience; potluck is the lowest-friction but lowest-money; hot tub has no leader but small ad/IAP ceiling and chemistry advice touches health-ish claims (avoid). My guess, not proven.
+
+credits used: 116 of 120 (Step 1: 100; Step 2: 3 searches x2 = 6, 2 review calls x5 = 10). Errors: none. Note: Reddit text is from search snippets only (not scraped). Full tool dumps in /root/.claude/projects/-home-user-APPS/e3f36418-e6e1-5aa5-9704-c53d2a7b4c91/tool-results/ (two files, jq-able). Terms: none requested.
