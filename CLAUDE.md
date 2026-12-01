@@ -69,7 +69,7 @@ Follow `CHEATSHEET.md` step by step (`/make-app`). It is the path from the idea 
 ## Skills (type the name)
 `/make-app` · `/find-ideas` · `/score-idea` · `/mine-reviews` · `/new-app` · `/app-world` · `/slop-check` · `/retention-plan` · `/money-plan` · `/release-check` · `/wrap-up`
 
-Web research: Firecrawl (`api.firecrawl.dev`) is connected in the cloud environment (key saved 21 Nov 2026, Anass's credits are limited). Use it to read store pages, Reddit and the web when the network blocks them directly. Save what you learn in `research/`.
+Web research: Firecrawl (`api.firecrawl.dev`) is connected in the cloud environment (key saved 21 Nov 2026). Credits on 1 Dec 2026: 10,822 left (free plan 1,000 a month, refresh on the 15th; one-time 10,000 until Nov 2027 and 400 more). Still count them and say the cost before a big run. Use it to read store pages, Reddit and the web when the network blocks them directly. Save what you learn in `research/`.
 
 ## Token rules (details in playbook/12)
 - **Anass's limit rule (21 Nov 2026, after a 40-agent run pushed his plan from 60% to 80% and hit the 5-hour limit):** before any job that could use a big part of his limit (many helpers, long research), say its size in calls and that it may hit the limit, and wait for his yes. Helpers run on Sonnet (`model: sonnet`), never on the main model; the main model only writes the goal and checks the result.
