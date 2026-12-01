@@ -36,3 +36,11 @@ credits used: 19
 ## Live test through Firecrawl Alexandria (1 Dec 2026, 15 credits, seen)
 Providers: walmart-com products/search (all prices; store chosen by Walmart from the proxy location, here Sacramento 95829), flipp-com deals/search_deals (weekly-ad sale prices by ZIP: Kroger, Publix, Meijer, Target, ALDI, Safeway...), traderjoes-com products/search (all prices per store code). Target-com provider has no prices.
 Eggs: Walmart Great Value Large 12 ct $1.67 · Kroger 18 ct $1.77 with digital coupon (Dec 2-8, ZIP 45202) · Publix Vital Farms BOGO · Meijer Happy Egg organic $6.79 · Trader Joe's pasture-raised dozen $5.99 (store 701 LA). 5 credits per lookup.
+
+## Anass's links, checked 1 Dec 2026 (Firecrawl scrape, 15 credits)
+- github.com/ScrapingBee/grocery-data-api (seen): MIT, 0 stars, Oct 2026. Tesco, ALDI UK and Walmart US only. Needs a paid ScrapingBee key; Walmart = 10 ScrapingBee credits per search page. Not free.
+- github.com/api-evangelist/walmart (seen): documentation only, no code. Lists Walmart Marketplace APIs (Prices, Promotions, Items...). Guess (my knowledge): these are seller APIs for setting your own prices, not for reading Walmart's shelf prices.
+- github.com/openfoodfacts/open-prices (seen): code AGPL-3.0, crowd-sourced prices; US data almost empty (413 stores, seen earlier).
+- reddit.com/r/SideProject/comments/1x3p1ho: Firecrawl cannot read Reddit ("not supported").
+- Direct test from this cloud container to backflipp.wishabi.com, walmart.com and traderjoes.com: blocked by the environment network (code 000), so the free self-hosted path is NOT tested yet.
+- Cost note (guess): Firecrawl at 10k daily users ≈ 30k lookups/day × 5 credits ≈ 4.5M credits/month: far too expensive. Own scraper on a small server is the way; Walmart likely needs paid proxies.
