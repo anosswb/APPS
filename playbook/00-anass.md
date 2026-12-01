@@ -38,7 +38,7 @@ What he asks for, again and again: **top-10 App Store quality** ("Duolingo, Finc
 - **One tap to the value:** "A button, when you click it, the clock starts."
 - **Do not make users feel bad.** He approved removing guilt words and the sad pet.
 - **Keep what he loves:** "Don't remove anything." Before deleting a feature, ask.
-- **No server, no AI bills in v1:** "Forget about AI." A feature that costs money per user needs a money plan first.
+- **No big server, no AI bills in v1** (small cheap servers are fine since 1 Dec 2026): "Forget about AI." A feature that costs money per user needs a money plan first.
 - **Speed:** "Keep going. Run jobs that touch different files side by side."
 
 ## His unfair advantages (use them when choosing ideas)
@@ -60,3 +60,4 @@ Long explanations · being asked the same thing twice · being asked to pay earl
 - 2026-11-13: approved the newspaper look of Paper Pines after seeing the screenshots ("it looks like a newspaper").
 - 2026-11-14 (Shift app): a screen with many colours, numbers and texts at once feels distracting to him, even when he loves the look. One job per screen, few colours, few words. He also asks for a font that feels special to the app.
 - 2026-11-21: had the arena skill removed ("burns usage for nothing good"). Wants new ideas proven with real store data and scored high, and every new app judged on its own, never tied to Paper Pines or the Shift app ("we are creators, not a brand"). Many helpers at once hit his usage limit: ask before any big job.
+- 2026-12-01: small, cheap servers are fine; "server" in his rule means a big one (around $1,000). Asked how a grocery price app gets prices and promos automatically.

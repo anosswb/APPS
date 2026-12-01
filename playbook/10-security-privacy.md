@@ -6,7 +6,7 @@ Small apps get into trouble in four ways: a leaked key, collecting data they did
 - **No accounts and no server in a first version.** User content stays on the phone. No account also means no password leaks and no account-deletion flow.
 - **Analytics:** anonymous, a fixed list of events, values are only numbers, true/false or names defined in code. Never free text the user typed, never contacts, location or photos. One switch turns it off. Hosted in the EU.
 - **Crash reports:** on, with personal data scrubbing on.
-- If an app ever needs a server: Anass approves first, with a cost and a privacy plan.
+- Small, cheap servers are allowed (Anass, 1 Dec 2026), for example to hide an API key. A big server (around $1,000 or more) needs Anass's yes. Any server that stores user content needs a privacy plan first.
 
 ## Secrets
 - No key, token or password in the repo, ever. `.env*` is in `.gitignore`; values live in the build service's secrets.
