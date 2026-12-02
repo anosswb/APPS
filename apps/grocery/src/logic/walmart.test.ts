@@ -29,4 +29,15 @@ describe('Walmart __NEXT_DATA__ (experimental)', () => {
     expect(walmartStatus('<html><title>Robot or human?</title><div id="px-captcha"></div></html>')).toBe('blocked');
     expect(walmartStatus('')).toBe('blocked');
   });
+  it('skips sponsored items and marketplace sellers, keeps Walmart and unknown sellers', () => {
+    const d = { items: [
+      { name: 'Great Value Pure Clover Honey, 12 oz', canonicalUrl: '/ip/a/1', priceInfo: { currentPrice: { price: 3.12 } }, sellerName: 'Walmart.com' },
+      { name: 'Sue Bee Clover Honey, 12 oz', canonicalUrl: '/ip/b/2', priceInfo: { currentPrice: { price: 4.48 } } },
+      { name: 'Raw Honey, 12 oz', canonicalUrl: '/ip/c/3', priceInfo: { currentPrice: { price: 2.1 } }, isSponsoredFlag: true },
+      { name: 'Manuka Honey 8 oz', canonicalUrl: '/ip/d/4', priceInfo: { currentPrice: { price: 18 } }, sellerName: 'Best Deals LLC' },
+      { name: 'Local Honey 16 oz', canonicalUrl: '/ip/e/5', priceInfo: { currentPrice: { price: 6 } }, sponsoredProduct: { spQs: 'x' } },
+    ] };
+    const page = `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(d)}</script>`;
+    expect(parseWalmartHtml(page).map((p) => p.name)).toEqual(['Great Value Pure Clover Honey, 12 oz', 'Sue Bee Clover Honey, 12 oz']);
+  });
 });

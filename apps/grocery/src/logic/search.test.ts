@@ -44,8 +44,10 @@ describe('buildSearch', () => {
     const sized = r.top.filter((d) => d.unit !== null);
     // Was: every unsized deal after every sized one. The audit (RC6) shows that hides cheap deals behind dear packs.
     expect(r.top.some((d) => d.unit === null && d.estUnit)).toBe(true);
+    // The #1 guard may push a unit price far below the others (under 35% of their median) to the end of the group.
     const vals = sized.map((d) => comparable(d.unit!).value);
-    expect(vals).toEqual([...vals].sort((a, b) => a - b));
+    const rest = vals.slice(0, -1);
+    expect(rest).toEqual([...rest].sort((a, b) => a - b));
   });
   it('18 eggs for $1.77 beats 12 eggs for $1.67 although one store has no size', () => {
     const wm = [item({ name: 'Great Value Cage-Free Large White Eggs, 12 Count', currentPrice: 1.67 })];
@@ -128,5 +130,23 @@ describe('store website names with dashes', () => {
     const r = buildSearch({ query: 'eggs', items, storeNames: ['Target', 'Kroger'], now: new Date('2026-12-02T17:00:00Z'), offsetMin: -300 });
     expect(r.top[0].item.merchant).toBe('Target');
     expect(r.top[0].multi).toBeFalsy();
+  });
+});
+
+describe('the #1 guard', () => {
+  it('keeps a real sale first even when premium items make the overall median high', () => {
+    const base = { merchantId: 1, prePriceText: null, postPriceText: null, saleStory: null, validFrom: null, validTo: null, imageUrl: null, logo: null, originalPrice: null, category: 'Food Items' };
+    const mk = (id: number, merchant: string, name: string, price: number) => ({ ...base, id, merchant, name, currentPrice: price });
+    const items = [
+      mk(1, 'Kroger', '18 ct Kroger Eggs', 1.77),
+      mk(2, 'Walmart', 'Great Value Large White Eggs, 12 Count', 1.67),
+      mk(3, 'Target', 'Large Eggs 12 ct', 1.79),
+      mk(4, 'Walmart', 'Pasture Raised Large Brown Eggs, 12 Count', 5.12),
+      mk(5, 'Walmart', 'Organic Large Brown Eggs, 12 Count', 4.98),
+      mk(6, 'Kroger', 'Free Range Organic Eggs 12 ct', 5.49),
+      mk(7, 'Target', 'Pasture Raised Eggs 12 ct', 6.29),
+    ];
+    const r = buildSearch({ query: 'eggs', items, storeNames: ['Kroger', 'Walmart', 'Target'], now: new Date('2026-12-02T17:00:00Z'), offsetMin: -300 });
+    expect(r.top[0].item.name).toBe('18 ct Kroger Eggs');
   });
 });
