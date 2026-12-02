@@ -104,5 +104,8 @@ export const size = {
   skeletonLine: 14,
 };
 
+/** Share of the screen height a bottom sheet may use. */
+export const ratio = { sheetMax: 0.88 };
+
 /** Durations in ms. */
 export const motion = { page: 260, sheet: 220, fade: 180, slide: 18 };

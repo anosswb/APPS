@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Pressable, Text, TextInput, View } from 'react-native';
 import { t } from '../i18n/en';
 import { Deal, dealsFor } from '../logic/compare';
 import { FlippItem, storeKey } from '../logic/flipp';
@@ -179,6 +179,7 @@ export function DealsScreen({ saved, deals, now, offsetMin, onAddQuery, onOpenIt
 
   return (
     <Screen>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScreenHeader title={t.deals.title} sub={t.deals.sub(count)} />
       <View style={s.search}>
         <Icon name="search" size={size.icon - 2} tint={c.mute} />
@@ -205,8 +206,10 @@ export function DealsScreen({ saved, deals, now, offsetMin, onAddQuery, onOpenIt
         contentContainerStyle={{ paddingBottom: bottom }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
         initialNumToRender={10}
       />
+      </KeyboardAvoidingView>
     </Screen>
   );
 }

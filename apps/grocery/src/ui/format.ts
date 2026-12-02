@@ -44,11 +44,24 @@ export function sizeText(d: Deal): string | null {
 }
 
 const SHORT_COND: Record<string, string> = { 'with digital coupon': 'digital coupon', 'with card': 'store card' };
+const LONG_COND: Record<string, string> = { 'with digital coupon': 'Needs the digital coupon', 'with card': 'Needs the store card' };
+
+/** One condition as a full sentence for the offer sheet. */
+export const conditionText = (c: string): string => LONG_COND[c] ?? c.charAt(0).toUpperCase() + c.slice(1);
+
+/** The product type for a subtitle ("Ground", "Pods"), left out when the name already says it. */
+export function kindText(d: Deal): string | null {
+  const label = d.kind?.label;
+  if (!label) return null;
+  return d.item.name.toLowerCase().includes(label.toLowerCase()) ? null : label;
+}
 
 /** "Kroger · Large Eggs 18 ct · digital coupon". The item name is cut to the first words by the screen's single line. */
 export function whereText(d: Deal, withStore: boolean): string {
   const parts: string[] = [];
   if (withStore) parts.push(d.item.merchant.trim());
+  const kind = kindText(d);
+  if (kind) parts.push(kind);
   if (d.item.name) parts.push(shortName(d.item.name));
   for (const c of d.price.conditions) parts.push(SHORT_COND[c] ?? c);
   return parts.join(' · ');
@@ -78,4 +91,13 @@ export function endDay(validTo: string | null, offsetMin: number): string | null
   if (Number.isNaN(ms)) return null;
   const d = new Date(ms + offsetMin * 60000);
   return `${WEEKDAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+}
+
+/** "Dec 2 - Dec 8" from the ad dates, in the phone's time zone. */
+export function validRange(validFrom: string | null, validTo: string | null, offsetMin: number): string | null {
+  const day = (iso: string | null) => endDay(iso, offsetMin)?.replace(/^\w+, /, '') ?? null;
+  const a = day(validFrom);
+  const b = day(validTo);
+  if (a && b) return `${a} - ${b}`;
+  return b ? `until ${b}` : a ? `from ${a}` : null;
 }

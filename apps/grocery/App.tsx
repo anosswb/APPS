@@ -23,6 +23,7 @@ import { AddSheet } from './src/ui/AddSheet';
 import { ConfirmSheet } from './src/ui/ConfirmSheet';
 import { soft } from './src/ui/haptics';
 import { Tab, TabBar } from './src/ui/TabBar';
+import { useKeyboardOpen } from './src/ui/useKeyboard';
 
 SplashScreen.preventAutoHideAsync().catch((e) => console.warn(`[splash] ${String(e)}`));
 
@@ -67,6 +68,8 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
   );
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const keyboardOpen = useKeyboardOpen();
+  const [storeFilter, setStoreFilter] = useState<string | null>(null);
 
   const setupDone = saved.zip !== null && saved.stores.length > 0;
   const hasWalmart = saved.stores.some((s) => s.key === 'walmart');
@@ -162,6 +165,8 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
         onRemoveAsk={setConfirm}
         onAdd={() => setAdding(true)}
         onZip={openZip}
+        storeFilter={saved.stores.some((x) => x.key === storeFilter) ? storeFilter : null}
+        onStoreFilter={setStoreFilter}
       />
     );
   } else if (tab === 'deals') {
@@ -184,11 +189,18 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
     );
   }
 
-  const full = overlay?.kind === 'item' || overlay?.kind === 'settings';
+  const full = overlay?.kind === 'settings';
   return (
     <>
       {screen}
-      {full ? null : <TabBar tab={tab} onTab={setTab} onAdd={() => setAdding(true)} />}
+      {full || keyboardOpen ? null : <TabBar
+          tab={tab}
+          onTab={(next) => {
+            setOverlay(null);
+            setTab(next);
+          }}
+          onAdd={() => setAdding(true)}
+        />}
       <AddSheet visible={adding} items={saved.items} onAdd={addQuery} onClose={() => setAdding(false)} />
       <ConfirmSheet title={confirm ? displayItem(confirm) : null} body={t.home.removeAsk} onConfirm={() => confirm && removeQuery(confirm)} onCancel={() => setConfirm(null)} />
     </>

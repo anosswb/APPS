@@ -6,7 +6,7 @@
 //  - Items with a price rank before price-less deals (BOGO, "$4 off"); a store with only those still counts as a deal.
 //  - Deals with nothing readable ("none") and ads that already ended are ignored.
 import { FlippItem, storeKey } from './flipp';
-import { isMatch } from './match';
+import { isMatch, productType, ProductType } from './match';
 import { endsInfo, EndsInfo, notStarted, parsePrice, ParsedPrice } from './price';
 import { comparable, parseSize, Size, unitPrice, UnitPrice } from './unit';
 
@@ -18,6 +18,8 @@ export interface Deal {
   ends: EndsInfo;
   /** The ad has not started yet. */
   upcoming: boolean;
+  /** What kind of product this is for the query ("Ground", "Pods"); null when we have no types for the item. */
+  kind?: ProductType | null;
 }
 
 export interface StoreRef {
@@ -32,6 +34,8 @@ export interface StoreResult {
   deal: Deal | null;
   /** How many matching deals this store had before picking the best. */
   candidates: number;
+  /** All of this store's matching deals, best first (the first one is `deal`). */
+  deals: Deal[];
 }
 
 export interface ItemResult {
@@ -71,23 +75,36 @@ export interface Pick {
   by: ComparedBy;
 }
 
-/** Cheapest of a set of deals. See file header for the rules. */
-export function pickBest(deals: Deal[]): Pick {
-  if (deals.length === 0) return { deal: null, by: 'price' };
+const rankOf = (d: Deal): number => d.kind?.rank ?? 0;
+
+/**
+ * Deals best first, and how they were compared. Main products (rank 0) come before side types (instant coffee);
+ * priced deals come before price-less ones. See the file header for the price rule.
+ */
+export function rankDeals(deals: Deal[]): { deals: Deal[]; by: ComparedBy } {
+  if (deals.length === 0) return { deals: [], by: 'price' };
   const priced = deals.filter((d) => d.price.perUnit !== null);
-  if (priced.length === 0) return { deal: deals[0], by: 'price' };
+  const unpriced = deals.filter((d) => d.price.perUnit === null);
+  if (priced.length === 0) return { deals: [...deals].sort((a, b) => rankOf(a) - rankOf(b)), by: 'price' };
 
   const tie = (a: Deal, b: Deal) =>
     Number(a.upcoming) - Number(b.upcoming) || (Date.parse(b.item.validTo ?? '') || 0) - (Date.parse(a.item.validTo ?? '') || 0);
 
-  const allUnit = priced.every((d) => d.unit !== null);
-  const bases = new Set(priced.map((d) => (d.unit ? comparable(d.unit).basis : '')));
-  if (allUnit && bases.size === 1) {
-    const sorted = [...priced].sort((a, b) => comparable(a.unit!).value - comparable(b.unit!).value || tie(a, b));
-    return { deal: sorted[0], by: 'unit' };
-  }
-  const sorted = [...priced].sort((a, b) => a.price.perUnit! - b.price.perUnit! || tie(a, b));
-  return { deal: sorted[0], by: 'price' };
+  // Only compare like with like: the main type decides the rule and the basis.
+  const top = Math.min(...priced.map(rankOf));
+  const main = priced.filter((d) => rankOf(d) === top);
+  const allUnit = main.every((d) => d.unit !== null);
+  const bases = new Set(main.map((d) => (d.unit ? comparable(d.unit).basis : '')));
+  const byUnit = allUnit && bases.size === 1;
+  const value = (d: Deal) => (byUnit ? comparable(d.unit!).value : d.price.perUnit!);
+  const sorted = [...priced].sort((a, b) => rankOf(a) - rankOf(b) || (rankOf(a) === top ? value(a) - value(b) : a.price.perUnit! - b.price.perUnit!) || tie(a, b));
+  return { deals: [...sorted, ...unpriced], by: byUnit ? 'unit' : 'price' };
+}
+
+/** Cheapest of a set of deals. */
+export function pickBest(deals: Deal[]): Pick {
+  const r = rankDeals(deals);
+  return { deal: r.deals[0] ?? null, by: r.by };
 }
 
 /** Real deals for one query from the raw Flipp items. */
@@ -95,7 +112,7 @@ export function dealsFor(items: FlippItem[], query: string, now: Date, offsetMin
   const out: Deal[] = [];
   for (const it of items) {
     if (!isMatch(it, query)) continue;
-    const d = toDeal(it, now, offsetMin);
+    const d = { ...toDeal(it, now, offsetMin), kind: productType(it.name, query) };
     if (d.ends.ended) continue;
     if (d.price.kind === 'none') continue;
     out.push(d);
@@ -141,7 +158,8 @@ export function compareList(args: {
     const all = dealsFor(results[query] ?? [], query, now, offsetMin);
     const perStore: StoreResult[] = stores.map((s, i) => {
       const mine = all.filter((d) => storeKey(d.item.merchant) === keys[i]);
-      return { store: s.name, deal: pickBest(mine).deal, candidates: mine.length };
+      const ranked = rankDeals(mine).deals;
+      return { store: s.name, deal: ranked[0] ?? null, candidates: mine.length, deals: ranked };
     });
     const winners = perStore.filter((r) => r.deal);
     const top = pickBest(winners.map((r) => r.deal!));
