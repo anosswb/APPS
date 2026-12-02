@@ -49,3 +49,10 @@ Expo + dev build (EAS). SQLite on the phone. expo-camera for barcodes. On-phone 
 1. People must type prices at first; if that feels like work, they stop. Fix: one-tap price update in shopping mode, barcode, then receipt scan.
 2. Grocery list apps are many; our list must be as fast as the best, or the price part never matters.
 3. Android ads earn little; iPhone must carry the money.
+
+## Update 2 Dec 2026 (after Anass: "make it", 5 stores, no typing)
+- Prices come automatically: Flipp weekly ads straight from the phone (keyless, tested free from a server: works), for the stores near the user's ZIP (ALDI, Costco, Kroger, Target, Publix, Meijer, H-E-B, Albertsons... seen in 45202 and 75201). User picks up to 5 stores. Walmart regular prices fetched by the phone itself (server IPs are blocked; phone not tested yet).
+- No server needed in v1 (Flipp needs no key).
+- Flipp search returns noise (water under "bread", liqueur under "coffee") and odd prices (BOGO with no price, "2/$9", per lb): a matching + price parser with tests is the core logic.
+- 3 looks with real data: `research/2026-12-02-grocery-three-looks.png` (A Receipt, B Shelf Tag, C Market Ledger). Working title "Snag" in look A, not checked.
+- Own world: Dinkline's lessons (readability, edges, line under titles, designed dark mode, no alpha gradients on Android, + menu, guide, motion) are used; its black athletic look is not.
