@@ -62,3 +62,5 @@ Expo + dev build (EAS). SQLite on the phone. expo-camera for barcodes. On-phone 
 - Sound soft and musical (taps about -20 dB, a win tune about -13 dB). Praise adult and calm, no "!".
 - Android release: expo-build-properties with minify and shrink-resources off (R8 broke Google Mobile Ads). Emulator launch test in CI (45 s, print the tombstone). Never merge a test-only PR before the fix. Log an "Ads status" line, retry loading 60 s × 5. Test ad IDs only.
 - Cloud: give the GitHub run page + artifact name for APKs; REST only for gh; EXPO_OFFLINE=1 npx expo install.
+
+- 2 Dec 2026: Anass likes C and asked for photos and bordered cards "like top tier iOS apps". C v2: `research/2026-12-02-grocery-look-c2.png` (real Flipp product photos, cropped; cards with 1px borders; lime only for the best price; item screen compares 5 stores by unit price). Flipp photos are flyer clippings (price text inside), so the app crops them to the product.
