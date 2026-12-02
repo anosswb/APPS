@@ -1,0 +1,34 @@
+{
+ "items": [
+  {
+   "merchant_name": "Costco ",
+   "name": "Sahale Snacks Pecans Glazed Mix, Banana Rum, 1.5 oz, 15-count",
+   "current_price": 17.99,
+   "original_price": 21.99,
+   "pre_price_text": "Online Price",
+   "post_price_text": null,
+   "sale_story": "FEATURED SAVINGS",
+   "valid_from": "2026-11-30T05:00:00+00:00",
+   "valid_to": "2026-12-07T04:59:59+00:00",
+   "clean_image_url": "https://f.wishabi.net/page_items/442304244/1796052751/extra_large.jpg",
+   "_L2": "Food Items",
+   "flyer_item_id": 1057901661,
+   "merchant_id": 2519
+  },
+  {
+   "merchant_name": "Restaurant Depot",
+   "name": "Sabor Nuestro Banana Leaves",
+   "current_price": 35.99,
+   "original_price": null,
+   "pre_price_text": null,
+   "post_price_text": "cs",
+   "sale_story": null,
+   "valid_from": "2026-12-01T05:00:00+00:00",
+   "valid_to": "2027-01-01T04:59:59+00:00",
+   "clean_image_url": "https://f.wishabi.net/page_items/442380234/1796128661/extra_large.jpg",
+   "_L2": null,
+   "flyer_item_id": 1058066940,
+   "merchant_id": 4440
+  }
+ ]
+}
