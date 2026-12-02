@@ -1,17 +1,196 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BackHandler, useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import * as SplashScreen from 'expo-splash-screen';
+import { useFonts } from 'expo-font';
+import { t } from './src/i18n/en';
+import { compareList } from './src/logic/compare';
+import { deviceOffset } from './src/logic/price';
+import { DealsScreen } from './src/screens/DealsScreen';
+import { GuideScreen } from './src/screens/GuideScreen';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { ItemScreen } from './src/screens/ItemScreen';
+import { SetupScreen } from './src/screens/SetupScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
+import { StoresScreen } from './src/screens/StoresScreen';
+import { addItem, displayItem, removeItem, SavedStore } from './src/state/storage';
+import { useDeals } from './src/state/useDeals';
+import { useSaved } from './src/state/useSaved';
+import { resolvePalette, ThemeProvider } from './src/theme/theme';
+import { dark, light } from './src/theme/tokens';
+import { AddSheet } from './src/ui/AddSheet';
+import { ConfirmSheet } from './src/ui/ConfirmSheet';
+import { soft } from './src/ui/haptics';
+import { Tab, TabBar } from './src/ui/TabBar';
 
-// Placeholder shell. The real screens come in the next step.
+SplashScreen.preventAutoHideAsync().catch((e) => console.warn(`[splash] ${String(e)}`));
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+const FONTS = {
+  Fraunces_600SemiBold: require('@expo-google-fonts/fraunces/600SemiBold/Fraunces_600SemiBold.ttf'),
+  Archivo_400Regular: require('@expo-google-fonts/archivo/400Regular/Archivo_400Regular.ttf'),
+  Archivo_700Bold: require('@expo-google-fonts/archivo/700Bold/Archivo_700Bold.ttf'),
+  Archivo_900Black: require('@expo-google-fonts/archivo/900Black/Archivo_900Black.ttf'),
+};
+
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts(FONTS);
+  const { saved, ready, update, demo } = useSaved();
+  const system = useColorScheme();
+  const palette = resolvePalette(saved.look, system, { dark, light });
+
+  useEffect(() => {
+    if (fontError) console.warn(`[fonts] ${String(fontError)}`);
+  }, [fontError]);
+  useEffect(() => {
+    if ((fontsLoaded || fontError) && ready) SplashScreen.hideAsync().catch((e) => console.warn(`[splash] ${String(e)}`));
+  }, [fontsLoaded, fontError, ready]);
+
+  if (!(fontsLoaded || fontError) || !ready) return null;
   return (
-    <View style={styles.root}>
-      <Text style={styles.title}>Snag</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      <ThemeProvider palette={palette}>
+        <StatusBar style={palette.mode === 'dark' ? 'light' : 'dark'} />
+        <Shell saved={saved} update={update} demo={demo} />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0C1712' },
-  title: { color: '#F1EBDD', fontSize: 32 },
-});
+type Overlay = { kind: 'item'; q: string } | { kind: 'settings' } | { kind: 'setup'; mode: 'zip' | 'stores' } | null;
+
+function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['saved']; update: ReturnType<typeof useSaved>['update']; demo: ReturnType<typeof useSaved>['demo'] }) {
+  const [tab, setTab] = useState<Tab>(demo && (demo.screen === 'deals' || demo.screen === 'stores') ? demo.screen : 'list');
+  const [overlay, setOverlay] = useState<Overlay>(
+    demo?.screen === 'item' ? { kind: 'item', q: demo.query ?? 'eggs' } : demo?.screen === 'settings' ? { kind: 'settings' } : null,
+  );
+  const [adding, setAdding] = useState(false);
+  const [confirm, setConfirm] = useState<string | null>(null);
+
+  const setupDone = saved.zip !== null && saved.stores.length > 0;
+  const hasWalmart = saved.stores.some((s) => s.key === 'walmart');
+  const deals = useDeals({ zip: saved.zip, queries: saved.items, hasWalmart, enabled: setupDone });
+  const now = useMemo(() => new Date(), [deals.results]); // eslint-disable-line react-hooks/exhaustive-deps
+  const offsetMin = deviceOffset(now);
+  const comparison = useMemo(
+    () => compareList({ queries: saved.items, results: deals.results, stores: saved.stores, now, offsetMin }),
+    [saved.items, saved.stores, deals.results, now, offsetMin],
+  );
+
+  const addQuery = useCallback(
+    (q: string) => {
+      soft();
+      update((s) => ({ ...s, items: addItem(s.items, q) }));
+    },
+    [update],
+  );
+  const removeQuery = useCallback(
+    (q: string) => {
+      soft();
+      update((s) => ({ ...s, items: removeItem(s.items, q) }));
+      setConfirm(null);
+      setOverlay((o) => (o?.kind === 'item' && o.q === q ? null : o));
+    },
+    [update],
+  );
+
+  // Android back: close the top layer first.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (adding) return setAdding(false), true;
+      if (confirm) return setConfirm(null), true;
+      if (overlay) return setOverlay(null), true;
+      if (tab !== 'list') return setTab('list'), true;
+      return false;
+    });
+    return () => sub.remove();
+  }, [adding, confirm, overlay, tab]);
+
+  if (!saved.guideSeen) return <GuideScreen onDone={() => update((s) => ({ ...s, guideSeen: true }))} />;
+
+  const finishSetup = (zip: string, stores: SavedStore[]) => {
+    update((s) => ({ ...s, zip, stores }));
+    setOverlay(null);
+  };
+
+  if (!setupDone) return <SetupScreen mode="first" initialZip={saved.zip} initialStores={saved.stores} onFinish={finishSetup} />;
+  if (overlay?.kind === 'setup') {
+    return (
+      <SetupScreen
+        key={overlay.mode}
+        mode={overlay.mode}
+        initialZip={saved.zip}
+        initialStores={saved.stores}
+        onFinish={finishSetup}
+        onCancel={() => setOverlay(null)}
+      />
+    );
+  }
+
+  const openItem = (q: string) => setOverlay({ kind: 'item', q });
+  const openZip = () => {
+    setOverlay(null);
+    setTab('stores');
+  };
+
+  let screen;
+  if (overlay?.kind === 'settings') {
+    screen = <SettingsScreen look={saved.look} walmart={deals.walmart} onLook={(look) => update((s) => ({ ...s, look }))} onBack={() => setOverlay(null)} />;
+  } else if (overlay?.kind === 'item') {
+    screen = (
+      <ItemScreen
+        query={overlay.q}
+        saved={saved}
+        result={comparison.items.find((i) => i.query === overlay.q)}
+        deals={deals}
+        offsetMin={offsetMin}
+        onBack={() => setOverlay(null)}
+        onRemoveAsk={() => setConfirm(overlay.q)}
+        onZip={openZip}
+      />
+    );
+  } else if (tab === 'list') {
+    screen = (
+      <HomeScreen
+        saved={saved}
+        deals={deals}
+        comparison={comparison}
+        now={now}
+        offsetMin={offsetMin}
+        onOpenItem={openItem}
+        onRemoveAsk={setConfirm}
+        onAdd={() => setAdding(true)}
+        onZip={openZip}
+      />
+    );
+  } else if (tab === 'deals') {
+    screen = <DealsScreen saved={saved} deals={deals} now={now} offsetMin={offsetMin} onAddQuery={addQuery} onOpenItem={openItem} onGear={() => setOverlay({ kind: 'settings' })} />;
+  } else {
+    screen = (
+      <StoresScreen
+        saved={saved}
+        deals={deals}
+        now={now}
+        offsetMin={offsetMin}
+        onRemoveStore={(key) => {
+          soft();
+          update((s) => ({ ...s, stores: s.stores.filter((x) => x.key !== key) }));
+        }}
+        onAddStore={() => setOverlay({ kind: 'setup', mode: 'stores' })}
+        onChangeZip={() => setOverlay({ kind: 'setup', mode: 'zip' })}
+        onGear={() => setOverlay({ kind: 'settings' })}
+      />
+    );
+  }
+
+  const full = overlay?.kind === 'item' || overlay?.kind === 'settings';
+  return (
+    <>
+      {screen}
+      {full ? null : <TabBar tab={tab} onTab={setTab} onAdd={() => setAdding(true)} />}
+      <AddSheet visible={adding} items={saved.items} onAdd={addQuery} onClose={() => setAdding(false)} />
+      <ConfirmSheet title={confirm ? displayItem(confirm) : null} body={t.home.removeAsk} onConfirm={() => confirm && removeQuery(confirm)} onCancel={() => setConfirm(null)} />
+    </>
+  );
+}

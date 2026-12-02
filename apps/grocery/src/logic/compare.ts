@@ -100,6 +100,22 @@ export function dealsFor(items: FlippItem[], query: string, now: Date, offsetMin
     if (d.price.kind === 'none') continue;
     out.push(d);
   }
+  return dedupeDeals(out);
+}
+
+/**
+ * The same deal often comes twice (a store has several flyers, or this week's and next week's ad).
+ * Keep one per store + name + price: the one already running, else the first.
+ */
+export function dedupeDeals(deals: Deal[]): Deal[] {
+  const seen = new Map<string, number>();
+  const out: Deal[] = [];
+  for (const d of deals) {
+    const key = [storeKey(d.item.merchant), d.item.name.trim().toLowerCase(), d.price.price ?? d.price.note ?? '', d.price.qty].join('|');
+    const at = seen.get(key);
+    if (at === undefined) { seen.set(key, out.length); out.push(d); }
+    else if (out[at].upcoming && !d.upcoming) out[at] = d;
+  }
   return out;
 }
 

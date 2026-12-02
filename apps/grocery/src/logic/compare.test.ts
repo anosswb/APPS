@@ -70,7 +70,7 @@ describe('compareList on the real samples (ZIP 45202, Tue 1 Dec 2026)', () => {
     expect(eggs.best?.unit?.per).toBe('ct');
     expect(eggs.comparedBy).toBe('price'); // Meijer and Ruler eggs have no size, so unit price is not used
     expect(eggs.sizeUnknown).toBe(true);
-    expect(eggs.perStore.find((r) => r.store === 'Kroger')?.candidates).toBe(2); // the duplicate row
+    expect(eggs.perStore.find((r) => r.store === 'Kroger')?.candidates).toBe(1); // the duplicate row is removed by dedupeDeals
     expect(eggs.perStore.find((r) => r.store === 'Publix')?.deal?.price.kind).toBe('bogo');
     expect(eggs.perStore.find((r) => r.store === 'Costco')?.deal).toBeNull();
   });
@@ -98,5 +98,17 @@ describe('compareList on the real samples (ZIP 45202, Tue 1 Dec 2026)', () => {
   it('no stores or no data gives no best store', () => {
     expect(compareList({ queries: ['eggs'], results: {}, stores, now: NOW }).bestStore).toBeNull();
     expect(compareList({ queries: [], results: {}, stores: [], now: NOW }).items).toEqual([]);
+  });
+});
+
+describe('dealsFor de-duplication', () => {
+  it('keeps one Kroger eggs deal although Flipp sends it from two flyers', () => {
+    const deals = dealsFor(fixtureItems('eggs'), 'eggs', NOW, EASTERN);
+    const kroger = deals.filter((d) => d.item.merchant.trim() === 'Kroger' && d.item.name === '18 ct Kroger Eggs');
+    expect(kroger).toHaveLength(1);
+  });
+  it('keeps one Kroger milk deal', () => {
+    const deals = dealsFor(fixtureItems('milk'), 'milk', NOW_DEC1, EASTERN);
+    expect(deals.filter((d) => d.item.name === 'Kroger Milk')).toHaveLength(1);
   });
 });
