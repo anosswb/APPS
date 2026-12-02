@@ -47,6 +47,15 @@ function imageOf(o: Record<string, unknown>): string | null {
   return null;
 }
 
+function isSponsored(o: Record<string, unknown>): boolean {
+  return o.isSponsoredFlag === true || o.isSponsored === true || (isObj(o.sponsoredProduct) && Object.keys(o.sponsoredProduct).length > 0);
+}
+
+function isThirdParty(o: Record<string, unknown>): boolean {
+  const seller = typeof o.sellerName === 'string' ? o.sellerName : null;
+  return seller !== null && seller.trim() !== '' && !/^walmart(\.com)?$/i.test(seller.trim());
+}
+
 export function parseWalmartData(data: unknown): WalmartProduct[] {
   const out: WalmartProduct[] = [];
   const seen = new Set<string>();
@@ -57,6 +66,9 @@ export function parseWalmartData(data: unknown): WalmartProduct[] {
       return;
     }
     const o = v as Record<string, unknown>;
+    // Ads and marketplace sellers are not the store's shelf price (a third-party seller lists a $2 box for $18).
+    // Only skip when Walmart's own data says so; a missing field keeps the item.
+    if (isSponsored(o) || isThirdParty(o)) return;
     const link = typeof o.canonicalUrl === 'string' ? o.canonicalUrl : typeof o.productPageUrl === 'string' ? o.productPageUrl : null;
     const price = priceOf(o);
     if (typeof o.name === 'string' && o.name.trim() && link && price !== null) {
