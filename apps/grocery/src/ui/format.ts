@@ -88,6 +88,12 @@ export function whereText(d: Deal, withStore: boolean): string {
   return parts.join(' · ');
 }
 
+/** The name to show: for an ad that lists several products, only the part that matched the search. */
+export const dealName = (d: Deal): string => shortName(d.multi && d.segment ? d.segment : d.item.name);
+
+/** Short condition words for one line ("digital coupon", "store card", "when you buy 2"). */
+export const shortCondition = (c: string): string => SHORT_COND[c] ?? c.replace(/^with /, '');
+
 /** Flyer names are often shouting and long: trim and sentence-case them. */
 export function shortName(name: string): string {
   const clean = name.replace(/\s+/g, ' ').trim();

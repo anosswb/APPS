@@ -12,7 +12,7 @@ import { themed, useTheme } from '../theme/theme';
 import { font, radius, size, space, type } from '../theme/tokens';
 import { IconButton, Photo, StoreBadge } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
-import { niceUnit, priceText, shortName, sizeText } from '../ui/format';
+import { dealName, niceUnit, priceText, sizeText } from '../ui/format';
 import { Screen } from '../ui/Screen';
 import { useListBottom } from '../ui/TabBar';
 
@@ -130,7 +130,7 @@ export function AllDealsView({ result, checking, onBack, onOpen }: AllDealsProps
             {list.map((d, i) => {
               const p = priceText(d);
               const store = d.item.merchant.trim();
-              const name = shortName(d.item.name) || displayItem(result.query);
+              const name = dealName(d) || displayItem(result.query);
               const win = d === best;
               const ad = isAdDeal(d);
               const meta = [store, niceUnit(d, result.query) ?? sizeText(d)].filter(Boolean).join(' · ');

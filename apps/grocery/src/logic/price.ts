@@ -3,9 +3,13 @@
 //  - pre_price_text "2/" or "2 FOR" (also "SALE 4 for", "Sale! 2/") -> current_price is for that many items
 //  - post_price_text "lb" / "Per Lb." -> price per pound
 //  - "with digital coupon" / "with card" (also store cards like myWalgreens) -> a condition to show
+//  - "SAVE" / "INSTANTLY SAVE" before the number: the number is the saving, not the price -> kind 'off'
+//  - "cs only", "case only", "Online Price": not a shelf price -> kind 'none'
+//  - "4 lbs for" $5 -> per pound; "2 POR" / "2x" -> multi-buy
+//  - "when you buy 4", "Member Price" -> conditions
 import type { FlippItem } from './flipp';
 
-export type Condition = 'with digital coupon' | 'with card';
+export type Condition = 'with digital coupon' | 'with card' | 'member price' | `when you buy ${number}`;
 export type PriceKind = 'single' | 'multi' | 'bogo' | 'off' | 'none';
 
 export interface ParsedPrice {
@@ -37,11 +41,22 @@ export function conditionsOf(item: Pick<FlippItem, 'prePriceText' | 'postPriceTe
   const out: Condition[] = [];
   if (/digital coupon/i.test(text)) out.push('with digital coupon');
   if (/\bwith (a )?card\b|\band card\b|mywalgreens/i.test(text)) out.push('with card');
+  if (/member('?s)? price/i.test(text)) out.push('member price');
+  // "ea WHEN YOU BUY 4 OR MORE PARTICIPATING ITEMS", "Must buy 2", "Pick 4 ... to save"
+  const buy = text.match(/when you buy (\d+)|must buy (\d+)|pick (\d+)\b/i);
+  if (buy) out.push(`when you buy ${Number(buy[1] ?? buy[2] ?? buy[3])}`);
   return out;
 }
 
 const BUY_GET = /\bbuy\s*\d+\s*,?\s*get\s*\d+/i;
-const MULTI = /\b(\d+)\s*(?:\/|for\b)/i;
+const MULTI = /\b(\d+)\s*(?:\/|for\b|por\b)/i;
+/** "4 lbs for" $5, "2 LBS" $1: the price covers that many pounds. */
+const LB_MULTI = /^(?:sale!?\s*)?(\d+(?:\.\d+)?)\s*(?:lbs?|pounds?)\b/i;
+/** "2x" with "pzs." after the price: two pieces. */
+const TIMES = /^(\d+)\s*x$/i;
+/** Wholesale lines and online-only prices are not what a shopper pays in the weekly ad. */
+const NOT_SHELF = /\bcs\b|\/\s*cs\b|\bcase\b/i;
+const SAVE_ONLY = /^(?:instantly\s+)?save(?:\s+up\s+to)?$/i;
 const OFF = /(\$\s*[\d.]+|[\d.]+\s*%|[\d.]+)\s*off\b/i;
 
 function bogoNote(text: string): string {
@@ -64,15 +79,33 @@ export function parsePrice(item: PriceFields): ParsedPrice {
   const base = { perLb, from, original: item.originalPrice, conditions };
 
   if (item.currentPrice !== null && item.currentPrice > 0) {
+    const cur = item.currentPrice;
+    const round = (n: number) => Math.round(n * 10000) / 10000;
+    // Not a shelf price: wholesale case lines, "Online Price" (Costco), or nothing readable.
+    if (NOT_SHELF.test(withoutAlternative(post)) || /case only/i.test(story) || /online price/i.test(pre)) {
+      return { ...base, kind: 'none', price: null, qty: 1, perUnit: null, note: null };
+    }
+    // "SAVE" / "INSTANTLY SAVE" $1.95: the number is the saving.
+    if (SAVE_ONLY.test(pre)) {
+      return { ...base, kind: 'off', price: null, qty: 1, perUnit: null, note: `${formatMoney(cur).replace(/\.00$/, '')} off` };
+    }
+    const lbs = pre.match(LB_MULTI);
+    if (lbs && Number(lbs[1]) > 0) {
+      const per = round(cur / Number(lbs[1]));
+      return { ...base, perLb: true, kind: 'single', price: per, qty: 1, perUnit: per, note: null };
+    }
     const m = pre.match(MULTI);
-    const qty = m && Number(m[1]) > 1 ? Number(m[1]) : 1;
+    const times = pre.match(TIMES);
+    const qty = m && Number(m[1]) > 1 ? Number(m[1]) : times && Number(times[1]) > 1 ? Number(times[1]) : 1;
+    // BOGO text next to a price: keep the price and say what else the ad offers (never halve it silently).
+    const at = `${pre} | ${story}`.search(BUY_GET);
     return {
       ...base,
       kind: qty > 1 ? 'multi' : 'single',
-      price: item.currentPrice,
+      price: cur,
       qty,
-      perUnit: Math.round((item.currentPrice / qty) * 10000) / 10000,
-      note: null,
+      perUnit: round(cur / qty),
+      note: at >= 0 ? bogoNote(`${pre} | ${story}`.slice(at)) : null,
     };
   }
 

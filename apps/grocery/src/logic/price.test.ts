@@ -1,5 +1,5 @@
 import { fixtureItems, EASTERN, NOW, NOW_DEC1 } from './testdata';
-import { endsInfo, endsLabel, formatMoney, notStarted, parsePrice } from './price';
+import { conditionsOf, endsInfo, endsLabel, formatMoney, notStarted, parsePrice } from './price';
 
 const find = (q: string, merchant: string, part: string) => {
   const it = fixtureItems(q).find((i) => i.merchant === merchant && i.name.includes(part));
@@ -87,5 +87,46 @@ describe('ends label (Flipp valid_to is UTC at the end of the US day)', () => {
   it('not started', () => {
     expect(notStarted('2026-12-02T05:00:00+00:00', NOW_DEC1)).toBe(true);
     expect(notStarted('2026-12-02T05:00:00+00:00', NOW)).toBe(false);
+  });
+});
+
+// ---- Search audit (2 Dec 2026): R4 price parse ----
+const pp = (o: { cur: number | null; pre?: string | null; post?: string | null; story?: string | null }) =>
+  parsePrice({ currentPrice: o.cur, originalPrice: null, prePriceText: o.pre ?? null, postPriceText: o.post ?? null, saleStory: o.story ?? null });
+
+describe('R4 price parse', () => {
+  it('"SAVE" and "INSTANTLY SAVE" amounts are savings, not prices', () => {
+    expect(pp({ cur: 1.95, pre: 'INSTANTLY SAVE', post: '*' })).toMatchObject({ kind: 'off', price: null, perUnit: null, note: '$1.95 off' });
+    expect(pp({ cur: 4, pre: 'SAVE', story: 'DG DIGITAL COUPONS' })).toMatchObject({ kind: 'off', price: null, note: '$4 off' });
+    expect(pp({ cur: 0.75, pre: 'SAVE' }).kind).toBe('off');
+  });
+  it('"SAVE UP TO $2.18 ON 2" next to a real price stays a price (old rule kept)', () => {
+    expect(pp({ cur: 10, pre: 'SAVE UP TO $2.18 ON 2' })).toMatchObject({ kind: 'single', price: 10 });
+  });
+  it('case-only wholesale and online-only prices are not shelf prices', () => {
+    expect(pp({ cur: 29.4, post: 'cs only / $12.45 lb' }).kind).toBe('none');
+    expect(pp({ cur: 1.99, post: 'LB', story: 'CASE ONLY' }).kind).toBe('none');
+    expect(pp({ cur: 64.99, pre: 'Online Price' }).kind).toBe('none');
+    expect(pp({ cur: 2.99, post: 'lb' })).toMatchObject({ kind: 'single', perLb: true }); // a plain per-lb price is untouched
+  });
+  it('"N lbs for" is a price per pound', () => {
+    expect(pp({ cur: 5, pre: '4 lbs for', post: 'Member Price' })).toMatchObject({ perLb: true, perUnit: 1.25, price: 1.25, qty: 1, conditions: ['member price'] });
+    expect(pp({ cur: 5, pre: '3 lbs for' })).toMatchObject({ perLb: true, perUnit: 1.6667 });
+    expect(pp({ cur: 1, pre: '2 LBS' })).toMatchObject({ perLb: true, perUnit: 0.5 });
+  });
+  it('"N POR" and "Nx" are multi-buys', () => {
+    expect(pp({ cur: 3, pre: '2 POR' })).toMatchObject({ kind: 'multi', qty: 2, perUnit: 1.5 });
+    expect(pp({ cur: 10, pre: '3 POR' })).toMatchObject({ qty: 3, perUnit: 3.3333 });
+    expect(pp({ cur: 0.99, pre: '2x', post: 'pzs.' })).toMatchObject({ kind: 'multi', qty: 2, perUnit: 0.495 });
+  });
+  it('"when you buy N" and "Member Price" are conditions', () => {
+    expect(conditionsOf({ prePriceText: null, postPriceText: 'ea WHEN YOU BUY 4 OR MORE PARTICIPATING ITEMS', saleStory: 'Pick 4 any 4 or more to save!' })).toContain('when you buy 4');
+    expect(conditionsOf({ prePriceText: null, postPriceText: null, saleStory: 'When you buy 3' })).toContain('when you buy 3');
+    expect(conditionsOf({ prePriceText: null, postPriceText: 'Must buy 2', saleStory: null })).toEqual(['when you buy 2']);
+    expect(conditionsOf({ prePriceText: null, postPriceText: 'Member Price', saleStory: null })).toEqual(['member price']);
+    expect(conditionsOf({ prePriceText: null, postPriceText: 'ea with digital coupon', saleStory: null })).toEqual(['with digital coupon']);
+  });
+  it('BOGO next to a price keeps the price and says so', () => {
+    expect(pp({ cur: 3.49, story: 'BUY 1 GET 1 FREE' })).toMatchObject({ kind: 'single', price: 3.49, perUnit: 3.49, note: 'Buy 1 Get 1 Free' });
   });
 });

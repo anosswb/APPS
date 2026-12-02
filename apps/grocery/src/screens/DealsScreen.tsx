@@ -10,7 +10,7 @@ import { themed, useTheme } from '../theme/theme';
 import { font, radius, size, space, type } from '../theme/tokens';
 import { Card, IconButton, Photo, Pill, ScreenHeader, SectionHeader, StateCard } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
-import { priceText, shortName } from '../ui/format';
+import { dealName, priceText, shortCondition } from '../ui/format';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { useListBottom } from '../ui/TabBar';
@@ -141,8 +141,8 @@ export function DealsScreen({ saved, deals, now, offsetMin, onAddQuery, onOpenIt
         <Card style={s.item}>
           <Photo uri={d.item.imageUrl} width={size.tileSmall} height={size.tileSmall} round={radius.tile} />
           <View style={s.mid}>
-            <Text style={s.name} numberOfLines={2}>{shortName(d.item.name) || displayItem(query)}</Text>
-            <Text style={s.where} numberOfLines={1}>{[displayItem(query), ...d.price.conditions.map((x) => (x === 'with card' ? 'store card' : 'digital coupon'))].join(' · ')}</Text>
+            <Text style={s.name} numberOfLines={2}>{dealName(d) || displayItem(query)}</Text>
+            <Text style={s.where} numberOfLines={1}>{[displayItem(query), ...d.price.conditions.map(shortCondition)].join(' · ')}</Text>
             {onList ? (
               <View style={s.tag}>
                 <Icon name="check" size={14} tint={c.accent} stroke={2.4} />

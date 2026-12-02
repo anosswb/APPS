@@ -1,9 +1,9 @@
 // Flipp fetchers (keyless). Answers are cached 12 hours per ZIP + query. Errors come back as values, never thrown.
 // A failed refresh never replaces a good cached answer: the last good one is returned with `stale: true`.
 import { Platform } from 'react-native';
-import { FlippItem, Flyer, parseFlyers, parseItems } from '../logic/flipp';
+import { altForm, FlippItem, Flyer, mergeItems, parseFlyers, parseItems } from '../logic/flipp';
 import { FLIPP_TTL, isFresh, settle } from '../logic/cacheRules';
-import { matchesSearch, matchItems } from '../logic/match';
+import { batchIsFood, matchesSearch, matchItems } from '../logic/match';
 import { learnLogos } from '../state/logos';
 import { cacheKey, readCache, writeCache } from './cache';
 import { webFlyers, webItems, webSearchItems } from './fixtures';
@@ -44,14 +44,25 @@ async function loadJson(url: string): Promise<{ ok: true; json: unknown } | { ok
   }
 }
 
+/**
+ * The answer for a query merged with the answer for its other form (oranges + orange), both asked at once so it is not
+ * slower. One answer failing is fine as long as the other works.
+ */
+async function loadItems(zip: string, q: string): Promise<{ ok: true; items: FlippItem[] } | { ok: false; error: FetchFail }> {
+  const alt = altForm(q);
+  const [a, b] = await Promise.all([loadJson(itemsUrl(zip, q)), alt ? loadJson(itemsUrl(zip, alt)) : Promise.resolve(null)]);
+  if (!a.ok && !(b && b.ok)) return { ok: false, error: a.error };
+  return { ok: true, items: mergeItems(a.ok ? parseItems(a.json) : [], b && b.ok ? parseItems(b.json) : []) };
+}
+
 /** Real food matches for one query (the noise filter runs before caching, so the cache stays small). */
 export async function fetchItems(zip: string, query: string, opts: { force?: boolean } = {}): Promise<Fetched<FlippItem[]>> {
   const q = query.trim().toLowerCase();
   const r: Fetched<FlippItem[]> = isWeb
     ? { ok: true, data: webItems(q), cached: false, at: Date.now() }
-    : await cached(cacheKey('items2', zip, q), opts.force, async () => {
-        const r = await loadJson(itemsUrl(zip, q));
-        return r.ok ? { ok: true, data: matchItems(parseItems(r.json), q) } : r;
+    : await cached(cacheKey('items3', zip, q), opts.force, async () => {
+        const r = await loadItems(zip, q);
+        return r.ok ? { ok: true, data: matchItems(r.items, q) } : r;
       });
   if (r.ok) learnLogos([], r.data);
   return r;
@@ -62,9 +73,11 @@ export async function fetchSearchItems(zip: string, query: string, opts: { force
   const q = query.trim().toLowerCase();
   const r: Fetched<FlippItem[]> = isWeb
     ? { ok: true, data: webSearchItems(q), cached: false, at: Date.now() }
-    : await cached(cacheKey('search', zip, q), opts.force, async () => {
-        const r = await loadJson(itemsUrl(zip, q));
-        return r.ok ? { ok: true, data: parseItems(r.json).filter((i) => matchesSearch(i, q)) } : r;
+    : await cached(cacheKey('search2', zip, q), opts.force, async () => {
+        const r = await loadItems(zip, q);
+        if (!r.ok) return r;
+        const food = batchIsFood(r.items, q);
+        return { ok: true, data: r.items.filter((i) => matchesSearch(i, q, { food })) };
       });
   if (r.ok) learnLogos([], r.data);
   return r;

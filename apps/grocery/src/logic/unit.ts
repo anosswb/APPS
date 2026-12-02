@@ -35,6 +35,14 @@ function unique(vals: number[]): number | null {
 
 export function parseSize(...texts: (string | null | undefined)[]): Size {
   let s = ` ${texts.filter(Boolean).join(' | ').toLowerCase().replace(/[†*®™]/g, '')} `;
+  // Oil viscosity grades ("5W-20", "10W-40") look like ranges but are not sizes.
+  s = s.replace(/\b\d{1,2}w-?\d{2}\b/g, ' ');
+  // "Tide 73-84 oz. or PODS 25, 42 ct.": two products with sizes in different bases, so the size is unknown.
+  const parts = s.split(/\s+or\s+/).filter((p) => new RegExp(`\\d\\s*-?\\s*(?:${UNITS}|ct|count|pk|pack)\\b`).test(p));
+  const baseOf = (p: string) => (/\d\s*-?\s*(?:ct|count|pk|pack)\b/.test(p) ? 'ct' : 'oz');
+  if (parts.length >= 2 && new Set(parts.map(baseOf)).size > 1) return { count: null, oz: null };
+  // "25, 42 ct": a list of counts is ambiguous.
+  const countList = /\d+\s*,\s*\d+\s*-?\s*(?:ct|count|pk|pack)\b/.test(s);
 
   // Ranges ("8.9-12.3 oz", "12-14-oz", "5-6 ct") make the size unknown.
   const rangeRe = new RegExp(`${NUM}\\s*-\\s*${NUM}[\\s-]*(?:${UNITS}|ct|count)\\b`, 'g');
@@ -54,13 +62,14 @@ export function parseSize(...texts: (string | null | undefined)[]): Size {
     if (per) ozVals.push(Number(m[1]) * per);
   }
   if (/\b(?:gallon|gal)\b/.test(s) && ozVals.length === 0) ozVals.push(128); // bare "gallon"
+  if (/\b(?:quart|qt)\b/.test(s) && ozVals.length === 0) ozVals.push(32); // bare "qt." (motor oil grades were removed above)
 
   const ctVals: number[] = [];
   for (const m of s.matchAll(/(\d+)\s*-?\s*(?:ct|count|pk|pack)\b/g)) ctVals.push(Number(m[1]));
   for (const m of s.matchAll(/(?:(\d+)\s*)?\b(?:dozen|doz)\b/g)) ctVals.push((m[1] ? Number(m[1]) : 1) * 12);
 
   return {
-    count: rangeCt ? null : unique(ctVals),
+    count: rangeCt || countList ? null : unique(ctVals),
     oz: rangeOz ? null : unique(ozVals),
   };
 }
@@ -87,4 +96,32 @@ export function comparable(u: UnitPrice): { basis: 'ct' | 'oz'; value: number } 
 export function formatUnitPrice(u: UnitPrice, countWord = 'ct'): string {
   const v = u.per !== 'lb' && u.value < 0.1 ? u.value.toFixed(3) : u.value.toFixed(2);
   return `$${v} / ${u.per === 'ct' ? countWord : u.per}`;
+}
+
+/**
+ * A typical pack when the name gives no size ("eggs" = 12, milk = a gallon). Only for the plain word: the unit price made
+ * from it is an estimate and is never shown as a real unit price. Null when we have no safe default.
+ */
+const DEFAULT_SIZES: Record<string, Size> = {
+  egg: { count: 12, oz: null },
+  milk: { count: null, oz: 128 },
+  bread: { count: null, oz: 20 },
+  butter: { count: null, oz: 16 },
+  'sour cream': { count: null, oz: 16 },
+  'cream cheese': { count: null, oz: 8 },
+  bacon: { count: null, oz: 12 },
+  rice: { count: null, oz: 32 },
+  pasta: { count: null, oz: 16 },
+  flour: { count: null, oz: 80 },
+  sugar: { count: null, oz: 64 },
+};
+
+export function defaultSize(query: string): Size | null {
+  const words = query.toLowerCase().replace(/[^a-z ]+/g, ' ').split(/\s+/).filter(Boolean).map((w) => w.replace(/(es|s)$/, ''));
+  const phrase = words.join(' ');
+  if (phrase in DEFAULT_SIZES) return DEFAULT_SIZES[phrase];
+  // "eggs" -> egg, "pastas" -> pasta; two-word keys must match as a whole ("peanut butter" is not butter).
+  const single = words.length === 1 ? words[0] : null;
+  const alt = query.toLowerCase().trim().replace(/s$/, '');
+  return (single && DEFAULT_SIZES[single]) || DEFAULT_SIZES[alt] || null;
 }

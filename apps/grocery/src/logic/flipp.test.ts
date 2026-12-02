@@ -1,4 +1,4 @@
-import { groceryStores, sortStoresForSetup, parseFlyers, parseItem, parseItems, storeKey } from './flipp';
+import { altForm, mergeItems, groceryStores, sortStoresForSetup, parseFlyers, parseItem, parseItems, storeKey } from './flipp';
 import { fixtureFlyers, fixtureItems } from './testdata';
 
 describe('parse Flipp items', () => {
@@ -59,5 +59,33 @@ describe('stores in setup', () => {
     const sorted = sortStoresForSetup(groceryStores(fixtureFlyers()));
     const firstLow = sorted.findIndex((x) => /dollar|walgreens|restaurant depot|cvs/i.test(x.name));
     if (firstLow >= 0) expect(sorted.slice(firstLow).every((x) => /dollar|walgreens|restaurant depot|cvs|menards|rite aid/i.test(x.name))).toBe(true);
+  });
+});
+
+describe('both forms of a query (audit R7)', () => {
+  it('altForm gives the plural or the singular, nothing for mass nouns', () => {
+    expect(altForm('oranges')).toBe('orange');
+    expect(altForm('orange')).toBe('oranges');
+    expect(altForm('apples')).toBe('apple');
+    expect(altForm('tomatoes')).toBe('tomato');
+    expect(altForm('potato')).toBe('potatoes');
+    expect(altForm('strawberries')).toBe('strawberry');
+    expect(altForm('cherry')).toBe('cherries');
+    expect(altForm('chicken breast')).toBe('chicken breasts');
+    expect(altForm('Eggs ')).toBe('egg');
+    expect(altForm('ground beef')).toBeNull();
+    expect(altForm('milk')).toBeNull();
+    expect(altForm('lettuce')).toBeNull();
+    expect(altForm('')).toBeNull();
+    expect(altForm('10 oz')).toBeNull();
+  });
+  it('mergeItems keeps the first answer and adds what only the second has (same id = same item)', () => {
+    const a = fixtureItems('eggs').slice(0, 3);
+    const b = [...a.slice(1), ...fixtureItems('milk').slice(0, 2)];
+    const merged = mergeItems(a, b);
+    expect(merged).toHaveLength(5);
+    expect(merged.slice(0, 3)).toEqual(a);
+    expect(mergeItems(a, [])).toEqual(a);
+    expect(mergeItems([], a)).toEqual(a);
   });
 });

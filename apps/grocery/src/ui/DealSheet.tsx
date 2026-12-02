@@ -12,7 +12,7 @@ import { displayItem } from '../state/storage';
 import { themed, useTheme } from '../theme/theme';
 import { font, radius, ratio, size, space, type } from '../theme/tokens';
 import { Button, IconButton, Photo, StoreBadge } from './Bits';
-import { conditionText, endDay, kindText, niceUnit, percentMore, priceText, shortName, sizeText, validRange } from './format';
+import { conditionText, dealName, endDay, kindText, niceUnit, percentMore, priceText, sizeText, validRange } from './format';
 
 const useS = themed((c) => ({
   wrap: { flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim },
@@ -80,6 +80,8 @@ export function DealSheet({ deal, best, query, offsetMin, onList, onAdd, onClose
       const pct = best === d ? 0 : percentMore(d, best);
       if (pct !== null) rows.push([t.deal.compare, best === d || pct <= 0 ? (best === d ? t.deal.cheapest : t.deal.sameAs) : t.deal.moreThan(pct)]);
     }
+    if (d.alsoAt && d.alsoAt.length) rows.push([t.deal.alsoAt, d.alsoAt.join(', ')]);
+    if (d.multi) rows.push([t.deal.adLists, t.deal.adListsBody]);
     rows.push([t.deal.source, ad ? t.deal.weeklyAd : t.deal.storeSite]);
     if (best === d) pills.push({ label: t.search.cheapest, bg: c.win, ink: c.winInk });
     if (old !== null && d.price.price !== null) pills.push({ label: t.deal.save(formatMoney(old - d.price.price)), bg: c.sale, ink: c.saleInk });
@@ -112,7 +114,7 @@ export function DealSheet({ deal, best, query, offsetMin, onList, onAdd, onClose
                 <View style={s.photo}>
                   <Photo uri={d.item.imageUrl} width="100%" height={size.photoBig} round={0} />
                 </View>
-                <Text style={s.name}>{shortName(d.item.name)}</Text>
+                <Text style={s.name}>{dealName(d)}</Text>
                 <View style={s.priceRow}>
                   <Text style={s.price}>{p.main}</Text>
                   {old !== null ? <Text style={s.old}>{formatMoney(old)}</Text> : null}

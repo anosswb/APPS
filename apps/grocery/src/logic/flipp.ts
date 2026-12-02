@@ -150,3 +150,34 @@ export function sortStoresForSetup<T extends { name: string }>(stores: T[]): T[]
   };
   return [...stores].sort((a, b) => storeTier(a.name) - storeTier(b.name) || pos(a.name) - pos(b.name) || a.name.localeCompare(b.name));
 }
+
+/**
+ * Flipp's search is literal: "oranges" finds 2 ads, "orange" finds 15 (mandarins, Cuties). So the app asks for both
+ * forms and merges. This is the other form of the query, or null when the word has no plural worth asking for.
+ */
+const MASS = new Set([
+  'beef', 'milk', 'rice', 'water', 'juice', 'sugar', 'flour', 'butter', 'bread', 'cheese', 'pork', 'cereal', 'coffee', 'oil', 'lettuce', 'pasta', 'corn',
+  'salmon', 'tuna', 'chicken', 'yogurt', 'cream', 'soda', 'ham', 'bacon', 'shrimp', 'oatmeal', 'broccoli', 'ketchup', 'mayo', 'celery', 'fruit',
+]);
+
+export function altForm(query: string): string | null {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return null;
+  const last = words[words.length - 1];
+  if (!/^[a-z]+$/.test(last) || MASS.has(last) || last.length < 3) return null;
+  let alt: string;
+  if (/ies$/.test(last) && last.length > 4) alt = `${last.slice(0, -3)}y`;
+  else if (/(oes|ches|shes|sses|xes)$/.test(last)) alt = last.slice(0, -2);
+  else if (/s$/.test(last) && !/(ss|us)$/.test(last)) alt = last.slice(0, -1);
+  else if (/[^aeiou]y$/.test(last)) alt = `${last.slice(0, -1)}ies`;
+  else if (/(tomato|potato)$/.test(last)) alt = `${last}es`;
+  else if (/(s|x|z|ch|sh)$/.test(last)) alt = `${last}es`;
+  else alt = `${last}s`;
+  return [...words.slice(0, -1), alt].join(' ');
+}
+
+/** Two answers for the same shelf, one list: `a` first, then what only `b` has (same id = same ad item). */
+export function mergeItems(a: FlippItem[], b: FlippItem[]): FlippItem[] {
+  const ids = new Set(a.map((i) => i.id).filter((id): id is number => id !== null));
+  return [...a, ...b.filter((i) => i.id === null || !ids.has(i.id))];
+}

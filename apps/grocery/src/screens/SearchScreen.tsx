@@ -13,7 +13,7 @@ import { IconButton, Photo, ScreenHeader, StateCard, StoreBadge, ZipPill, Button
 import { DealSheet } from '../ui/DealSheet';
 import { AllDealsView } from './AllDealsView';
 import { Icon } from '../ui/Icon';
-import { countWordFor, niceUnit, priceText, shortName, sizeText } from '../ui/format';
+import { countWordFor, dealName, niceUnit, priceText, sizeText } from '../ui/format';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { useListBottom } from '../ui/TabBar';
@@ -191,7 +191,7 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
     const hero = result.top[0];
     const hp = priceText(hero);
     const hs = hero.item.merchant.trim();
-    const hName = shortName(hero.item.name) || displayItem(search.query);
+    const hName = dealName(hero) || displayItem(search.query);
     const hUnit = niceUnit(hero, search.query);
     const hSize = sizeText(hero);
     const hEnds = hero.ends.label && hero.item.merchantId !== null ? hero.ends.label : null;
@@ -223,7 +223,7 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
               const [bg, ink] = c.tiles[i % c.tiles.length];
               const p = priceText(d);
               const store = d.item.merchant.trim();
-              const name = shortName(d.item.name) || displayItem(search.query);
+              const name = dealName(d) || displayItem(search.query);
               const sub = [sizeText(d), niceUnit(d, search.query) ?? p.sub].filter(Boolean).join(' · ');
               return (
                 <Pressable
