@@ -56,3 +56,9 @@ Expo + dev build (EAS). SQLite on the phone. expo-camera for barcodes. On-phone 
 - Flipp search returns noise (water under "bread", liqueur under "coffee") and odd prices (BOGO with no price, "2/$9", per lb): a matching + price parser with tests is the core logic.
 - 3 looks with real data: `research/2026-12-02-grocery-three-looks.png` (A Receipt, B Shelf Tag, C Market Ledger). Working title "Snag" in look A, not checked.
 - Own world: Dinkline's lessons (readability, edges, line under titles, designed dark mode, no alpha gradients on Android, + menu, guide, motion) are used; its black athletic look is not.
+
+## Lessons from Dinkline to apply (from the parent session, 2 Dec 2026)
+- One job per screen; few colours, numbers and words per tab. Alive, modern, a special font; never a plain "paper/2014" grey look.
+- Sound soft and musical (taps about -20 dB, a win tune about -13 dB). Praise adult and calm, no "!".
+- Android release: expo-build-properties with minify and shrink-resources off (R8 broke Google Mobile Ads). Emulator launch test in CI (45 s, print the tombstone). Never merge a test-only PR before the fix. Log an "Ads status" line, retry loading 60 s × 5. Test ad IDs only.
+- Cloud: give the GitHub run page + artifact name for APKs; REST only for gh; EXPO_OFFLINE=1 npx expo install.
