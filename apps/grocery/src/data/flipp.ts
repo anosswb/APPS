@@ -1,11 +1,14 @@
 // Flipp fetchers (keyless). Answers are cached 12 hours per ZIP + query. Errors come back as values, never thrown.
+// A failed refresh never replaces a good cached answer: the last good one is returned with `stale: true`.
 import { Platform } from 'react-native';
 import { FlippItem, Flyer, parseFlyers, parseItems } from '../logic/flipp';
-import { matchItems } from '../logic/match';
+import { FLIPP_TTL, isFresh, settle } from '../logic/cacheRules';
+import { matchesSearch, matchItems } from '../logic/match';
+import { learnLogos } from '../state/logos';
 import { cacheKey, readCache, writeCache } from './cache';
-import { webFlyers, webItems } from './fixtures';
+import { webFlyers, webItems, webSearchItems } from './fixtures';
 import { getText } from './http';
-import type { Fetched } from './types';
+import type { FetchFail, Fetched } from './types';
 
 const BASE = 'https://backflipp.wishabi.com/flipp';
 export const itemsUrl = (zip: string, query: string): string =>
@@ -14,48 +17,66 @@ export const flyersUrl = (zip: string): string => `${BASE}/flyers?locale=en-us&p
 
 const isWeb = Platform.OS === 'web';
 
+/** Cache first (fresh = 12 h), then the network; a failure keeps the last good answer. */
+async function cached<T>(key: string, force: boolean | undefined, load: () => Promise<{ ok: true; data: T } | { ok: false; error: FetchFail }>): Promise<Fetched<T>> {
+  const prev = await readCache<T>(key);
+  const now = Date.now();
+  if (!force && prev && isFresh(prev.at, now, FLIPP_TTL)) return { ok: true, data: prev.data, cached: true, at: prev.at };
+  const res = await load();
+  if (res.ok) {
+    const s = settle(prev, { ok: true, data: res.data }, now);
+    if (s.write) await writeCache(key, s.write.data, s.write.at);
+    return { ok: true, data: res.data, cached: false, at: now };
+  }
+  const s = settle(prev, { ok: false, reason: 'error' }, now);
+  if (s.shown) return { ok: true, data: s.shown.data, cached: true, at: s.shown.at, stale: true };
+  return { ok: false, error: res.error };
+}
+
+async function loadJson(url: string): Promise<{ ok: true; json: unknown } | { ok: false; error: FetchFail }> {
+  const res = await getText(url);
+  if (!res.ok) return { ok: false, error: res.error };
+  try {
+    return { ok: true, json: JSON.parse(res.text) };
+  } catch (e) {
+    console.warn(`[flipp] not json: ${String(e)}`);
+    return { ok: false, error: 'parse' };
+  }
+}
+
 /** Real food matches for one query (the noise filter runs before caching, so the cache stays small). */
 export async function fetchItems(zip: string, query: string, opts: { force?: boolean } = {}): Promise<Fetched<FlippItem[]>> {
   const q = query.trim().toLowerCase();
-  if (isWeb) return { ok: true, data: webItems(q), cached: false, at: Date.now() };
-  const key = cacheKey('items', zip, q);
-  if (!opts.force) {
-    const hit = await readCache<FlippItem[]>(key);
-    if (hit) return { ok: true, data: hit.data, cached: true, at: hit.at };
-  }
-  const res = await getText(itemsUrl(zip, q));
-  if (!res.ok) return { ok: false, error: res.error };
-  let json: unknown;
-  try {
-    json = JSON.parse(res.text);
-  } catch (e) {
-    console.warn(`[flipp] items not json: ${String(e)}`);
-    return { ok: false, error: 'parse' };
-  }
-  const data = matchItems(parseItems(json), q);
-  const at = Date.now();
-  await writeCache(key, data, at);
-  return { ok: true, data, cached: false, at };
+  const r: Fetched<FlippItem[]> = isWeb
+    ? { ok: true, data: webItems(q), cached: false, at: Date.now() }
+    : await cached(cacheKey('items2', zip, q), opts.force, async () => {
+        const r = await loadJson(itemsUrl(zip, q));
+        return r.ok ? { ok: true, data: matchItems(parseItems(r.json), q) } : r;
+      });
+  if (r.ok) learnLogos([], r.data);
+  return r;
+}
+
+/** Search tab: every word of the query must be in the name; non-food items are allowed. All stores (the screen filters). */
+export async function fetchSearchItems(zip: string, query: string, opts: { force?: boolean } = {}): Promise<Fetched<FlippItem[]>> {
+  const q = query.trim().toLowerCase();
+  const r: Fetched<FlippItem[]> = isWeb
+    ? { ok: true, data: webSearchItems(q), cached: false, at: Date.now() }
+    : await cached(cacheKey('search', zip, q), opts.force, async () => {
+        const r = await loadJson(itemsUrl(zip, q));
+        return r.ok ? { ok: true, data: parseItems(r.json).filter((i) => matchesSearch(i, q)) } : r;
+      });
+  if (r.ok) learnLogos([], r.data);
+  return r;
 }
 
 export async function fetchFlyers(zip: string, opts: { force?: boolean } = {}): Promise<Fetched<Flyer[]>> {
-  if (isWeb) return { ok: true, data: webFlyers(), cached: false, at: Date.now() };
-  const key = cacheKey('flyers', zip, '');
-  if (!opts.force) {
-    const hit = await readCache<Flyer[]>(key);
-    if (hit) return { ok: true, data: hit.data, cached: true, at: hit.at };
-  }
-  const res = await getText(flyersUrl(zip));
-  if (!res.ok) return { ok: false, error: res.error };
-  let json: unknown;
-  try {
-    json = JSON.parse(res.text);
-  } catch (e) {
-    console.warn(`[flipp] flyers not json: ${String(e)}`);
-    return { ok: false, error: 'parse' };
-  }
-  const data = parseFlyers(json);
-  const at = Date.now();
-  await writeCache(key, data, at);
-  return { ok: true, data, cached: false, at };
+  const r: Fetched<Flyer[]> = isWeb
+    ? { ok: true, data: webFlyers(), cached: false, at: Date.now() }
+    : await cached(cacheKey('flyers2', zip, ''), opts.force, async () => {
+        const r = await loadJson(flyersUrl(zip));
+        return r.ok ? { ok: true, data: parseFlyers(r.json) } : r;
+      });
+  if (r.ok) learnLogos(r.data, []);
+  return r;
 }

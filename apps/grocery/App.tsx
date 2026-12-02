@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -10,12 +10,17 @@ import { deviceOffset } from './src/logic/price';
 import { DealsScreen } from './src/screens/DealsScreen';
 import { GuideScreen } from './src/screens/GuideScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { SearchScreen } from './src/screens/SearchScreen';
 import { ItemScreen } from './src/screens/ItemScreen';
 import { SetupScreen } from './src/screens/SetupScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { StoresScreen } from './src/screens/StoresScreen';
 import { addItem, displayItem, removeItem, SavedStore } from './src/state/storage';
 import { useDeals } from './src/state/useDeals';
+import { useSearch } from './src/state/useSearch';
+import { PageReaderHost } from './src/data/pageReader';
+import { readerPlan } from './src/logic/pages';
+import { StoreCheckScreen } from './src/screens/StoreCheckScreen';
 import { useSaved } from './src/state/useSaved';
 import { resolvePalette, ThemeProvider } from './src/theme/theme';
 import { dark, light } from './src/theme/tokens';
@@ -54,26 +59,39 @@ export default function App() {
       <ThemeProvider palette={palette}>
         <StatusBar style={palette.mode === 'dark' ? 'light' : 'dark'} />
         <Shell saved={saved} update={update} demo={demo} />
+        <PageReaderHost />
       </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
-type Overlay = { kind: 'item'; q: string } | { kind: 'settings' } | { kind: 'setup'; mode: 'zip' | 'stores' } | null;
+type Overlay = { kind: 'item'; q: string } | { kind: 'settings' } | { kind: 'storecheck' } | { kind: 'setup'; mode: 'zip' | 'stores' } | null;
 
 function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['saved']; update: ReturnType<typeof useSaved>['update']; demo: ReturnType<typeof useSaved>['demo'] }) {
-  const [tab, setTab] = useState<Tab>(demo && (demo.screen === 'deals' || demo.screen === 'stores') ? demo.screen : 'list');
+  const [tab, setTab] = useState<Tab>(demo ? (demo.screen === 'deals' || demo.screen === 'stores' || demo.screen === 'search' ? demo.screen : 'compare') : 'search');
   const [overlay, setOverlay] = useState<Overlay>(
-    demo?.screen === 'item' ? { kind: 'item', q: demo.query ?? 'eggs' } : demo?.screen === 'settings' ? { kind: 'settings' } : null,
+    demo?.screen === 'item' ? { kind: 'item', q: demo.query ?? 'eggs' } : demo?.screen === 'settings' ? { kind: 'settings' } : demo?.screen === 'storecheck' ? { kind: 'storecheck' } : null,
   );
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
   const keyboardOpen = useKeyboardOpen();
   const [storeFilter, setStoreFilter] = useState<string | null>(null);
+  const [searchFocus, setSearchFocus] = useState(0);
 
   const setupDone = saved.zip !== null && saved.stores.length > 0;
   const hasWalmart = saved.stores.some((s) => s.key === 'walmart');
   const deals = useDeals({ zip: saved.zip, queries: saved.items, hasWalmart, enabled: setupDone });
+  // Search reads Walmart and Target always and the other store pages the user picked (Anass, 2 Dec 2026).
+  const plan = useMemo(() => readerPlan(saved.stores), [saved.stores]);
+  const search = useSearch({ zip: saved.zip, plan, demo: !!demo });
+  const demoSearch = useRef(false);
+  useEffect(() => {
+    // Demo screenshots: `?demo&screen=search&q=eggs` runs the search once.
+    if (demo?.screen === 'search' && setupDone && !demoSearch.current) {
+      demoSearch.current = true;
+      search.submit(demo.query ?? 'eggs');
+    }
+  }, [demo, setupDone, search]);
   const now = useMemo(() => new Date(), [deals.results]); // eslint-disable-line react-hooks/exhaustive-deps
   const offsetMin = deviceOffset(now);
   const comparison = useMemo(
@@ -104,7 +122,7 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
       if (adding) return setAdding(false), true;
       if (confirm) return setConfirm(null), true;
       if (overlay) return setOverlay(null), true;
-      if (tab !== 'list') return setTab('list'), true;
+      if (tab !== 'search') return setTab('search'), true;
       return false;
     });
     return () => sub.remove();
@@ -139,7 +157,9 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
 
   let screen;
   if (overlay?.kind === 'settings') {
-    screen = <SettingsScreen look={saved.look} walmart={deals.walmart} onLook={(look) => update((s) => ({ ...s, look }))} onBack={() => setOverlay(null)} />;
+    screen = <SettingsScreen look={saved.look} walmart={deals.walmart} onLook={(look) => update((s) => ({ ...s, look }))} onStoreCheck={() => setOverlay({ kind: 'storecheck' })} onBack={() => setOverlay(null)} />;
+  } else if (overlay?.kind === 'storecheck') {
+    screen = <StoreCheckScreen onBack={() => setOverlay({ kind: 'settings' })} />;
   } else if (overlay?.kind === 'item') {
     screen = (
       <ItemScreen
@@ -153,7 +173,9 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
         onZip={openZip}
       />
     );
-  } else if (tab === 'list') {
+  } else if (tab === 'search') {
+    screen = <SearchScreen saved={saved} search={search} now={now} offsetMin={offsetMin} focusKey={searchFocus} onAddQuery={addQuery} demo={!!demo} />;
+  } else if (tab === 'compare') {
     screen = (
       <HomeScreen
         saved={saved}
@@ -189,7 +211,7 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
     );
   }
 
-  const full = overlay?.kind === 'settings';
+  const full = overlay?.kind === 'settings' || overlay?.kind === 'storecheck';
   return (
     <>
       {screen}
@@ -199,7 +221,12 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
             setOverlay(null);
             setTab(next);
           }}
-          onAdd={() => setAdding(true)}
+          onAdd={() => {
+            // The lime + opens Search with the field ready to type.
+            setOverlay(null);
+            setTab('search');
+            setSearchFocus((n) => n + 1);
+          }}
         />}
       <AddSheet visible={adding} items={saved.items} onAdd={addQuery} onClose={() => setAdding(false)} />
       <ConfirmSheet title={confirm ? displayItem(confirm) : null} body={t.home.removeAsk} onConfirm={() => confirm && removeQuery(confirm)} onCancel={() => setConfirm(null)} />

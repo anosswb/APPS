@@ -13,7 +13,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/440875558/1795045334/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1055300391,
-   "merchant_id": 2361
+   "merchant_id": 2361,
+   "merchant_logo": "http://images.wishabi.net/merchants/2361/1509654761/storefront_logo"
   },
   {
    "merchant_name": "Publix",
@@ -28,7 +29,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/440159257/1794443560/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1053809485,
-   "merchant_id": 2361
+   "merchant_id": 2361,
+   "merchant_logo": "http://images.wishabi.net/merchants/2361/1509654761/storefront_logo"
   },
   {
    "merchant_name": "Restaurant Depot",
@@ -43,7 +45,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/442380130/1796128660/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1058066058,
-   "merchant_id": 4440
+   "merchant_id": 4440,
+   "merchant_logo": "http://images.wishabi.net/merchants/4440/1507152767/4440.jpg"
   },
   {
    "merchant_name": "Dollar General",
@@ -58,7 +61,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/441950464/1795623398/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1057037999,
-   "merchant_id": 2063
+   "merchant_id": 2063,
+   "merchant_logo": "http://images.wishabi.net/merchants/2063/1509475152/storefront_logo"
   },
   {
    "merchant_name": "Meijer",
@@ -73,7 +77,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/441443635/1795468550/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1056057389,
-   "merchant_id": 2281
+   "merchant_id": 2281,
+   "merchant_logo": "http://images.wishabi.net/merchants/2281/1507309001/2281.jpg"
   },
   {
    "merchant_name": "Meijer",
@@ -88,7 +93,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/440775216/1794891391/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1054791347,
-   "merchant_id": 2281
+   "merchant_id": 2281,
+   "merchant_logo": "http://images.wishabi.net/merchants/2281/1507309001/2281.jpg"
   },
   {
    "merchant_name": "Meijer",
@@ -103,7 +109,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/441444089/1795468560/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1056059236,
-   "merchant_id": 2281
+   "merchant_id": 2281,
+   "merchant_logo": "http://images.wishabi.net/merchants/2281/1507309001/2281.jpg"
   },
   {
    "merchant_name": "Ruler Foods",
@@ -118,7 +125,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/440577225/1794637543/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1054447890,
-   "merchant_id": 4359
+   "merchant_id": 4359,
+   "merchant_logo": "https://images.wishabi.net/merchants/5c8hIHINzvx1SQ==/RackMultipart20190321-1-vkhbpm.jpg"
   },
   {
    "merchant_name": "Ruler Foods",
@@ -133,7 +141,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/440577292/1794637544/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1054448288,
-   "merchant_id": 4359
+   "merchant_id": 4359,
+   "merchant_logo": "https://images.wishabi.net/merchants/5c8hIHINzvx1SQ==/RackMultipart20190321-1-vkhbpm.jpg"
   },
   {
    "merchant_name": "Meijer",
@@ -148,7 +157,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/440774770/1794891351/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1054789450,
-   "merchant_id": 2281
+   "merchant_id": 2281,
+   "merchant_logo": "http://images.wishabi.net/merchants/2281/1507309001/2281.jpg"
   },
   {
    "merchant_name": "Restaurant Depot",
@@ -163,7 +173,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/442380219/1796128659/extra_large.jpg",
    "_L2": null,
    "flyer_item_id": 1058066812,
-   "merchant_id": 4440
+   "merchant_id": 4440,
+   "merchant_logo": "http://images.wishabi.net/merchants/4440/1507152767/4440.jpg"
   },
   {
    "merchant_name": "Restaurant Depot",
@@ -178,7 +189,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/442380230/1796128657/extra_large.jpg",
    "_L2": null,
    "flyer_item_id": 1058066908,
-   "merchant_id": 4440
+   "merchant_id": 4440,
+   "merchant_logo": "http://images.wishabi.net/merchants/4440/1507152767/4440.jpg"
   },
   {
    "merchant_name": "Kroger",
@@ -193,7 +205,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/441520582/1795553741/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1056552339,
-   "merchant_id": 2707
+   "merchant_id": 2707,
+   "merchant_logo": "https://images.wishabi.net/merchants/FilDYnZyDXNsVg==/RackMultipart20210421-1-1o7kswe.jpeg"
   },
   {
    "merchant_name": "Kroger",
@@ -208,7 +221,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/441961443/1795759573/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1057056176,
-   "merchant_id": 2774
+   "merchant_id": 2774,
+   "merchant_logo": "https://images.wishabi.net/merchants/CZSb942yxPDZ7w==/RackMultipart20210421-1-o4devu.jpeg"
   },
   {
    "merchant_name": "Restaurant Depot",
@@ -223,7 +237,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/442380200/1796128653/extra_large.jpg",
    "_L2": null,
    "flyer_item_id": 1058066637,
-   "merchant_id": 4440
+   "merchant_id": 4440,
+   "merchant_logo": "http://images.wishabi.net/merchants/4440/1507152767/4440.jpg"
   }
  ]
 }

@@ -16,3 +16,19 @@
 - **Item screen:** every store row (and the cheapest card) opens a sheet with that store's offers (photo, full name, price, type, size, conditions, dates). The tab bar now stays visible on the Item screen so the user can always leave.
 - **Matching:** product types per family (coffee, milk, eggs, bread, chicken breast) in `match.ts`. A plain word skips "only" types (ready-to-drink and mushroom coffee, plant and flavored milk, egg whites, garlic and sweet bread, cooked chicken). The query can ask for them ("iced coffee", "oat milk"). "coffee powder" = ground or instant coffee. Instant coffee is kept but never wins "best" over ground, whole bean or pods (rank). No brand names in the cue lists.
 - **Setup:** real grocery stores first, then others, then dollar stores, pharmacies and Restaurant Depot. Walmart sits in the same list.
+
+## 2 Dec 2026 - v2 part A (branch grocery/v2-search)
+- Tabs: Search (default) / Deals / Compare (the old list, unchanged) / Stores. The lime + opens Search with the field focused.
+- Search runs on submit only. Walmart (from the phone) and Flipp items are fetched in parallel for the chosen stores. Top 5 cheapest across stores (unit price when all sizes are known, else price), then more per store. The lime "Sale" pill shows only for weekly-ad items; regular prices show nothing.
+- Cache rules (logic/cacheRules.ts, tested): a good answer is never overwritten by a failure; Walmart 24 h, Flipp 12 h; failed refresh shows the last good answer with its age; one retry after 2 s; bot page = URL has /blocked or "Robot or human". Entries are kept 7 days for this.
+- Deals tab no longer asks Walmart while typing.
+- Logos: Flipp `merchant_logo` (flyers and items), loaded at run time, letter monogram as fallback. Flipp has no Walmart merchant in the samples, so Walmart shows the monogram.
+
+## 2 Dec 2026 - background store page reader (branch grocery/v2-search)
+- **Decision (Anass, risk accepted):** the user's own phone opens the public search page of big US stores in a hidden WebView and reads names and prices that any visitor sees. No server, no keys, no logins, no hidden API. One read per search, cached 24 h per store + query; a blocked or failed read never replaces good results.
+- **Stores:** Walmart and Target always; Kroger, ALDI, CVS and Walgreens when the user picked them. ALDI's search is `aldi.us/store/aldi/s?k=` (the `/results?q=` address is a 404). Walmart uses the reader first, the old plain fetch is the fallback.
+- **Seen in saved pages (2 Dec 2026, via Firecrawl, 10 credits):** Target and CVS DOM cards, Kroger embedded `__INITIAL_STATE__`, ALDI DOM cards: all four showed prices with no store chosen (each page picked a default store). Walgreens: the page had no products at all (also after an 8 s wait), so its extractor is a guess.
+- **Price ranges** ("$1.19 - $4.39", Target variants) are skipped: the low end would be a fake cheapest.
+- **Blocked** = robot-check page, HTTP 403/412/429/503, or a page with no products and no "no results" text. A robot check is not retried; a load failure is retried once after 2 s.
+- **Store check** (Settings) runs "eggs" on each store and shows ok (count, cheapest) / blocked / error with the time, so Anass can tell us which stores work on his phone.
+- **Risk:** store terms and Apple 5.2.2 (accepted by Anass). Pages change: extractors return [] instead of crashing, and the app leaves that store out.

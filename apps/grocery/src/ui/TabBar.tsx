@@ -5,10 +5,11 @@ import { themed, useTheme } from '../theme/theme';
 import { font, radius, size, type } from '../theme/tokens';
 import { Icon, IconName } from './Icon';
 
-export type Tab = 'list' | 'deals' | 'stores';
+export type Tab = 'search' | 'deals' | 'compare' | 'stores';
 const TABS: { id: Tab; icon: IconName; label: string }[] = [
-  { id: 'list', icon: 'list', label: t.tabs.list },
+  { id: 'search', icon: 'search', label: t.tabs.search },
   { id: 'deals', icon: 'tag', label: t.tabs.deals },
+  { id: 'compare', icon: 'list', label: t.tabs.compare },
   { id: 'stores', icon: 'shop', label: t.tabs.stores },
 ];
 

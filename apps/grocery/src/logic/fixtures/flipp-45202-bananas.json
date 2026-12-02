@@ -13,7 +13,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/442304244/1796052751/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1057901661,
-   "merchant_id": 2519
+   "merchant_id": 2519,
+   "merchant_logo": "http://images.wishabi.net/merchants/2519/1511968108/storefront_logo"
   },
   {
    "merchant_name": "Restaurant Depot",
@@ -28,7 +29,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/442380234/1796128661/extra_large.jpg",
    "_L2": null,
    "flyer_item_id": 1058066940,
-   "merchant_id": 4440
+   "merchant_id": 4440,
+   "merchant_logo": "http://images.wishabi.net/merchants/4440/1507152767/4440.jpg"
   }
  ]
 }

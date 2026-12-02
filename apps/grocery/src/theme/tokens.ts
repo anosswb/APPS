@@ -90,6 +90,9 @@ export const size = {
   tileMid: 46,
   badgeStore: 30,
   badgeRow: 34,
+  badgeSmall: 28,
+  field: 60, // the big search field
+  iconSmall: 16,
   photoBig: 200,
   bar: 64,
   plus: 64,

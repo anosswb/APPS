@@ -9,8 +9,8 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 import {
-  addItem, displayItem, emptySaved, KEY, loadSaved, loadWalmartState, makeStore, MAX_STORES, migrate, normalizeItem,
-  parseSaved, removeItem, SCHEMA, saveWalmartState, toggleStore, validZip, writeSaved,
+  addItem, addRecent, displayItem, emptySaved, KEY, loadSaved, loadWalmartState, makeStore, MAX_STORES, migrate, normalizeItem,
+  parseSaved, parseStoreCheck, removeItem, SCHEMA, saveWalmartState, toggleStore, validZip, writeSaved,
 } from './storage';
 
 describe('items', () => {
@@ -97,5 +97,27 @@ describe('save and load', () => {
     expect(await loadWalmartState()).toBeNull();
     await saveWalmartState('blocked');
     expect(await loadWalmartState()).toBe('blocked');
+  });
+});
+
+describe('recent searches', () => {
+  it('newest first, no duplicates, normalized, capped', () => {
+    expect(addRecent(['milk', 'eggs'], '  EGGS ')).toEqual(['eggs', 'milk']);
+    expect(addRecent([], '   ')).toEqual([]);
+    const many = Array.from({ length: 12 }, (_, i) => `item ${i}`).reduce<string[]>((l, q) => addRecent(l, q), []);
+    expect(many).toHaveLength(8);
+    expect(many[0]).toBe('item 11');
+  });
+});
+
+describe('store check rows', () => {
+  it('reads saved rows and drops bad ones', () => {
+    const text = JSON.stringify({ target: { status: 'ok', count: 12, cheapest: 1.79, reason: null, at: 5 }, kroger: { status: 'maybe', at: 1 }, cvs: { status: 'blocked', at: 7, reason: 'robot check page' } });
+    expect(parseStoreCheck(text)).toEqual({
+      target: { status: 'ok', count: 12, cheapest: 1.79, reason: null, at: 5 },
+      cvs: { status: 'blocked', count: 0, cheapest: null, reason: 'robot check page', at: 7 },
+    });
+    expect(parseStoreCheck(null)).toEqual({});
+    expect(parseStoreCheck('{broken')).toEqual({});
   });
 });
