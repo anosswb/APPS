@@ -1,5 +1,8 @@
 # PROGRESS.md — Snag (grocery deals at your 5 stores)
 
+## Download the test app
+First APK (2 Dec 2026): https://github.com/anosswb/APPS/actions/runs/46783999755 → Artifacts → **snag-test-apk**. Emulator launch test passed before merge (guide shown, no crash): https://github.com/anosswb/APPS/actions/runs/46782648117
+
 ## Where it stands (2 Dec 2026)
 - Look C v2 approved by Anass ("Ok its good"): dark green, serif names, lime only for the best price, bordered cards, real product photos.
 - v1 built: guide → ZIP → pick up to 5 stores (from weekly ads near the ZIP, Walmart as an experimental extra) → your list (best store, deals per item) → item compare (cheapest per unit when sizes are known) → deals (search, tap to add) → stores → settings (Auto/Dark/Light, Walmart status).
