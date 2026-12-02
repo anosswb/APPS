@@ -1,6 +1,7 @@
 # PROGRESS.md — Snag (grocery deals at your 5 stores)
 
 ## Download the test app
+APK 2 (2 Dec 2026, fixes from the first phone test: keyboard, store chips, offer sheets, smarter coffee): https://github.com/anosswb/APPS/actions/runs/46794126266 → Artifacts → **snag-test-apk**. Launch test passed.
 First APK (2 Dec 2026): https://github.com/anosswb/APPS/actions/runs/46783999755 → Artifacts → **snag-test-apk**. Emulator launch test passed before merge (guide shown, no crash): https://github.com/anosswb/APPS/actions/runs/46782648117
 
 ## Where it stands (2 Dec 2026)
