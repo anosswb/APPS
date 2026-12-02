@@ -1,0 +1,81 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:AR;font-weight:400;src:url(node_modules/@fontsource/archivo/files/archivo-latin-400-normal.woff2)}
+@font-face{font-family:AR;font-weight:700;src:url(node_modules/@fontsource/archivo/files/archivo-latin-700-normal.woff2)}
+@font-face{font-family:AR;font-weight:900;src:url(node_modules/@fontsource/archivo/files/archivo-latin-900-normal.woff2)}
+@font-face{font-family:FR;font-weight:600;src:url(node_modules/@fontsource/fraunces/files/fraunces-latin-600-normal.woff2)}
+@font-face{font-family:FR;font-weight:400;src:url(node_modules/@fontsource/fraunces/files/fraunces-latin-400-normal.woff2)}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0C1712;--card:#14231C;--line:#2B4037;--ink:#F1EBDD;--mute:#A9B3A8;--dim:#7C877E;--lime:#C9F25B}
+body{background:#202020;padding:40px;display:flex;gap:44px;font-family:AR;color:var(--ink)}
+.col{display:flex;flex-direction:column;align-items:center;gap:16px}.cap{color:#fff;font:600 22px Inter;text-align:center}.cap small{display:block;font:400 15px Inter;color:#bbb;margin-top:4px}
+.ph{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;border:8px solid #050505;background:var(--bg)}
+.sb{height:46px;display:flex;justify-content:space-between;padding:15px 28px 0;font:700 15px AR}
+.in{padding:6px 18px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;padding:0 4px 12px;border-bottom:1px solid var(--line)}
+h1{font:600 34px FR;letter-spacing:-.3px}.sub{font:400 14px AR;color:var(--mute);margin-top:3px}
+.zip{font:700 13px AR;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 12px;display:flex;gap:6px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px}
+.hero{margin-top:14px;padding:16px}
+.k{font:700 11.5px AR;letter-spacing:1.6px;color:var(--mute);text-transform:uppercase}
+.hero .r{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.hero .big{font:600 28px FR}.hero .cnt{font:900 30px AR;color:var(--lime)}.hero .cnt small{font:400 13px AR;color:var(--mute);display:block;text-align:right}
+.stores{display:flex;gap:8px;margin-top:14px}
+.st{flex:1;border:1px solid var(--line);border-radius:14px;padding:8px 0 7px;text-align:center;background:#101D17}
+.st .m{width:30px;height:30px;border-radius:50%;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;font:900 13px AR;background:#22362D;color:var(--ink)}
+.st.on{border-color:var(--lime)}.st.on .m{background:var(--lime);color:#0C1712}
+.st b{font:700 11px AR;display:block}.st span{font:400 11px AR;color:var(--mute)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.sec h2{font:600 19px FR}.sec span{font:700 13px AR;color:var(--mute)}
+.item{display:flex;align-items:center;gap:12px;padding:10px;margin-bottom:8px}
+.ph-i{width:58px;height:58px;border-radius:14px;background:#fff;overflow:hidden;flex:none}.ph-i img{width:100%;height:100%;object-fit:cover}
+.mid{flex:1;min-width:0}.mid .n{font:600 17px FR}.mid .w{font:400 13px AR;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr{text-align:right;flex:none}.pr b{font:900 20px AR;display:block}.pr s{display:block;font:400 12px AR;color:var(--dim)}
+.pill{display:inline-block;margin-top:3px;font:700 10.5px AR;letter-spacing:.4px;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.pill.hot{border-color:var(--lime);color:var(--lime)}
+.tab{position:absolute;left:16px;right:96px;bottom:16px;height:64px;border-radius:24px;background:#16271F;border:1px solid var(--line);display:flex;justify-content:space-around;align-items:center}
+.tab div{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 11px AR;color:var(--dim)}.tab .on{color:var(--lime)}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.plus{position:absolute;right:16px;bottom:16px;width:64px;height:64px;border-radius:24px;background:var(--lime);display:flex;align-items:center;justify-content:center}
+.fade{position:absolute;left:0;right:0;bottom:0;height:110px;background:var(--bg)}
+/* detail */
+.back{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 10px}.circ{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center}
+.circ svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2}
+.photo{height:200px;background:#fff;border-radius:24px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid var(--line)}.photo img{height:100%}
+.dt h1{margin-top:14px}.win{margin-top:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-color:var(--lime)}
+.win .p{font:900 34px AR;color:var(--lime)}.win .u{font:400 13px AR;color:var(--mute);text-align:right}.win .u b{display:block;font:700 16px AR;color:var(--ink)}
+.cmp{margin-top:10px;padding:4px 14px}
+.cr{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.cr:last-child{border:0}
+.cr .m{width:34px;height:34px;border-radius:50%;background:#22362D;display:flex;align-items:center;justify-content:center;font:900 12px AR}
+.cr .s{font:700 15px AR}.cr .s small{display:block;font:400 12.5px AR;color:var(--mute);margin-top:1px}
+.cr .v{font:900 17px AR;text-align:right}.cr .v small{display:block;font:400 12px AR;color:var(--mute)}
+.cr.best .m{background:var(--lime);color:#0C1712}.cr.best .v{color:var(--lime)}.cr.no .v{font:400 13px AR;color:var(--dim)}
+.note{font:400 12px AR;color:var(--dim);margin:10px 4px}
+</style></head><body>
+<div class="col"><div class="ph"><div class="sb"><span>9:41</span><span>▮▮▮ ◔ ▬</span></div><div class="in">
+<div class="top"><div><h1>Your list</h1><div class="sub">8 items · deals until Tue, Dec 9</div></div><div class="zip">◉ 45202</div></div>
+<div class="card hero"><div class="k">Best store this week</div><div class="r"><div class="big">Kroger</div><div class="cnt">4<small>of 8 on sale</small></div></div>
+<div class="stores"><div class="st on"><div class="m">K</div><b>Kroger</b><span>4 deals</span></div><div class="st"><div class="m">M</div><b>Meijer</b><span>3</span></div><div class="st"><div class="m">T</div><b>Target</b><span>2</span></div><div class="st"><div class="m">A</div><b>ALDI</b><span>1</span></div><div class="st"><div class="m">W</div><b>Walmart</b><span>prices</span></div></div></div>
+<div class="sec"><h2>On sale for you</h2><span>6 items</span></div>
+<div class="card item"><div class="ph-i"><img src="img/c_eggs.png"></div><div class="mid"><div class="n">Eggs</div><div class="w">Kroger · 18 ct · digital coupon</div></div><div class="pr"><b>$1.77</b><s>$2.49</s><span class="pill">ENDS TUE</span></div></div>
+<div class="card item"><div class="ph-i"><img src="img/c_milk.png"></div><div class="mid"><div class="n">Milk</div><div class="w">Kroger · half gallon · coupon</div></div><div class="pr"><b>$1.59</b><s>$1.99</s><span class="pill hot">ENDS TODAY</span></div></div>
+<div class="card item"><div class="ph-i"><img src="img/c_chicken_breast.png"></div><div class="mid"><div class="n">Chicken breast</div><div class="w">ALDI · family pack · per lb</div></div><div class="pr"><b>$1.99</b><span class="pill hot">ENDS TODAY</span></div></div>
+<div class="card item"><div class="ph-i"><img src="img/c_butter.png"></div><div class="mid"><div class="n">Butter</div><div class="w">Meijer · Land O'Lakes</div></div><div class="pr"><b>$2.99</b><span class="pill">ENDS TUE</span></div></div>
+</div><div class="fade"></div>
+<div class="tab"><div class="on"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>List</div><div><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Deals</div><div><svg viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9h18M9 20v-6h6v6"/></svg>Stores</div></div>
+<div class="plus"><svg viewBox="0 0 24 24" width="28" height="28" stroke="#0C1712" stroke-width="2.6" fill="none"><path d="M12 5v14M5 12h14"/></svg></div></div>
+<div class="cap">Home · your list<small>Real photos and prices from this week's ads</small></div></div>
+
+<div class="col"><div class="ph"><div class="sb"><span>9:41</span><span>▮▮▮ ◔ ▬</span></div><div class="in dt">
+<div class="back"><div class="circ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div><div class="zip">◉ 45202</div></div>
+<div class="photo"><img src="img/c_eggs.png"></div>
+<h1>Eggs</h1><div class="sub">5 stores compared · updated today</div>
+<div class="card win"><div><div class="k">Cheapest per egg</div><div class="p">$1.77</div></div><div class="u"><b>Kroger · 18 ct</b>$0.10 per egg<br>ends Tue, Dec 9</div></div>
+<div class="card cmp">
+<div class="cr best"><div class="m">K</div><div class="s">Kroger<small>18 ct · digital coupon</small></div><div class="v">$1.77<small>$0.10 / egg</small></div></div>
+<div class="cr"><div class="m">W</div><div class="s">Walmart<small>Great Value · 12 ct</small></div><div class="v">$1.67<small>$0.14 / egg</small></div></div>
+<div class="cr"><div class="m">M</div><div class="s">Meijer<small>Happy Egg organic</small></div><div class="v">$6.79<small>sale</small></div></div>
+<div class="cr"><div class="m">P</div><div class="s">Publix<small>Vital Farms</small></div><div class="v">Buy 1<small>get 1 free</small></div></div>
+<div class="cr no"><div class="m">T</div><div class="s">Target<small>no eggs in this week's ad</small></div><div class="v">—</div></div>
+</div></div></div>
+<div class="cap">Item · 5 stores side by side<small>Cheapest by unit, not just by price</small></div></div>
+</body></html>

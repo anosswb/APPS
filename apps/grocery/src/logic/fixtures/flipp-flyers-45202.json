@@ -1,0 +1,867 @@
+[
+ {
+  "id": 8248814,
+  "merchant": "PetSmart",
+  "merchant_id": 2110,
+  "categories": [
+   "All Flyers",
+   "Pets",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-25T00:00:00-05:00",
+  "valid_to": "2026-12-01T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253404,
+  "merchant": "ULTA",
+  "merchant_id": 2501,
+  "categories": [
+   "All Flyers",
+   "Specialty",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-06T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253598,
+  "merchant": "Old Navy",
+  "merchant_id": 1249,
+  "categories": [
+   "All Flyers",
+   "Fashion",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-06T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 7913369,
+  "merchant": "Roses Discount Stores",
+  "merchant_id": 4712,
+  "categories": [
+   "All Flyers",
+   "Specialty"
+  ],
+  "valid_from": "2026-05-01T00:00:00-04:00",
+  "valid_to": "2026-12-31T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8235029,
+  "merchant": "ALDI",
+  "merchant_id": 2353,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-12-02T00:00:00-05:00",
+  "valid_to": "2026-12-08T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8233628,
+  "merchant": "Kroger",
+  "merchant_id": 2774,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-11-27T00:00:00-05:00",
+  "valid_to": "2026-12-01T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253397,
+  "merchant": "Costco ",
+  "merchant_id": 2519,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-06T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8075865,
+  "merchant": "Hobby Lobby",
+  "merchant_id": 2510,
+  "categories": [
+   "All Flyers",
+   "Specialty"
+  ],
+  "valid_from": "2026-08-10T00:00:00-04:00",
+  "valid_to": "2026-12-31T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8237720,
+  "merchant": "Meijer",
+  "merchant_id": 2281,
+  "categories": [
+   "All Flyers",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-12-02T00:00:00-05:00",
+  "valid_to": "2026-12-08T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8215963,
+  "merchant": "Restaurant Depot",
+  "merchant_id": 4440,
+  "categories": [
+   "All Flyers",
+   "Specialty"
+  ],
+  "valid_from": "2026-11-02T00:00:00-05:00",
+  "valid_to": "2026-12-31T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253381,
+  "merchant": "Costco ",
+  "merchant_id": 2519,
+  "categories": [
+   "All Flyers",
+   "Cyber Week",
+   "General Merchandise",
+   "Pharmacy",
+   "Automotive"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-06T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8248594,
+  "merchant": "Dollar General",
+  "merchant_id": 2063,
+  "categories": [
+   "All Flyers",
+   "Groceries",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-11-29T00:00:00-05:00",
+  "valid_to": "2026-12-05T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8227292,
+  "merchant": "Ace Hardware",
+  "merchant_id": 2613,
+  "categories": [
+   "All Flyers",
+   "Home & Garden"
+  ],
+  "valid_from": "2026-12-01T03:00:00-05:00",
+  "valid_to": "2026-12-24T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8209121,
+  "merchant": "Ace Hardware",
+  "merchant_id": 2613,
+  "categories": [
+   "All Flyers",
+   "Home & Garden"
+  ],
+  "valid_from": "2026-12-01T03:00:00-05:00",
+  "valid_to": "2026-12-24T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8225585,
+  "merchant": "Ace Hardware",
+  "merchant_id": 2613,
+  "categories": [
+   "All Flyers",
+   "Home & Garden"
+  ],
+  "valid_from": "2026-12-01T03:00:00-05:00",
+  "valid_to": "2026-12-24T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253396,
+  "merchant": "Belk",
+  "merchant_id": 5329,
+  "categories": [
+   "All Flyers",
+   "General Merchandise",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-06T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8232179,
+  "merchant": "Publix Liquors",
+  "merchant_id": 5489,
+  "categories": [
+   "All Flyers",
+   "Specialty"
+  ],
+  "valid_from": "2026-11-27T00:00:00-05:00",
+  "valid_to": "2026-12-02T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8181362,
+  "merchant": "Family Dollar",
+  "merchant_id": 2150,
+  "categories": [
+   "All Flyers",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-10-13T00:00:00-04:00",
+  "valid_to": "2026-12-25T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8215094,
+  "merchant": "Kroger",
+  "merchant_id": 2707,
+  "categories": [
+   "All Flyers",
+   "Cyber Week",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-11-27T00:00:00-05:00",
+  "valid_to": "2026-12-01T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253392,
+  "merchant": "Sam's Club",
+  "merchant_id": 3341,
+  "categories": [
+   "All Flyers",
+   "General Merchandise",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-02T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8232444,
+  "merchant": "Kroger",
+  "merchant_id": 2707,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-11-27T00:00:00-05:00",
+  "valid_to": "2026-12-01T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253342,
+  "merchant": "TJ Maxx ",
+  "merchant_id": 5548,
+  "categories": [
+   "All Flyers",
+   "Fashion",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-02T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8217581,
+  "merchant": "Restaurant Depot",
+  "merchant_id": 4440,
+  "categories": [
+   "All Flyers",
+   "Specialty"
+  ],
+  "valid_from": "2026-11-03T00:00:00-05:00",
+  "valid_to": "2026-12-31T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8233781,
+  "merchant": "Walgreens",
+  "merchant_id": 2460,
+  "categories": [
+   "All Flyers",
+   "Pharmacy"
+  ],
+  "valid_from": "2026-11-29T00:00:00-05:00",
+  "valid_to": "2026-12-05T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253434,
+  "merchant": "GameStop",
+  "merchant_id": 2505,
+  "categories": [
+   "All Flyers",
+   "Electronics",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-06T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8231562,
+  "merchant": "Fresh Thyme Market",
+  "merchant_id": 3552,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-11-27T01:00:00-05:00",
+  "valid_to": "2026-12-01T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8183977,
+  "merchant": "Family Dollar",
+  "merchant_id": 2150,
+  "categories": [
+   "All Flyers",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-10-13T00:00:00-04:00",
+  "valid_to": "2026-12-25T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253433,
+  "merchant": "Office Depot OfficeMax",
+  "merchant_id": 2360,
+  "categories": [
+   "All Flyers",
+   "Electronics",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-06T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253405,
+  "merchant": "Bath & Body Works ",
+  "merchant_id": 5143,
+  "categories": [
+   "All Flyers",
+   "Specialty",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-06T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8228769,
+  "merchant": "Ruler Foods",
+  "merchant_id": 4359,
+  "categories": [
+   "All Flyers",
+   "Groceries",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-27T00:00:00-05:00",
+  "valid_to": "2026-12-08T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8212815,
+  "merchant": "Home Depot",
+  "merchant_id": 2135,
+  "categories": [
+   "All Flyers",
+   "Home & Garden",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-26T00:00:00-05:00",
+  "valid_to": "2026-12-02T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8231409,
+  "merchant": "Meijer",
+  "merchant_id": 2281,
+  "categories": [
+   "All Flyers",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-11-25T00:00:00-05:00",
+  "valid_to": "2026-12-01T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8238997,
+  "merchant": "Kroger",
+  "merchant_id": 2707,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-12-02T00:00:00-05:00",
+  "valid_to": "2026-12-08T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8254915,
+  "merchant": "Tractor Supply Company ",
+  "merchant_id": 2499,
+  "categories": [
+   "All Flyers",
+   "Home & Garden"
+  ],
+  "valid_from": "2026-12-01T00:00:00-05:00",
+  "valid_to": "2026-12-07T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8238880,
+  "merchant": "Harbor Freight Tools",
+  "merchant_id": 2542,
+  "categories": [
+   "All Flyers",
+   "Home & Garden",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-24T00:00:00-05:00",
+  "valid_to": "2026-12-07T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8235066,
+  "merchant": "ALDI",
+  "merchant_id": 2353,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-11-25T00:00:00-05:00",
+  "valid_to": "2026-12-01T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8235963,
+  "merchant": "Bomgaars",
+  "merchant_id": 6522,
+  "categories": [
+   "All Flyers",
+   "Home & Garden"
+  ],
+  "valid_from": "2026-12-02T00:00:00-05:00",
+  "valid_to": "2026-12-07T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8231396,
+  "merchant": "Meijer",
+  "merchant_id": 2281,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-11-27T00:00:00-05:00",
+  "valid_to": "2026-12-01T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8235966,
+  "merchant": "Health Mart Pharmacy",
+  "merchant_id": 5601,
+  "categories": [
+   "All Flyers",
+   "Pharmacy"
+  ],
+  "valid_from": "2026-12-01T00:00:00-05:00",
+  "valid_to": "2026-12-31T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8232053,
+  "merchant": "Publix",
+  "merchant_id": 2361,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-11-25T00:00:00-05:00",
+  "valid_to": "2026-12-01T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8235622,
+  "merchant": "Kroger",
+  "merchant_id": 2707,
+  "categories": [
+   "All Flyers",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-12-02T00:00:00-05:00",
+  "valid_to": "2026-12-08T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8229466,
+  "merchant": "Bomgaars",
+  "merchant_id": 6522,
+  "categories": [
+   "All Flyers",
+   "Home & Garden"
+  ],
+  "valid_from": "2026-12-01T00:00:00-05:00",
+  "valid_to": "2026-12-31T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8248785,
+  "merchant": "Kroger",
+  "merchant_id": 2774,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-12-02T00:00:00-05:00",
+  "valid_to": "2026-12-08T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8251421,
+  "merchant": "Cabela's",
+  "merchant_id": 701,
+  "categories": [
+   "All Flyers",
+   "Sporting Goods",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-27T00:00:00-05:00",
+  "valid_to": "2026-12-03T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8237542,
+  "merchant": "Michaels USA",
+  "merchant_id": 2362,
+  "categories": [
+   "All Flyers",
+   "Home & Garden"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-05T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8248601,
+  "merchant": "Ollie's Bargain Outlet",
+  "merchant_id": 2261,
+  "categories": [
+   "All Flyers",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-11-29T00:00:00-05:00",
+  "valid_to": "2026-12-06T21:00:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8225263,
+  "merchant": "CVS Pharmacy",
+  "merchant_id": 2264,
+  "categories": [
+   "All Flyers",
+   "Pharmacy"
+  ],
+  "valid_from": "2026-11-29T00:00:00-05:00",
+  "valid_to": "2026-12-05T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8237672,
+  "merchant": "Fresh Thyme Market",
+  "merchant_id": 3552,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-12-02T01:00:00-05:00",
+  "valid_to": "2026-12-08T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253668,
+  "merchant": "Ollie's Bargain Outlet",
+  "merchant_id": 2261,
+  "categories": [
+   "All Flyers",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-12-01T00:00:00-05:00",
+  "valid_to": "2026-12-08T21:00:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8228743,
+  "merchant": "Target",
+  "merchant_id": 2040,
+  "categories": [
+   "All Flyers",
+   "Groceries",
+   "Cyber Week",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-05T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8250787,
+  "merchant": "Walgreens",
+  "merchant_id": 2460,
+  "categories": [
+   "All Flyers",
+   "Pharmacy"
+  ],
+  "valid_from": "2026-11-29T00:00:00-05:00",
+  "valid_to": "2026-12-26T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8224335,
+  "merchant": "Publix",
+  "merchant_id": 2361,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-11-18T00:00:00-05:00",
+  "valid_to": "2026-12-01T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8239133,
+  "merchant": "Menards",
+  "merchant_id": 2038,
+  "categories": [
+   "All Flyers",
+   "Home & Garden"
+  ],
+  "valid_from": "2026-11-27T01:00:00-05:00",
+  "valid_to": "2026-12-06T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8205860,
+  "merchant": "JCPenney",
+  "merchant_id": 2207,
+  "categories": [
+   "All Flyers",
+   "Fashion"
+  ],
+  "valid_from": "2026-10-26T00:00:00-04:00",
+  "valid_to": "2026-12-31T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8234149,
+  "merchant": "Dunham's Sports",
+  "merchant_id": 2082,
+  "categories": [
+   "All Flyers",
+   "Sporting Goods"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-03T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8251429,
+  "merchant": "JCPenney",
+  "merchant_id": 2207,
+  "categories": [
+   "All Flyers",
+   "Fashion"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-25T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8235545,
+  "merchant": "Family Dollar",
+  "merchant_id": 2150,
+  "categories": [
+   "All Flyers",
+   "Groceries",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-11-29T00:00:00-05:00",
+  "valid_to": "2026-12-05T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8250541,
+  "merchant": "JCPenney",
+  "merchant_id": 2207,
+  "categories": [
+   "All Flyers",
+   "Fashion"
+  ],
+  "valid_from": "2026-12-01T00:00:00-05:00",
+  "valid_to": "2026-12-06T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8254741,
+  "merchant": "Ikea ",
+  "merchant_id": 5103,
+  "categories": [
+   "All Flyers",
+   "Home & Garden",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-12-01T00:00:00-05:00",
+  "valid_to": "2026-12-07T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8254737,
+  "merchant": "Five Below",
+  "merchant_id": 2530,
+  "categories": [
+   "All Flyers",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-12-01T00:00:00-05:00",
+  "valid_to": "2026-12-07T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8249664,
+  "merchant": "Fresh Thyme Market",
+  "merchant_id": 3552,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-12-01T01:00:00-05:00",
+  "valid_to": "2026-12-31T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8237873,
+  "merchant": "HomeBuys",
+  "merchant_id": 7351,
+  "categories": [
+   "All Flyers",
+   "Home & Garden"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-06T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8251416,
+  "merchant": "Kohl's",
+  "merchant_id": 2470,
+  "categories": [
+   "All Flyers",
+   "General Merchandise",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-27T00:00:00-05:00",
+  "valid_to": "2026-12-01T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253669,
+  "merchant": "Best Buy",
+  "merchant_id": 2178,
+  "categories": [
+   "All Flyers",
+   "Electronics",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-30T00:00:00-05:00",
+  "valid_to": "2026-12-07T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8230698,
+  "merchant": "Lowe's",
+  "merchant_id": 2358,
+  "categories": [
+   "All Flyers",
+   "Home & Garden",
+   "Cyber Week"
+  ],
+  "valid_from": "2026-11-26T00:00:00-05:00",
+  "valid_to": "2026-12-02T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8252177,
+  "merchant": "Home Depot",
+  "merchant_id": 2135,
+  "categories": [
+   "All Flyers",
+   "Home & Garden"
+  ],
+  "valid_from": "2026-11-30T07:00:00-05:00",
+  "valid_to": "2026-12-07T06:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8237709,
+  "merchant": "Meijer",
+  "merchant_id": 2281,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-12-02T00:00:00-05:00",
+  "valid_to": "2026-12-08T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8254736,
+  "merchant": "Marshalls",
+  "merchant_id": 6502,
+  "categories": [
+   "All Flyers",
+   "General Merchandise"
+  ],
+  "valid_from": "2026-12-01T00:00:00-05:00",
+  "valid_to": "2026-12-07T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8253441,
+  "merchant": "JCPenney",
+  "merchant_id": 2207,
+  "categories": [
+   "All Flyers",
+   "Fashion"
+  ],
+  "valid_from": "2026-12-01T00:00:00-05:00",
+  "valid_to": "2026-12-17T23:59:59-05:00",
+  "postal_code": "45202"
+ },
+ {
+  "id": 8254501,
+  "merchant": "Restaurant Depot",
+  "merchant_id": 4440,
+  "categories": [
+   "All Flyers",
+   "Groceries"
+  ],
+  "valid_from": "2026-12-01T00:00:00-05:00",
+  "valid_to": "2026-12-31T23:59:59-05:00",
+  "postal_code": "45202"
+ }
+]
