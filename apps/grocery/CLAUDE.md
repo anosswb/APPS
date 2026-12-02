@@ -1,12 +1,12 @@
-# CLAUDE.md — <APP>
+# CLAUDE.md — Snag
 
-You are building **<APP>**, an iOS + Android app for Anass (solo founder, Morocco). Short, simple messages to him; numbered steps for anything he does by hand. He decides by seeing: show screens, not descriptions.
+You are building **Snag**, an iOS + Android app for Anass (solo founder, Morocco). Short, simple messages to him; numbered steps for anything he does by hand. He decides by seeing: show screens, not descriptions.
 
 ## Market
 Users in the United States, in American English: US spelling, dollars, 12-hour clock, feet/inches/pounds/°F by default (metric as a setting). A US native reads the listing and first-run text before release.
 
 ## One line
-<who> can <do what> without <the pain>. **The special thing:** <the only one that …>
+Shoppers in the US can see which of their 5 stores has this week's deal on each item of their list, compared per unit, without opening five store ads. **The special thing:** you only type item names; the app finds the real deals, drops the noise and shows the cheapest per egg, per ounce or per pound.
 
 ## Read before working (only what the task needs)
 1. `docs/brief.md` — users, the pain (from real reviews), what v1 does and does not do
@@ -17,8 +17,21 @@ Users in the United States, in American English: US spelling, dollars, 12-hour c
 The shared playbook is at the root of this repo (`playbook/`, `research/`, `CHEATSHEET.md`). The root `CLAUDE.md` rules apply here too.
 
 ## Stack
-Expo (React Native) with TypeScript strict, Expo Router, Reanimated; Skia for game boards. Local storage only (MMKV) with a schema version and tested migrations.
+Same stack as `apps/pickleball`: Expo SDK 58, React Native 0.88, React 19, TypeScript strict, jest-expo. No Expo Router (plain screens and a small tab state). Local storage with AsyncStorage (not MMKV) with a `SCHEMA` version and tested migrations. Fonts: Fraunces and Archivo (@expo-google-fonts).
 **The Expo SDK changes every release.** Read the major version in `package.json`, then the matching versioned docs, before using any API. Add packages only with `npx expo install <pkg>`.
+
+## Where the code is
+| What | Where |
+|---|---|
+| Build spec (what v1 does, data, look) | `docs/build-spec.md` |
+| Flipp types, parsing, stores near a ZIP | `src/logic/flipp.ts` |
+| Noise filter (real matches only) | `src/logic/match.ts` |
+| Price, multi-buy, BOGO, conditions, "ends Tue" | `src/logic/price.ts` |
+| Size and unit price (per egg, oz, lb) | `src/logic/unit.ts` |
+| Best deal per item per store, best store, counts | `src/logic/compare.ts` |
+| Walmart page reader (experimental) | `src/logic/walmart.ts` |
+| Real Flipp samples and test helpers | `src/logic/fixtures/`, `src/logic/testdata.ts` |
+| Fetchers + cache, storage, theme, words (next steps) | `src/data/`, `src/state/`, `src/theme/`, `src/i18n/` |
 
 ## Hard rules
 - No accounts, no server, no paid API in v1. User content stays on the phone.

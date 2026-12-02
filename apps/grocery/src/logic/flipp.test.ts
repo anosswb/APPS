@@ -1,0 +1,49 @@
+import { groceryStores, parseFlyers, parseItem, parseItems, storeKey } from './flipp';
+import { fixtureFlyers, fixtureItems } from './testdata';
+
+describe('parse Flipp items', () => {
+  it('reads every field of a real item', () => {
+    const it = fixtureItems('eggs')[2];
+    expect(it).toMatchObject({
+      merchant: 'Kroger', merchantId: 2774, name: '18 ct Kroger Eggs', currentPrice: 1.77,
+      postPriceText: 'ea with digital coupon', category: 'Food Items', id: 1057056199,
+    });
+    expect(it.imageUrl).toContain('f.wishabi.net');
+  });
+  it('keeps all rows of a real answer', () => {
+    expect(fixtureItems('coffee')).toHaveLength(34);
+    expect(fixtureItems('bread')).toHaveLength(24);
+  });
+  it('a null name becomes an empty name, not a crash', () => {
+    const chicken = fixtureItems('chicken breast');
+    expect(chicken.find((i) => i.merchant === 'Restaurant Depot')?.name).toBe('');
+  });
+  it('drops junk rows and accepts a bare array', () => {
+    expect(parseItems(null)).toEqual([]);
+    expect(parseItems({ items: [1, null, { name: 'x' }] })).toEqual([]);
+    expect(parseItems([{ merchant_name: 'A', name: 'Milk', current_price: 1 }])).toHaveLength(1);
+    expect(parseItem({ merchant_name: 'A', current_price: '3' })?.currentPrice).toBeNull();
+  });
+});
+
+describe('flyers and stores', () => {
+  it('parses the 70 flyers', () => {
+    expect(fixtureFlyers()).toHaveLength(70);
+    expect(parseFlyers({ flyers: [] })).toEqual([]);
+  });
+  it('keeps only grocery flyers, one entry per store name (Kroger has two ids)', () => {
+    const stores = groceryStores(fixtureFlyers());
+    const names = stores.map((s) => s.name);
+    expect(names).toEqual([...names].sort());
+    expect(names).toContain('Kroger');
+    expect(names).toContain('Costco');
+    expect(names).not.toContain('PetSmart');
+    expect(new Set(names).size).toBe(names.length);
+    const kroger = stores.find((s) => s.key === 'kroger')!;
+    expect(kroger.merchantIds.sort()).toEqual([2707, 2774]);
+    expect(kroger.validTo).toBe('2026-12-08T23:59:59-05:00');
+  });
+  it('storeKey trims and lower-cases', () => {
+    expect(storeKey('Costco ')).toBe('costco');
+  });
+});

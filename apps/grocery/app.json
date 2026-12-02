@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Snag",
+    "slug": "snag",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0C1712",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.anosswb.snag"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0C1712"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.anosswb.snag"
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0C1712"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
+        }
+      ]
+    ]
+  }
+}
