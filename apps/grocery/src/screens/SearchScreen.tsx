@@ -1,57 +1,60 @@
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { t } from '../i18n/en';
 import { ageLabel } from '../logic/cacheRules';
 import { Deal } from '../logic/compare';
-import { buildSearch, isAdDeal } from '../logic/search';
+import { buildSearch } from '../logic/search';
 import { PAGE_STORES } from '../logic/pages';
 import { displayItem, Saved } from '../state/storage';
 import type { SearchState } from '../state/useSearch';
 import { themed, useTheme } from '../theme/theme';
 import { font, radius, size, space, type } from '../theme/tokens';
-import { Card, IconButton, Photo, SalePill, ScreenHeader, SectionHeader, StateCard, StoreBadge, ZipPill, Button } from '../ui/Bits';
+import { IconButton, Photo, ScreenHeader, StateCard, StoreBadge, ZipPill, Button } from '../ui/Bits';
+import { DealSheet } from '../ui/DealSheet';
+import { AllDealsView } from './AllDealsView';
 import { Icon } from '../ui/Icon';
-import { priceText, shortName, sizeText, unitText } from '../ui/format';
+import { countWordFor, dealName, niceUnit, priceText, sizeText } from '../ui/format';
 import { Screen } from '../ui/Screen';
 import { Skeleton } from '../ui/Skeleton';
 import { useListBottom } from '../ui/TabBar';
 
 const useS = themed((c) => ({
   field: {
-    flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.field, marginTop: space.m, paddingStart: space.l,
-    borderRadius: radius.chip, borderWidth: size.border, borderColor: c.line, backgroundColor: c.chip,
+    flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.field, marginTop: space.s, paddingStart: space.m,
+    borderRadius: radius.chip, borderWidth: size.hair, borderColor: c.line, backgroundColor: c.chip,
   },
-  fieldOn: { borderColor: c.accent },
-  input: { flex: 1, minHeight: size.field, fontFamily: font.text, fontSize: type.itemName + 2, color: c.ink },
-  k: { fontFamily: font.bold, fontSize: type.kicker, letterSpacing: 1.6, color: c.mute, textTransform: 'uppercase', marginTop: space.xl, marginBottom: space.s, marginHorizontal: space.xs },
+  fieldOn: { borderColor: c.ink },
+  input: { flex: 1, minHeight: size.field, fontFamily: font.text, fontSize: type.itemName, color: c.ink },
+  k: { fontFamily: font.bold, fontSize: type.h2, letterSpacing: -0.3, color: c.ink, marginTop: space.xxl, marginBottom: space.m, marginHorizontal: space.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  chip: { minHeight: size.tap, paddingHorizontal: space.l, borderRadius: radius.pill, borderWidth: size.border, borderColor: c.line, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' },
-  chipText: { fontFamily: font.bold, fontSize: type.body, color: c.ink },
-  hero: { marginTop: space.m, padding: space.l },
-  heroRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, marginTop: space.s },
-  heroStore: { flexDirection: 'row', alignItems: 'center', gap: space.m, flexShrink: 1 },
-  heroName: { fontFamily: font.title, fontSize: type.hero, color: c.ink, flexShrink: 1 },
-  heroPrice: { fontFamily: font.black, fontSize: type.priceBig, color: c.accent },
-  heroSub: { fontFamily: font.text, fontSize: type.body, color: c.mute, marginTop: 4 },
-  row: { marginBottom: space.s, overflow: 'hidden' },
-  rowTop: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: 10 },
-  mid: { flex: 1, minWidth: 0 },
-  name: { fontFamily: font.title, fontSize: type.rowName + 1, color: c.ink },
-  unit: { fontFamily: font.text, fontSize: type.small, color: c.mute, marginTop: 3 },
-  pr: { alignItems: 'flex-end' },
-  price: { fontFamily: font.black, fontSize: type.price, color: c.ink },
-  old: { fontFamily: font.text, fontSize: type.small, color: c.dim, textDecorationLine: 'line-through' },
-  rowBottom: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s, paddingStart: 10, paddingEnd: 6,
-    borderTopWidth: size.border, borderTopColor: c.line,
+  chip: { minHeight: size.tap - 4, paddingHorizontal: space.l, borderRadius: radius.pill, borderWidth: size.hair, borderColor: c.line, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' },
+  chipText: { fontFamily: font.medium, fontSize: type.body + 1, color: c.ink },
+  win: { marginTop: space.m, borderRadius: radius.widget, backgroundColor: c.win, padding: space.xl, minHeight: size.winH, overflow: 'hidden' },
+  winText: { width: '58%' },
+  winK: { fontFamily: font.bold, fontSize: type.body, color: c.winSub },
+  winPrice: { fontFamily: font.black, fontSize: type.winPrice, color: c.winInk, letterSpacing: -2, marginTop: space.s },
+  winUnit: { fontFamily: font.bold, fontSize: type.itemName - 1, color: c.winSub, marginTop: 2 },
+  winStore: { flexDirection: 'row', alignItems: 'center', gap: space.s, marginTop: space.l },
+  winStoreText: { fontFamily: font.medium, fontSize: type.body + 1, color: c.winInk, flexShrink: 1 },
+  winPhoto: {
+    position: 'absolute', end: -6, top: space.xxl, width: size.winPhoto + 18, height: size.winPhoto, borderRadius: radius.photo,
+    backgroundColor: c.photo, overflow: 'hidden', transform: [{ rotate: '4deg' }],
+    shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 4,
   },
-  where: { flexDirection: 'row', alignItems: 'center', gap: space.s, flex: 1, minWidth: 0 },
-  whereText: { fontFamily: font.bold, fontSize: type.small, color: c.mute, flexShrink: 1 },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: size.tap, paddingHorizontal: space.m },
-  addText: { fontFamily: font.bold, fontSize: type.body, color: c.accent },
-  group: { flexDirection: 'row', alignItems: 'center', gap: space.m, marginTop: space.l, marginBottom: space.s, marginHorizontal: space.xs },
-  groupName: { fontFamily: font.title, fontSize: type.rowName + 2, color: c.ink },
-  note: { fontFamily: font.text, fontSize: type.small, color: c.dim, marginHorizontal: space.xs, marginTop: space.s },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s + 2, marginTop: space.s + 2 },
+  tile: { width: '48.4%', minHeight: size.tileH, borderRadius: radius.photo, padding: space.m + 2, justifyContent: 'space-between' },
+  tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  tileRank: { fontFamily: font.bold, fontSize: type.small, opacity: 0.6 },
+  tilePrice: { fontFamily: font.black, fontSize: type.tilePrice, letterSpacing: -0.8, marginTop: space.m },
+  tileSub: { fontFamily: font.medium, fontSize: type.small, opacity: 0.8, marginTop: 2 },
+  actions: { flexDirection: 'row', gap: space.s + 2, marginTop: space.s + 2 },
+  action: {
+    flex: 1, minHeight: size.tap + 6, borderRadius: radius.button, backgroundColor: c.card, borderWidth: size.hair, borderColor: c.line,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: space.m,
+  },
+  actionText: { fontFamily: font.bold, fontSize: type.body + 1, color: c.ink },
+  status: { flexDirection: 'row', alignItems: 'center', gap: space.s, marginTop: space.m, marginHorizontal: space.xs },
+  note: { fontFamily: font.text, fontSize: type.small, color: c.mute, marginHorizontal: space.xs, marginTop: space.s, flexShrink: 1 },
 }));
 
 export interface SearchProps {
@@ -66,50 +69,6 @@ export interface SearchProps {
   demo?: boolean;
 }
 
-function ResultRow({ deal, query, onList, onAdd, showStore = true }: { deal: Deal; query: string; onList: boolean; onAdd: () => void; showStore?: boolean }) {
-  const s = useS();
-  const c = useTheme();
-  const p = priceText(deal);
-  const store = deal.item.merchant.trim();
-  const unit = unitText(deal, query);
-  const size1 = sizeText(deal);
-  const old = deal.price.original !== null && deal.price.price !== null && deal.price.original > deal.price.price ? deal.price.original : null;
-  const ad = isAdDeal(deal);
-  const name = shortName(deal.item.name) || displayItem(query);
-  return (
-    <Card style={s.row}>
-      <View style={s.rowTop} accessible accessibilityLabel={t.search.rowLabel(name, store, p.main)}>
-        <Photo uri={deal.item.imageUrl} width={size.tileSmall} height={size.tileSmall} round={radius.tile} />
-        <View style={s.mid}>
-          <Text style={s.name} numberOfLines={2}>{name}</Text>
-          {unit ? <Text style={s.unit} numberOfLines={1}>{unit}</Text> : null}
-        </View>
-        <View style={s.pr}>
-          <Text style={s.price}>{p.main}</Text>
-          {old !== null ? <Text style={s.old}>{`$${old.toFixed(2)}`}</Text> : p.sub ? <Text style={s.unit}>{p.sub}</Text> : null}
-          {ad ? <SalePill label={deal.ends.label ? t.search.saleEnds(deal.ends.label) : t.search.sale} /> : null}
-        </View>
-      </View>
-      <View style={s.rowBottom}>
-        <View style={s.where}>
-          {showStore ? <StoreBadge name={store} dia={size.badgeSmall} fontSize={type.small} /> : null}
-          <Text style={s.whereText} numberOfLines={1}>{[showStore ? store : null, size1].filter(Boolean).join(' · ')}</Text>
-        </View>
-        <Pressable
-          style={s.add}
-          onPress={onList ? undefined : onAdd}
-          disabled={onList}
-          accessibilityRole="button"
-          accessibilityLabel={onList ? t.search.onList : t.search.addLabel(displayItem(query), store)}
-        >
-          <Icon name={onList ? 'check' : 'plus'} size={size.iconSmall} tint={c.accent} stroke={2.4} />
-          <Text style={s.addText}>{onList ? t.search.onList : t.search.addToList}</Text>
-        </Pressable>
-      </View>
-    </Card>
-  );
-}
-
 export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQuery, demo }: SearchProps) {
   const s = useS();
   const c = useTheme();
@@ -117,6 +76,8 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [open, setOpen] = useState<Deal | null>(null);
   // Walmart and Target are always searched, so they always count (plus the pages of the stores the user picked).
   const storeNames = [...saved.stores.map((x) => x.name), ...search.stores.map((x) => x.merchant)];
 
@@ -129,6 +90,18 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
   useEffect(() => {
     if (search.query) setText(search.query);
   }, [search.query]);
+
+  // A new search goes back to the main view.
+  useEffect(() => {
+    setShowAll(false);
+    setOpen(null);
+  }, [search.query]);
+  // Android back closes the all-prices view before the app handles it (the newest listener runs first).
+  useEffect(() => {
+    if (!showAll) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => (setShowAll(false), true));
+    return () => sub.remove();
+  }, [showAll]);
 
   const go = (raw: string) => {
     setText(raw);
@@ -148,11 +121,18 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
   if (search.status === 'loading') {
     body = (
       <View style={{ marginTop: space.m }}>
-        <Skeleton height={104} />
-        <View style={{ height: space.m }} />
-        <Skeleton height={118} />
-        <Skeleton height={118} />
-        <Skeleton height={118} />
+        <Skeleton height={size.winH} />
+        <View style={s.tiles}>
+          {[0, 1, 2, 3].map((i) => (
+            <View key={i} style={{ width: '48.4%' }}>
+              <Skeleton height={size.tileH} />
+            </View>
+          ))}
+        </View>
+        <View style={s.status}>
+          <ActivityIndicator size="small" color={c.mute} />
+          <Text style={s.note}>{t.search.loadingAds}</Text>
+        </View>
       </View>
     );
   } else if (search.status === 'idle' || !result) {
@@ -211,47 +191,109 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
     const hero = result.top[0];
     const hp = priceText(hero);
     const hs = hero.item.merchant.trim();
+    const hName = dealName(hero) || displayItem(search.query);
+    const hUnit = niceUnit(hero, search.query);
+    const hSize = sizeText(hero);
+    const hEnds = hero.ends.label && hero.item.merchantId !== null ? hero.ends.label : null;
     const onList = saved.items.includes(search.query);
-    const addQ = () => onAddQuery(search.query);
     body = (
       <>
-        <Card style={s.hero} hot>
-          <Text style={[s.k, { marginTop: 0, marginHorizontal: 0, marginBottom: 0 }]}>{t.search.cheapest}</Text>
-          <View style={s.heroRow} accessible accessibilityLabel={t.search.cheapestLabel(hs, hp.main)}>
-            <View style={s.heroStore}>
-              <StoreBadge name={hs} dia={size.badgeRow + 8} fontSize={type.body} />
-              <Text style={s.heroName} numberOfLines={1}>{hs}</Text>
+        <Pressable
+          style={s.win}
+          onPress={() => setShowAll(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t.search.winLabel(hName, hs, hp.main, result.ranked.length)}
+        >
+          <View style={s.winText}>
+            <Text style={s.winK}>{result.comparedBy === 'unit' && hero.unit ? t.search.cheapestPer(hero.unit.per === 'ct' ? countWordFor(search.query) : hero.unit.per) : t.search.lowestPrice}</Text>
+            <Text style={s.winPrice} numberOfLines={1} adjustsFontSizeToFit>{hp.main}</Text>
+            <Text style={s.winUnit} numberOfLines={2}>{[hSize, hUnit ?? hp.sub].filter(Boolean).join(' · ')}</Text>
+            <View style={s.winStore}>
+              <StoreBadge name={hs} dia={size.winLogo} fontSize={type.small} />
+              <Text style={s.winStoreText} numberOfLines={1}>{[hs, hEnds].filter(Boolean).join(' · ')}</Text>
             </View>
-            <Text style={s.heroPrice}>{hp.main}</Text>
           </View>
-          {unitText(hero, search.query) ? <Text style={s.heroSub}>{unitText(hero, search.query)}</Text> : null}
-        </Card>
+          <View style={s.winPhoto} pointerEvents="none">
+            <Photo uri={hero.item.imageUrl} width="100%" height={size.winPhoto} round={0} />
+          </View>
+        </Pressable>
+        {result.top.length > 1 ? (
+          <View style={s.tiles}>
+            {result.top.slice(1, 5).map((d, i) => {
+              const [bg, ink] = c.tiles[i % c.tiles.length];
+              const p = priceText(d);
+              const store = d.item.merchant.trim();
+              const name = dealName(d) || displayItem(search.query);
+              const sub = [sizeText(d), niceUnit(d, search.query) ?? p.sub].filter(Boolean).join(' · ');
+              return (
+                <Pressable
+                  key={`${store}-${d.item.id}-${i}`}
+                  style={[s.tile, { backgroundColor: bg }]}
+                  onPress={() => setOpen(d)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.search.tileLabel(i + 2, name, store, p.main)}
+                >
+                  <View style={s.tileTop}>
+                    <StoreBadge name={store} dia={size.tileLogo} fontSize={type.small} />
+                    <Text style={[s.tileRank, { color: ink }]}>{`#${i + 2}`}</Text>
+                  </View>
+                  <View>
+                    <Text style={[s.tilePrice, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit>{p.main}</Text>
+                    <Text style={[s.tileSub, { color: ink }]} numberOfLines={1}>{sub || store}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        <View style={s.actions}>
+          <Pressable style={s.action} onPress={() => setShowAll(true)} accessibilityRole="button" accessibilityLabel={t.search.seeAll(result.ranked.length)}>
+            <Text style={s.actionText}>{t.search.seeAll(result.ranked.length)}</Text>
+            <Icon name="chevron" size={size.iconSmall - 2} tint={c.ink} stroke={2.2} />
+          </Pressable>
+          <Pressable
+            style={s.action}
+            onPress={onList ? undefined : () => onAddQuery(search.query)}
+            disabled={onList}
+            accessibilityRole="button"
+            accessibilityLabel={onList ? t.search.onList : t.search.addLabel(displayItem(search.query), hs)}
+          >
+            <Icon name={onList ? 'check' : 'plus'} size={size.iconSmall} tint={onList ? c.accent : c.ink} stroke={2.4} />
+            <Text style={[s.actionText, onList && { color: c.accent }]}>{onList ? t.search.onList : t.search.addToList}</Text>
+          </Pressable>
+        </View>
+        {search.checking.length > 0 ? (
+          <View style={s.status}>
+            <ActivityIndicator size="small" color={c.mute} />
+            <Text style={s.note}>{t.search.checking(search.checking)}</Text>
+          </View>
+        ) : null}
         {demo && wm ? <Text style={s.note}>{t.search.demoNote}</Text> : null}
         {wm?.stale && wm.at ? <Text style={s.note}>{t.search.walmartOld(ageLabel(wm.at, nowMs))}</Text> : null}
         {olds.map((x) => (x.at ? <Text key={x.id} style={s.note}>{t.search.storeOld(x.merchant, ageLabel(x.at, nowMs))}</Text> : null))}
-        {missing.length > 0 ? <Text style={s.note}>{t.search.storesMissing(missing)}</Text> : null}
-        {search.pending > 0 ? <Text style={s.note}>{t.search.stillChecking(search.pending)}</Text> : null}
+        {missing.length > 0 && search.pending === 0 ? <Text style={s.note}>{t.search.storesMissing(missing)}</Text> : null}
         {search.flipp.stale && search.flipp.at ? <Text style={s.note}>{t.search.adsOld(ageLabel(search.flipp.at, nowMs))}</Text> : null}
-        <SectionHeader title={t.search.top} right={t.search.topSub(result.comparedBy)} />
-        {result.top.map((d, i) => (
-          <ResultRow key={`${d.item.merchant}-${d.item.id ?? i}-${i}`} deal={d} query={search.query} onList={onList} onAdd={addQ} />
-        ))}
-        {result.more.length > 0 ? (
-          <>
-            <SectionHeader title={t.search.more} />
-            {result.more.map((g) => (
-              <View key={g.store}>
-                <View style={s.group}>
-                  <StoreBadge name={g.store} dia={size.badgeRow} fontSize={type.small} />
-                  <Text style={s.groupName}>{g.store}</Text>
-                </View>
-                {g.deals.map((d, i) => (
-                  <ResultRow key={`${g.store}-${d.item.id ?? i}-${i}`} deal={d} query={search.query} onList={onList} onAdd={addQ} showStore={false} />
-                ))}
-              </View>
-            ))}
-          </>
-        ) : null}
+      </>
+    );
+  }
+
+  const sheet = result ? (
+    <DealSheet
+      deal={open}
+      best={result.top[0] ?? null}
+      query={search.query}
+      offsetMin={offsetMin}
+      onList={saved.items.includes(search.query)}
+      onAdd={() => onAddQuery(search.query)}
+      onClose={() => setOpen(null)}
+    />
+  ) : null;
+
+  if (showAll && result && result.ranked.length > 0) {
+    return (
+      <>
+        <AllDealsView result={result} checking={search.checking} onBack={() => setShowAll(false)} onOpen={setOpen} />
+        {sheet}
       </>
     );
   }
@@ -300,6 +342,7 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
           {body}
         </ScrollView>
       </KeyboardAvoidingView>
+      {sheet}
     </Screen>
   );
 }

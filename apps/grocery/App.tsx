@@ -34,10 +34,10 @@ SplashScreen.preventAutoHideAsync().catch((e) => console.warn(`[splash] ${String
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const FONTS = {
-  Fraunces_600SemiBold: require('@expo-google-fonts/fraunces/600SemiBold/Fraunces_600SemiBold.ttf'),
-  Archivo_400Regular: require('@expo-google-fonts/archivo/400Regular/Archivo_400Regular.ttf'),
-  Archivo_700Bold: require('@expo-google-fonts/archivo/700Bold/Archivo_700Bold.ttf'),
-  Archivo_900Black: require('@expo-google-fonts/archivo/900Black/Archivo_900Black.ttf'),
+  Geist_400Regular: require('@expo-google-fonts/geist/400Regular/Geist_400Regular.ttf'),
+  Geist_500Medium: require('@expo-google-fonts/geist/500Medium/Geist_500Medium.ttf'),
+  Geist_600SemiBold: require('@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf'),
+  Geist_700Bold: require('@expo-google-fonts/geist/700Bold/Geist_700Bold.ttf'),
 };
 
 export default function App() {
@@ -198,6 +198,7 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
       <StoresScreen
         saved={saved}
         deals={deals}
+        comparison={comparison}
         now={now}
         offsetMin={offsetMin}
         onRemoveStore={(key) => {

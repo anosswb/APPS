@@ -17,15 +17,18 @@ const useS = themed((c) => ({
   cover: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: c.bg },
   bar: {
     position: 'absolute', left: size.barSide, right: size.barSide + size.plus + size.barGap, height: size.bar,
-    borderRadius: radius.bar, backgroundColor: c.bar, borderWidth: size.border, borderColor: c.line,
-    flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center',
+    borderRadius: radius.bar, backgroundColor: c.bar, borderWidth: size.hair, borderColor: c.line,
+    flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingHorizontal: 6,
+    shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6,
   },
-  tab: { flex: 1, minHeight: size.tap, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  label: { fontFamily: font.bold, fontSize: type.small, color: c.dim },
-  labelOn: { color: c.accent },
+  tab: { flex: 1, minHeight: size.bar - 12, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radius.bar },
+  tabOn: { backgroundColor: c.barOn },
+  label: { fontFamily: font.medium, fontSize: type.tabLabel, color: c.dim },
+  labelOn: { color: c.ink, fontFamily: font.bold },
   plus: {
     position: 'absolute', right: size.barSide, width: size.plus, height: size.plus, borderRadius: radius.bar,
-    backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: c.bar, borderWidth: size.hair, borderColor: c.line, alignItems: 'center', justifyContent: 'center',
+    shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6,
   },
 }));
 
@@ -44,20 +47,20 @@ export function TabBar({ tab, onTab, onAdd }: { tab: Tab; onTab: (t: Tab) => voi
           return (
             <Pressable
               key={x.id}
-              style={s.tab}
+              style={[s.tab, on && s.tabOn]}
               accessibilityRole="tab"
               accessibilityLabel={t.a11y.tab(x.label)}
               accessibilityState={{ selected: on }}
               onPress={() => onTab(x.id)}
             >
-              <Icon name={x.icon} size={size.icon} tint={on ? c.accent : c.dim} />
+              <Icon name={x.icon} size={size.icon} tint={on ? c.ink : c.dim} />
               <Text style={[s.label, on && s.labelOn]}>{x.label}</Text>
             </Pressable>
           );
         })}
       </View>
       <Pressable style={[s.plus, { bottom }]} accessibilityRole="button" accessibilityLabel={t.a11y.plus} onPress={onAdd}>
-        <Icon name="plus" size={size.iconPlus} tint={c.limeInk} stroke={2.6} />
+        <Icon name="plus" size={size.iconPlus - 2} tint={c.ink} stroke={2.4} />
       </Pressable>
     </>
   );

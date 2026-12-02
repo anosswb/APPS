@@ -33,6 +33,27 @@ export function unitText(d: Deal, query: string): string | null {
   return d.unit ? formatUnitPrice(d.unit, countWordFor(query)) : null;
 }
 
+/** Friendly unit price: "9.8¢ / egg", "31¢ / oz", "$1.99 / lb". */
+export function niceUnit(d: Deal, query: string): string | null {
+  if (!d.unit) return null;
+  const v = d.unit.value;
+  const word = d.unit.per === 'ct' ? countWordFor(query) : d.unit.per;
+  // One decimal under $1 so 14.7¢ and 14.9¢ stay apart; "31.0¢" reads as "31¢".
+  const money = v < 0.995 ? `${(v * 100).toFixed(1).replace(/\.0$/, '')}¢` : `$${v.toFixed(2)}`;
+  return `${money} / ${word}`;
+}
+
+/** How much more this deal costs than the cheapest, in %: per unit when both have a comparable unit, else by price. */
+export function percentMore(d: Deal, best: Deal): number | null {
+  const a = d.unit ? comparable(d.unit) : null;
+  const b = best.unit ? comparable(best.unit) : null;
+  if (a && b && a.basis === b.basis && b.value > 0) return Math.round(((a.value - b.value) / b.value) * 100);
+  const pa = d.price.perUnit;
+  const pb = best.price.perUnit;
+  if (pa !== null && pb !== null && pb > 0) return Math.round(((pa - pb) / pb) * 100);
+  return null;
+}
+
 /** "18 ct" or "10 oz" from the size read off the name. */
 export function sizeText(d: Deal): string | null {
   if (d.size.count) return `${d.size.count} ct`;
@@ -66,6 +87,12 @@ export function whereText(d: Deal, withStore: boolean): string {
   for (const c of d.price.conditions) parts.push(SHORT_COND[c] ?? c);
   return parts.join(' · ');
 }
+
+/** The name to show: for an ad that lists several products, only the part that matched the search. */
+export const dealName = (d: Deal): string => shortName(d.multi && d.segment ? d.segment : d.item.name);
+
+/** Short condition words for one line ("digital coupon", "store card", "when you buy 2"). */
+export const shortCondition = (c: string): string => SHORT_COND[c] ?? c.replace(/^with /, '');
 
 /** Flyer names are often shouting and long: trim and sentence-case them. */
 export function shortName(name: string): string {

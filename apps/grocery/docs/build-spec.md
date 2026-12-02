@@ -1,5 +1,5 @@
 # Build spec — Snag (working title), grocery deals compared at your 5 stores
-Approved by Anass on 2 Dec 2026: look C v2 (`docs/look-c2.html`, picture `research/2026-12-02-grocery-look-c2.png`). Background: `briefs/22-grocery-list-prices.md`, `research/2026-12-01-grocery-price-sources.md`.
+Look now: C "Widgets" (Anass, 2 Dec 2026, picture `research/2026-12-02-grocery-look-c-built.png`); the older C v2 is replaced. Background: `briefs/22-grocery-list-prices.md`, `research/2026-12-01-grocery-price-sources.md`.
 
 ## What v1 does
 1. **Setup (first run):** ZIP code → the app lists grocery stores that publish a weekly ad near that ZIP (Flipp flyers, category contains "Groceries") → the user picks up to **5 stores** (Walmart is offered as a 6th choice inside the 5, see below). A short animated guide (3 pages) before setup.
@@ -19,7 +19,7 @@ Approved by Anass on 2 Dec 2026: look C v2 (`docs/look-c2.html`, picture `resear
 ## Code (same proven stack as apps/pickleball: Expo SDK 58, RN 0.88, React 19, TS strict, no Expo Router, AsyncStorage with SCHEMA)
 - `src/logic/` pure functions with jest tests using the fixtures: `flipp.ts` (types + parse), `match.ts` (noise filter), `price.ts` (price parse, conditions, dates), `unit.ts` (unit price), `compare.ts` (best per item, best store, counts), `walmart.ts` (parse __NEXT_DATA__ from HTML, tested with a small hand-made HTML sample).
 - `src/data/` fetchers (Flipp, Walmart) + cache; `src/state/` storage with SCHEMA.
-- `src/theme/tokens.ts` only place for colours/sizes (C v2: bg #0C1712, card #14231C, line #2B4037, ink #F1EBDD, mute #A9B3A8, dim #7C877E, lime #C9F25B; light mode designed on its own: warm off-white bg, white cards, deep green ink, lime darkened for contrast). Fonts: Fraunces 600 (titles, item names), Archivo 400/700/900 (text and numbers) via @expo-google-fonts, both SIL OFL.
+- `src/theme/tokens.ts` only place for colors/sizes (look C: bg #F6F5F2, white cards, ink #111, mint winner tile #CFF5D9, four soft tiles; dark: #000 bg, #1C1C1E cards, deep tiles). Font: Geist 400/500/600/700, SIL OFL.
 - `src/i18n/en.ts` all words; `APP_NAME = 'Snag'`.
 
 ## Lessons from Dinkline (must follow)

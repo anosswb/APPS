@@ -1,4 +1,4 @@
-import { comparable, formatUnitPrice, parseSize, unitPrice } from './unit';
+import { comparable, defaultSize, formatUnitPrice, parseSize, unitPrice } from './unit';
 
 describe('parseSize', () => {
   it('counts', () => {
@@ -56,5 +56,31 @@ describe('unitPrice', () => {
   it('lb and oz are comparable', () => {
     expect(comparable({ value: 1.6, per: 'lb' })).toEqual({ basis: 'oz', value: 0.1 });
     expect(comparable({ value: 0.2, per: 'ct' })).toEqual({ basis: 'ct', value: 0.2 });
+  });
+});
+
+// ---- Search audit (2 Dec 2026): R5 size parse ----
+describe('R5 size parse', () => {
+  it('viscosity grades are not sizes', () => {
+    expect(parseSize('Castrol High Mileage Motor Oil 5W-20, 5W-30, 10W-30 or 10W-40 qt.')).toEqual({ count: null, oz: 32 });
+    expect(unitPrice(1.95, parseSize('Castrol Motor Oil 5W-20, 10W-40 qt.'))?.value).toBeCloseTo(0.061, 3);
+  });
+  it('two products with sizes in different bases: unknown', () => {
+    expect(parseSize('Tide Laundry Detergent 73-84 oz. or PODS 25, 42 ct.')).toEqual({ count: null, oz: null });
+    expect(parseSize('Pods 25, 42 ct.')).toEqual({ count: null, oz: null });
+    expect(parseSize('Navel Oranges 8 lb. bag or Mandarins 3 lb. bag')).toEqual({ count: null, oz: null });
+  });
+  it('plain sizes stay', () => {
+    expect(parseSize('Russet Potatoes 5 lb. bag')).toEqual({ count: null, oz: 80 });
+    expect(unitPrice(2.99, parseSize('Russet Potatoes 5 lb. bag'))?.value).toBeCloseTo(0.037, 3);
+    expect(parseSize('Large Eggs 2 dozen').count).toBe(24);
+    expect(parseSize('40-Pack Kroger Purified Water').count).toBe(40);
+  });
+  it('default pack of the plain word, for estimates only', () => {
+    expect(defaultSize('eggs')).toEqual({ count: 12, oz: null });
+    expect(defaultSize('milk')).toEqual({ count: null, oz: 128 });
+    expect(defaultSize('cream cheese')).toEqual({ count: null, oz: 8 });
+    expect(defaultSize('peanut butter')).toBeNull();
+    expect(defaultSize('oil')).toBeNull();
   });
 });

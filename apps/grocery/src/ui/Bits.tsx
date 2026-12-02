@@ -9,32 +9,31 @@ import { useLogo } from '../state/logos';
 const useS = themed((c) => ({
   hit: { minWidth: size.tap, minHeight: size.tap, alignItems: 'center', justifyContent: 'center' },
   circle: {
-    width: size.circle, height: size.circle, borderRadius: radius.pill, borderWidth: size.border,
+    width: size.circle - 6, height: size.circle - 6, borderRadius: radius.pill, borderWidth: size.hair,
     borderColor: c.line, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center',
   },
   head: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end',
-    paddingHorizontal: space.xs, paddingBottom: space.m, borderBottomWidth: size.border, borderBottomColor: c.line,
+    paddingHorizontal: space.xs, paddingBottom: space.s,
   },
   headText: { flex: 1, paddingEnd: space.m },
-  h1: { fontFamily: font.title, fontSize: type.h1, color: c.ink, letterSpacing: -0.3 },
+  h1: { fontFamily: font.title, fontSize: type.h1, color: c.ink, letterSpacing: -0.8 },
   sub: { fontFamily: font.text, fontSize: type.body, color: c.mute, marginTop: 3 },
   zip: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: size.tap, paddingHorizontal: space.m,
-    borderRadius: radius.pill, borderWidth: size.border, borderColor: c.line, backgroundColor: c.card,
+    flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: size.tap - 8, paddingHorizontal: space.m,
+    borderRadius: radius.pill, borderWidth: size.hair, borderColor: c.line, backgroundColor: c.card,
   },
   zipText: { fontFamily: font.bold, fontSize: type.small, color: c.ink },
-  card: { backgroundColor: c.card, borderWidth: size.border, borderColor: c.line, borderRadius: radius.card },
+  card: { backgroundColor: c.card, borderWidth: size.hair, borderColor: c.line, borderRadius: radius.card },
   sec: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline',
-    marginTop: space.xl, marginHorizontal: space.xs, marginBottom: space.s, paddingBottom: 6,
-    borderBottomWidth: size.border, borderBottomColor: c.line,
+    marginTop: space.xxl, marginHorizontal: space.xs, marginBottom: space.m,
   },
-  h2: { fontFamily: font.title, fontSize: type.h2, color: c.ink },
-  secRight: { fontFamily: font.bold, fontSize: type.small, color: c.mute },
+  h2: { fontFamily: font.title, fontSize: type.h2 + 3, color: c.ink, letterSpacing: -0.4 },
+  secRight: { fontFamily: font.medium, fontSize: type.body + 1, color: c.mute },
   tile: { backgroundColor: c.photo, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   badge: { backgroundColor: c.badge, alignItems: 'center', justifyContent: 'center' },
-  logoTile: { backgroundColor: c.photo, borderWidth: size.border, borderColor: c.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  logoTile: { backgroundColor: c.photo, borderWidth: size.hair, borderColor: c.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   badgeOn: { backgroundColor: c.lime },
   badgeText: { fontFamily: font.black, color: c.ink },
   badgeTextOn: { color: c.limeInk },
@@ -42,18 +41,18 @@ const useS = themed((c) => ({
     alignSelf: 'flex-start', marginTop: 3, paddingVertical: 3, paddingHorizontal: 7,
     borderRadius: radius.pill, borderWidth: size.border, borderColor: c.line,
   },
-  sale: { alignSelf: 'flex-end', marginTop: 4, paddingVertical: 3, paddingHorizontal: 8, borderRadius: radius.pill, backgroundColor: c.lime },
-  saleText: { fontFamily: font.bold, fontSize: type.small, color: c.limeInk },
+  sale: { alignSelf: 'flex-end', marginTop: 4, paddingVertical: 3, paddingHorizontal: 8, borderRadius: radius.pill, backgroundColor: c.sale },
+  saleText: { fontFamily: font.bold, fontSize: type.small, color: c.saleInk },
   pillHot: { borderColor: c.accent },
   pillText: { fontFamily: font.bold, fontSize: type.small, letterSpacing: 0.4, color: c.mute },
   pillTextHot: { color: c.accent },
   btn: {
-    minHeight: 56, borderRadius: radius.button, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center',
+    minHeight: 52, borderRadius: radius.button, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: space.xxl, flexDirection: 'row', gap: space.s,
   },
   btnOff: { opacity: 0.4 },
   btnText: { fontFamily: font.bold, fontSize: type.button, color: c.limeInk },
-  btn2: { backgroundColor: c.card, borderWidth: size.border, borderColor: c.line },
+  btn2: { backgroundColor: c.card, borderWidth: size.hair, borderColor: c.line },
   btn2Text: { color: c.ink },
   state: { padding: space.xxl, alignItems: 'center', gap: space.m, marginTop: space.l },
   stateTitle: { fontFamily: font.title, fontSize: type.h2, color: c.ink, textAlign: 'center' },
@@ -136,13 +135,13 @@ export function StoreBadge({ name, dia, on, fontSize }: { name: string; dia: num
   const [bad, setBad] = useState<string | null>(null);
   if (logo && bad !== logo) {
     return (
-      <View style={[s.logoTile, on && { borderColor: c.accent }, { width: dia, height: dia, borderRadius: dia / 2 }]} accessible={false}>
-        <Image source={{ uri: logo }} style={{ width: dia - 6, height: dia - 6 }} contentFit="contain" onError={() => setBad(logo)} accessible={false} />
+      <View style={[s.logoTile, on && { borderColor: c.accent }, { width: dia, height: dia, borderRadius: Math.round(dia * 0.28) }]} accessible={false}>
+        <Image source={{ uri: logo }} style={{ width: dia - 8, height: dia - 8 }} contentFit="contain" onError={() => setBad(logo)} accessible={false} />
       </View>
     );
   }
   return (
-    <View style={[s.badge, on && s.badgeOn, { width: dia, height: dia, borderRadius: dia / 2 }]}>
+    <View style={[s.badge, on && s.badgeOn, { width: dia, height: dia, borderRadius: Math.round(dia * 0.28) }]}>
       <Text style={[s.badgeText, on && s.badgeTextOn, { fontSize }]}>{name.trim().charAt(0).toUpperCase()}</Text>
     </View>
   );

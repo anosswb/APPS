@@ -32,3 +32,10 @@
 - **Blocked** = robot-check page, HTTP 403/412/429/503, or a page with no products and no "no results" text. A robot check is not retried; a load failure is retried once after 2 s.
 - **Store check** (Settings) runs "eggs" on each store and shows ok (count, cheapest) / blocked / error with the time, so Anass can tell us which stores work on his phone.
 - **Risk:** store terms and Apple 5.2.2 (accepted by Anass). Pages change: extractors return [] instead of crashing, and the app leaves that store out.
+
+## 2026-12-02 — Look C "Widgets" and the search flow (Anass: "C go build it")
+- **Look:** iOS-style large titles, white cards with hairline edges on warm off-white (#F6F5F2), true black in dark mode. The cheapest result is one big mint tile; results #2-#5 are soft color tiles. Font Geist (SIL OFL) replaces Fraunces + Archivo, which read like a newspaper. Picture: research/2026-12-02-grocery-look-c-built.png.
+- **Edges:** hairline (0.5 px) borders instead of the Dinkline 3:1 rule, because Anass asked for an iOS look; tiles and buttons stay clearly separated by fill color.
+- **Flow (Anass):** search → big box with the lowest price → tap = every price (sort per unit / price / sales only, type chips when there are several types) → tap any price = details (savings, unit price, size, type, condition, dates, % more than the cheapest, source, store website link, add to list).
+- **Speed (Anass: "10 to 20 seconds"):** cause = Search waited for the first store page read by the hidden WebView. Now results show when the weekly ads answer (1-2 s); store pages join after with a "Checking Walmart, Target…" line. Two WebViews read at once; limit 12 s per page (was one at a time, 15 s).
+- **Logic:** two helper runs. Shopper needs: research/2026-12-02-grocery-human-needs.md. Audit of 300 real searches: research/2026-12-02-grocery-search-audit.md (17-18% wrong #1 before the fixes).

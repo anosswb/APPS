@@ -36,14 +36,14 @@ describe('buildSearch', () => {
   ];
   const run = (stores: string[]) => buildSearch({ query: 'eggs', items: [...flipp, ...walmart], storeNames: stores, now: NOW, offsetMin: EASTERN });
 
-  it('top 5: sized results first by unit price, then unsized ones by price', () => {
+  it('top 5: ordered by unit price; an unsized deal is placed by its estimate (eggs = 12), not pushed behind every sized one', () => {
     const r = run([...names, 'Walmart']);
     expect(r.top.length).toBeLessThanOrEqual(5);
     expect(r.top.length).toBeGreaterThan(1);
     expect(r.comparedBy).toBe('unit');
     const sized = r.top.filter((d) => d.unit !== null);
-    const firstUnsized = r.top.findIndex((d) => d.unit === null);
-    if (firstUnsized >= 0) expect(r.top.slice(firstUnsized).every((d) => d.unit === null)).toBe(true);
+    // Was: every unsized deal after every sized one. The audit (RC6) shows that hides cheap deals behind dear packs.
+    expect(r.top.some((d) => d.unit === null && d.estUnit)).toBe(true);
     const vals = sized.map((d) => comparable(d.unit!).value);
     expect(vals).toEqual([...vals].sort((a, b) => a - b));
   });
@@ -77,5 +77,56 @@ describe('buildSearch', () => {
     const r = buildSearch({ query: 'durex condoms', items: flipp, storeNames: names, now: NOW, offsetMin: EASTERN });
     expect(r.top).toEqual([]);
     expect(r.more).toEqual([]);
+  });
+});
+
+// ---- Search audit (2 Dec 2026) ----
+describe('buildSearch after the audit', () => {
+  const kr = (o: Partial<FlippItem>) => item({ merchant: 'Kroger', merchantId: 1, validFrom: '2026-11-25T05:00:00+00:00', validTo: '2026-12-09T04:59:59+00:00', ...o });
+  const run = (q: string, items: FlippItem[]) => buildSearch({ query: q, items, storeNames: [...new Set(items.map((i) => i.merchant))], now: NOW, offsetMin: EASTERN });
+
+  it('case-only Restaurant Depot lines never show', () => {
+    const r = run('butter', [
+      item({ merchant: 'Restaurant Depot', merchantId: 9, name: 'Old World Salted or Unsalted Grade A butter', currentPrice: 1.99, postPriceText: 'LB', saleStory: 'CASE ONLY' }),
+      item({ merchant: 'Restaurant Depot', merchantId: 9, name: 'Land O Lakes Butter', currentPrice: 3 }),
+      kr({ name: 'Kroger Butter Sticks', currentPrice: 3.49 }),
+    ]);
+    expect(r.ranked.map((d) => d.item.merchant)).toEqual(['Kroger']);
+  });
+  it('sister banners with the same ad are one entry in the top', () => {
+    const ad = { name: 'Fresh Bulk Boneless Skinless Chicken Breasts', currentPrice: 1.99, postPriceText: 'lb' };
+    const r = run('chicken breast', [kr({ id: 1, merchant: 'Vons', ...ad }), kr({ id: 2, merchant: 'Albertsons', ...ad })]);
+    expect(r.top).toHaveLength(1);
+    expect(r.top[0].alsoAt).toHaveLength(1);
+  });
+  it('the Dollar General "INSTANTLY SAVE" saving is not a price', () => {
+    const r = run('oil', [
+      kr({ merchant: 'Dollar General', name: 'Castrol® High Mileage Motor Oil 5W-20 qt.', category: 'Vehicle Parts & Accessories', currentPrice: 1.95, prePriceText: 'INSTANTLY SAVE' }),
+      kr({ merchant: 'Kroger', name: 'Kroger Canola Oil 48 oz.', currentPrice: 3.99 }),
+    ]);
+    expect(r.top.map((d) => d.item.name)).toEqual(['Kroger Canola Oil 48 oz.']);
+  });
+  it('fresh oranges first; juice and chicken left out; mandarins kept', () => {
+    const r = run('oranges', [
+      kr({ name: 'Tropicana Orange Juice 52 oz.', currentPrice: 2.99 }),
+      kr({ name: 'Orange Chicken Bowl', currentPrice: 3 }),
+      kr({ name: 'Cuties California Seedless Mandarins 3 lb.', currentPrice: 3.99 }),
+      kr({ name: 'California Navel Oranges 4 lb.', currentPrice: 4.99 }),
+    ]);
+    expect(r.top.map((d) => d.item.name).sort()).toEqual(['California Navel Oranges 4 lb.', 'Cuties California Seedless Mandarins 3 lb.']);
+    expect(r.top[0].item.name).toBe('California Navel Oranges 4 lb.'); // $0.078 / oz against $0.083 for the mandarins: both are main products, ranked together
+  });
+});
+
+describe('store website names with dashes', () => {
+  it('are one product, not a multi-product ad', () => {
+    const base = { merchantId: null, prePriceText: null, postPriceText: null, saleStory: null, validFrom: null, validTo: null, imageUrl: null, logo: null, originalPrice: null, category: 'Food Items' };
+    const items = [
+      { ...base, id: -1, merchant: 'Target', name: 'Grade A Large Eggs - 12ct/1dz - Good & Gather', currentPrice: 1.79 },
+      { ...base, id: -2, merchant: 'Kroger', name: 'Kroger Grade A Jumbo White Eggs 12 ct', currentPrice: 2.19 },
+    ];
+    const r = buildSearch({ query: 'eggs', items, storeNames: ['Target', 'Kroger'], now: new Date('2026-12-02T17:00:00Z'), offsetMin: -300 });
+    expect(r.top[0].item.merchant).toBe('Target');
+    expect(r.top[0].multi).toBeFalsy();
   });
 });
