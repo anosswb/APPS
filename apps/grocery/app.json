@@ -15,7 +15,8 @@
         "backgroundColor": "#0C1712"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anosswb.snag"
+      "package": "com.anosswb.snag",
+      "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
       "expo-font",

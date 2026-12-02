@@ -1,11 +1,12 @@
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/en';
 import { normalizeItem } from '../state/storage';
 import { themed, useTheme } from '../theme/theme';
 import { font, radius, size, space, type } from '../theme/tokens';
 import { Button, IconButton } from './Bits';
+import { useKeyboardOpen } from './useKeyboard';
 
 const useS = themed((c) => ({
   wrap: { flex: 1, justifyContent: 'flex-end', backgroundColor: c.scrim },
@@ -35,7 +36,8 @@ const useS = themed((c) => ({
 export function AddSheet({ visible, items, onAdd, onClose }: { visible: boolean; items: string[]; onAdd: (q: string) => void; onClose: () => void }) {
   const s = useS();
   const c = useTheme();
-  const bottom = useSafeAreaInsets().bottom;
+  const inset = useSafeAreaInsets().bottom;
+  const bottom = useKeyboardOpen() ? 0 : inset;
   const [text, setText] = useState('');
   const [dupe, setDupe] = useState(false);
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
@@ -62,7 +64,7 @@ export function AddSheet({ visible, items, onAdd, onClose }: { visible: boolean;
   const quick = t.add.quickItems.filter((q) => !items.includes(q));
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={s.wrap}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t.common.close} accessibilityRole="button" />
           <View style={[s.sheet, { paddingBottom: space.xl + bottom }]}>

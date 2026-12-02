@@ -27,6 +27,12 @@ const useS = themed((c) => ({
   chipOn: { borderColor: c.accent },
   chipName: { fontFamily: font.bold, fontSize: type.small, color: c.ink, marginTop: 5 },
   chipSub: { fontFamily: font.text, fontSize: type.small, color: c.mute },
+  filterRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m, minHeight: size.tap,
+    marginTop: space.s, borderTopWidth: size.border, borderTopColor: c.line,
+  },
+  filterText: { fontFamily: font.bold, fontSize: type.body, color: c.ink, flexShrink: 1 },
+  filterClear: { fontFamily: font.bold, fontSize: type.body, color: c.accent },
   item: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: 10, marginBottom: space.s },
   mid: { flex: 1, minWidth: 0 },
   name: { fontFamily: font.title, fontSize: type.itemName, color: c.ink },
@@ -51,6 +57,9 @@ export interface HomeProps {
   onRemoveAsk: (q: string) => void;
   onAdd: () => void;
   onZip: () => void;
+  /** Store key the list is filtered to; null = all stores. */
+  storeFilter: string | null;
+  onStoreFilter: (key: string | null) => void;
 }
 
 function ItemCard({ q, deal, onOpen, onRemoveAsk }: { q: string; deal: Deal; onOpen: () => void; onRemoveAsk: () => void }) {
@@ -84,15 +93,21 @@ function ItemCard({ q, deal, onOpen, onRemoveAsk }: { q: string; deal: Deal; onO
   );
 }
 
-export function HomeScreen({ saved, deals, comparison, now, offsetMin, onOpenItem, onRemoveAsk, onAdd, onZip }: HomeProps) {
+export function HomeScreen({ saved, deals, comparison, now, offsetMin, onOpenItem, onRemoveAsk, onAdd, onZip, storeFilter, onStoreFilter }: HomeProps) {
   const s = useS();
   const bottom = useListBottom();
   const n = saved.items.length;
-  const withDeal = comparison.items.filter((i) => i.best);
-  const without = comparison.items.filter((i) => !i.best);
+  const filterStore = storeFilter ? saved.stores.find((x) => x.key === storeFilter) ?? null : null;
+  // With a store picked, each item shows that store's own best deal (and "no deal" when it has none).
+  const view = comparison.items.map((i) => ({
+    query: i.query,
+    deal: filterStore ? i.perStore.find((x) => x.store === filterStore.name)?.deal ?? null : i.best,
+  }));
+  const withDeal = view.filter((i) => i.deal);
+  const without = view.filter((i) => !i.deal);
   const best = comparison.bestStore;
 
-  const ends = withDeal.map((i) => i.best!.item.validTo).filter((x): x is string => !!x).sort();
+  const ends = withDeal.map((i) => i.deal!.item.validTo).filter((x): x is string => !!x).sort();
   const until = ends.length ? endDay(ends[ends.length - 1], offsetMin) : null;
   const sub = until ? `${t.home.items(n)} · ${t.home.until(until)}` : t.home.items(n);
 
@@ -154,31 +169,46 @@ export function HomeScreen({ saved, deals, comparison, now, offsetMin, onOpenIte
           <View style={s.chips}>
             {chips.map((st) => {
               const cnt = comparison.counts[st.name] ?? 0;
-              const on = best?.store === st.name;
+              const on = storeFilter === st.key;
+              const star = !storeFilter && best?.store === st.name;
               const walmartOff = st.key === 'walmart' && deals.walmart !== 'ok' && cnt === 0;
+              const subText = walmartOff ? t.home.chipPrices : t.home.chipDeals(cnt);
               return (
-                <View key={st.key} style={[s.chip, on && s.chipOn]} accessible accessibilityLabel={`${st.name}, ${walmartOff ? t.home.chipPrices : t.home.chipDeals(cnt)}`}>
-                  <StoreBadge name={st.name} dia={size.badgeStore} on={on} fontSize={type.small} />
+                <Pressable
+                  key={st.key}
+                  style={[s.chip, on && s.chipOn]}
+                  onPress={() => onStoreFilter(on ? null : st.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={t.home.chipLabel(st.name, subText, on)}
+                >
+                  <StoreBadge name={st.name} dia={size.badgeStore} on={on || star} fontSize={type.small} />
                   <Text style={s.chipName} numberOfLines={1}>{st.name}</Text>
-                  <Text style={s.chipSub} numberOfLines={1}>{walmartOff ? t.home.chipPrices : t.home.chipDeals(cnt)}</Text>
-                </View>
+                  <Text style={s.chipSub} numberOfLines={1}>{subText}</Text>
+                </Pressable>
               );
             })}
           </View>
+          {filterStore ? (
+            <Pressable style={s.filterRow} onPress={() => onStoreFilter(null)} accessibilityRole="button" accessibilityLabel={t.home.allStores}>
+              <Text style={s.filterText} numberOfLines={1}>{t.home.showing(filterStore.name)}</Text>
+              <Text style={s.filterClear}>{t.home.allStores}</Text>
+            </Pressable>
+          ) : null}
         </Card>
         {withDeal.length > 0 ? (
           <>
             <SectionHeader title={t.home.sale} right={t.home.saleCount(withDeal.length)} />
             {withDeal.map((i) => (
-              <ItemCard key={i.query} q={i.query} deal={i.best!} onOpen={() => onOpenItem(i.query)} onRemoveAsk={() => onRemoveAsk(i.query)} />
+              <ItemCard key={i.query} q={i.query} deal={i.deal!} onOpen={() => onOpenItem(i.query)} onRemoveAsk={() => onRemoveAsk(i.query)} />
             ))}
           </>
         ) : (
-          <Text style={[s.note, { fontSize: type.body, marginTop: space.l }]}>{t.home.allDone}</Text>
+          <Text style={[s.note, { fontSize: type.body, marginTop: space.l }]}>{filterStore ? t.home.noneAtStoreBody(filterStore.name) : t.home.allDone}</Text>
         )}
         {without.length > 0 ? (
           <>
-            <SectionHeader title={t.home.noDealTitle} right={t.home.saleCount(without.length)} />
+            <SectionHeader title={filterStore ? t.home.noneAtStore(filterStore.name) : t.home.noDealTitle} right={t.home.saleCount(without.length)} />
             {without.map((i) => (
               <Pressable
                 key={i.query}

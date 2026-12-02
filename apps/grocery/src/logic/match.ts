@@ -19,6 +19,14 @@ const SYNONYMS: Record<string, string[]> = {
   'bell pepper': ['pepper'],
   scallion: ['green onion'],
   cilantro: ['coriander'],
+  // "coffee powder" is how many people say ground or instant coffee.
+  'coffee powder': ['ground coffee', 'instant coffee'],
+  'coffee bean': ['whole bean coffee'],
+  'whole bean': ['whole bean coffee'],
+  'k cup': ['coffee pods', 'k cup coffee'],
+  pod: ['coffee pods', 'k cup coffee'],
+  'coffee pod': ['k cup coffee'],
+  'single serve coffee': ['coffee pods', 'k cup coffee'],
 };
 
 const ALCOHOL = [
@@ -93,6 +101,129 @@ export function queryVariants(query: string): string[] {
   return [...out];
 }
 
+
+// ---- Product types -------------------------------------------------------------------------------
+// A general word like "coffee" should find the main grocery product, not a cold brew bottle. For common
+// items we know the types and the words that identify them. A name gets the first type whose cue it has.
+// Types marked `only` are shown when the query asks for them ("iced coffee", "oat milk"), never for the plain word.
+export interface ProductType {
+  id: string;
+  /** Short text for the subtitle. */
+  label: string;
+  /** 0 = main product. Higher ranks never win "best deal" while a lower rank is available. */
+  rank: number;
+}
+
+interface TypeDef {
+  id: string;
+  label: string;
+  cues: string[];
+  only?: boolean;
+  rank?: number;
+}
+interface Family {
+  /** Phrases of the query that make this family apply. */
+  heads: string[];
+  types: TypeDef[];
+  /** Type of a name with no cue. */
+  fallback?: TypeDef;
+}
+
+const FAMILIES: Family[] = [
+  {
+    heads: ['coffee'],
+    types: [
+      { id: 'pods', label: 'Pods', cues: ['pods', 'k cup', 'kcup', 'single serve', 'capsules'] },
+      { id: 'mushroom', label: 'Mushroom coffee', cues: ['mushroom', 'adaptogen'], only: true },
+      { id: 'instant', label: 'Instant', cues: ['instant', 'crystals'], rank: 1 },
+      {
+        id: 'rtd',
+        label: 'Ready to drink',
+        cues: ['iced', 'cold brew', 'bottled', 'latte', 'frappuccino', 'macchiato', 'ready to drink', 'rtd', 'double shot', 'doubleshot', 'cappuccino'],
+        only: true,
+      },
+      { id: 'whole', label: 'Whole bean', cues: ['whole bean', 'beans'] },
+      { id: 'ground', label: 'Ground', cues: ['ground'] },
+    ],
+  },
+  {
+    heads: ['milk'],
+    types: [
+      { id: 'plant', label: 'Plant-based', cues: ['almond', 'oat', 'soy', 'coconut', 'cashew', 'rice', 'plant', 'nut', 'pea'], only: true },
+      { id: 'flavored', label: 'Flavored', cues: ['chocolate', 'cocoa', 'strawberry', 'vanilla', 'shake', 'milkshake'], only: true },
+      { id: 'canned', label: 'Canned', cues: ['condensed', 'evaporated'], only: true },
+      { id: 'lactose', label: 'Lactose-free', cues: ['lactose'] },
+      { id: 'half', label: 'Half gallon', cues: ['half gallon', 'half', '1 2 gallon'] },
+      { id: 'gallon', label: 'Gallon', cues: ['gallon'] },
+    ],
+    fallback: { id: 'dairy', label: 'Dairy', cues: [] },
+  },
+  {
+    heads: ['egg'],
+    types: [
+      { id: 'liquid', label: 'Egg whites', cues: ['egg white', 'liquid', 'egg beaters', 'substitute'], only: true },
+      { id: 'boiled', label: 'Hard-boiled', cues: ['hard boiled', 'hardboiled', 'boiled', 'peeled'], only: true },
+      { id: 'pasture', label: 'Pasture-raised', cues: ['pasture raised', 'pasture'] },
+      { id: 'cagefree', label: 'Cage-free', cues: ['cage free'] },
+      { id: 'organic', label: 'Organic', cues: ['organic'] },
+    ],
+    fallback: { id: 'shell', label: 'Shell eggs', cues: [] },
+  },
+  {
+    heads: ['bread'],
+    types: [
+      { id: 'garlic', label: 'Garlic bread', cues: ['garlic', 'cheesy', 'texas toast'], only: true },
+      { id: 'sweet', label: 'Sweet bread', cues: ['banana', 'pumpkin', 'zucchini', 'cinnamon', 'sweet'], only: true },
+      { id: 'sourdough', label: 'Sourdough', cues: ['sourdough'] },
+      { id: 'wheat', label: 'Whole wheat', cues: ['whole wheat', 'wheat', 'whole grain', 'multigrain', 'seeded'] },
+      { id: 'white', label: 'White', cues: ['white'] },
+    ],
+    fallback: { id: 'loaf', label: 'Loaf', cues: [] },
+  },
+  {
+    heads: ['chicken breast'],
+    types: [
+      { id: 'cooked', label: 'Cooked', cues: ['cooked', 'grilled', 'rotisserie', 'roasted'], only: true },
+      { id: 'thin', label: 'Thin sliced', cues: ['thin sliced', 'thinly sliced', 'thin'] },
+      { id: 'bonein', label: 'Bone-in', cues: ['bone in'] },
+      { id: 'boneless', label: 'Boneless', cues: ['boneless'] },
+      { id: 'frozen', label: 'Frozen', cues: ['frozen'] },
+    ],
+  },
+];
+
+const familyFor = (variants: string[]): Family | null =>
+  FAMILIES.find((f) => f.heads.some((h) => variants.some((v) => hasPhrase(tokens(v), h)))) ?? null;
+
+/** Families can also apply because the query names a type ("iced coffee" has the cue "iced"). */
+function wantedIds(fam: Family, variants: string[]): Set<string> {
+  const out = new Set<string>();
+  for (const t of fam.types) if (t.cues.some((c) => variants.some((v) => hasPhrase(tokens(v), c)))) out.add(t.id);
+  return out;
+}
+
+function classify(fam: Family, name: string): TypeDef | null {
+  const nt = tokens(name);
+  return fam.types.find((t) => t.cues.some((c) => hasPhrase(nt, c))) ?? fam.fallback ?? null;
+}
+
+/** The type of a product for this query ("Ground", "Pods", "Plant-based"), or null when we have no types for it. */
+export function productType(name: string, query: string): ProductType | null {
+  const fam = familyFor(queryVariants(query));
+  const def = fam ? classify(fam, name) : null;
+  return def ? { id: def.id, label: def.label, rank: def.rank ?? 0 } : null;
+}
+
+/** Does the type fit what the query asks for? A plain word fits every type that is not `only`. */
+function typeFits(variants: string[], name: string): boolean {
+  const fam = familyFor(variants);
+  if (!fam) return true;
+  const def = classify(fam, name);
+  const wanted = wantedIds(fam, variants);
+  if (wanted.size > 0) return !!def && wanted.has(def.id);
+  return !def?.only;
+}
+
 /** True when `item` is a genuine food match for `query`. */
 export function isMatch(item: FlippItem, query: string): boolean {
   if (!item.name || !item.category || !FOOD_CATEGORIES.has(item.category)) return false;
@@ -111,7 +242,7 @@ export function isMatch(item: FlippItem, query: string): boolean {
     const list = LOOKALIKES[headKey(w)];
     if (list && banned(list)) return false;
   }
-  return true;
+  return typeFits(variants, item.name);
 }
 
 export function matchItems(items: FlippItem[], query: string): FlippItem[] {

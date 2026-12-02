@@ -9,3 +9,10 @@
 | 2026-12-02 | Store names (Kroger, Walmart…) appear in the app because they are the data; the starter rule "no brand names" is read as "no brand names in our own marketing claims or the listing". | The app compares named stores. | Claude |
 | 2026-12-02 | Cheapest by unit price only when every compared deal has a size; otherwise by price, and the screen says so. | A wrong "per egg" winner would mislead. | Claude |
 | 2026-12-02 | Duplicate deals (same store, name, price from two flyers) are shown once. | Seen in the first screenshots. | Claude |
+
+## 2 Dec 2026 - first phone fixes (branch grocery/v1-fixes)
+- **Keyboard:** the add sheet, ZIP field and Deals search sit in a KeyboardAvoidingView with `padding` on both iOS and Android (Expo docs: with edge-to-edge or `resize`, use KeyboardAvoidingView). `softwareKeyboardLayoutMode: resize` set explicitly. Not seen on a real phone yet.
+- **Store chips on Home** are buttons: tap = show that store's deals for the list, tap again or "All stores" = clear. The filter is kept in the app shell so it survives opening an item.
+- **Item screen:** every store row (and the cheapest card) opens a sheet with that store's offers (photo, full name, price, type, size, conditions, dates). The tab bar now stays visible on the Item screen so the user can always leave.
+- **Matching:** product types per family (coffee, milk, eggs, bread, chicken breast) in `match.ts`. A plain word skips "only" types (ready-to-drink and mushroom coffee, plant and flavored milk, egg whites, garlic and sweet bread, cooked chicken). The query can ask for them ("iced coffee", "oat milk"). "coffee powder" = ground or instant coffee. Instant coffee is kept but never wins "best" over ground, whole bean or pods (rank). No brand names in the cue lists.
+- **Setup:** real grocery stores first, then others, then dollar stores, pharmacies and Restaurant Depot. Walmart sits in the same list.

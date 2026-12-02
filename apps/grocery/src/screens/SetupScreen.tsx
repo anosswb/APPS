@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchFlyers } from '../data/flipp';
 import { WALMART_NAME } from '../data/walmart';
 import { t } from '../i18n/en';
-import { groceryStores, Store } from '../logic/flipp';
+import { groceryStores, sortStoresForSetup, Store } from '../logic/flipp';
 import { endsInfo } from '../logic/price';
 import { makeStore, MAX_STORES, SavedStore, toggleStore, validZip } from '../state/storage';
 import { themed, useTheme } from '../theme/theme';
@@ -85,7 +85,7 @@ export function SetupScreen({ mode, initialZip, initialStores, onFinish, onCance
   if (step === 'zip') {
     return (
       <Screen bottom>
-        <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={s.flex} behavior="padding">
           <View style={s.headRow}>
             {onCancel ? <IconButton icon="back" label={t.a11y.back} onPress={onCancel} /> : null}
             <View style={s.flex}>
@@ -120,7 +120,10 @@ export function SetupScreen({ mode, initialZip, initialStores, onFinish, onCance
     );
   }
 
-  const hasWalmart = picked.some((x) => x.key === 'walmart');
+  // Real grocery stores first; Walmart (read from its website) sits in the same list.
+  const entries = sortStoresForSetup(
+    state.stores.some((x) => x.key === 'walmart') ? state.stores : [...state.stores, { key: 'walmart', name: WALMART_NAME, merchantIds: [], validTo: null }],
+  );
   return (
     <Screen bottom>
       <View style={s.headRow}>
@@ -143,9 +146,10 @@ export function SetupScreen({ mode, initialZip, initialStores, onFinish, onCance
         ) : (
           <>
             {state.stores.length === 0 ? <StateCard icon="alert" title={t.setup.storesNone} body="" /> : null}
-            {state.stores.map((st) => {
+            {entries.map((st) => {
+              const isW = st.key === 'walmart';
               const on = picked.some((x) => x.key === st.key);
-              const ends = endsInfo(st.validTo, now).label;
+              const ends = isW ? null : endsInfo(st.validTo, now).label;
               return (
                 <Pressable
                   key={st.key}
@@ -157,31 +161,14 @@ export function SetupScreen({ mode, initialZip, initialStores, onFinish, onCance
                   <Card style={[s.row, on && s.rowOn]}>
                     <StoreBadge name={st.name} dia={size.badgeRow} on={on} fontSize={type.small} />
                     <View style={s.mid}>
-                      <Text style={s.name} numberOfLines={1}>{st.name}</Text>
-                      <Text style={s.note}>{ends ? t.setup.adNote(ends) : t.setup.adNoAd}</Text>
+                      <Text style={s.name} numberOfLines={1}>{isW ? t.setup.walmartName : st.name}</Text>
+                      <Text style={s.note}>{isW ? t.setup.walmartNote : ends ? t.setup.adNote(ends) : t.setup.adNoAd}</Text>
                     </View>
                     <View style={[s.tick, on && s.tickOn]}>{on ? <Icon name="check" size={18} tint={c.limeInk} stroke={2.6} /> : null}</View>
                   </Card>
                 </Pressable>
               );
             })}
-            {state.stores.some((x) => x.key === 'walmart') ? null : (
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: hasWalmart }}
-                accessibilityLabel={t.a11y.storePicked(WALMART_NAME, hasWalmart)}
-                onPress={() => toggle(WALMART_NAME)}
-              >
-                <Card style={[s.row, hasWalmart && s.rowOn]}>
-                  <StoreBadge name={WALMART_NAME} dia={size.badgeRow} on={hasWalmart} fontSize={type.small} />
-                  <View style={s.mid}>
-                    <Text style={s.name}>{t.setup.walmartName}</Text>
-                    <Text style={s.note}>{t.setup.walmartNote}</Text>
-                  </View>
-                  <View style={[s.tick, hasWalmart && s.tickOn]}>{hasWalmart ? <Icon name="check" size={18} tint={c.limeInk} stroke={2.6} /> : null}</View>
-                </Card>
-              </Pressable>
-            )}
           </>
         )}
       </ScrollView>

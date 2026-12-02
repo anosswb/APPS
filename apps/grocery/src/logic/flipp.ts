@@ -121,3 +121,26 @@ export function groceryStores(flyers: Flyer[]): Store[] {
   }
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
+
+// Setup lists real grocery stores first, then other stores, then dollar stores, pharmacies and wholesale-only stores.
+const GROCERY_FIRST = [
+  'kroger', 'aldi', 'target', 'meijer', 'publix', 'walmart', 'costco', 'h-e-b', 'safeway', 'albertsons',
+  'giant eagle', 'food lion', 'whole foods market', 'wegmans', 'stop & shop', 'harris teeter', 'sprouts farmers market',
+  "trader joe's", 'hy-vee', 'shoprite', 'giant', 'fred meyer', 'ralphs', 'vons', 'jewel-osco', 'winco foods', "sam's club", "smith's", 'king soopers',
+];
+const NOT_GROCERY = /dollar|walgreens|cvs|rite aid|restaurant depot|menards|big lots|five below|office|staples|best buy|home depot|lowe/i;
+
+/** 0 = a main grocery store (in the list's order), 1 = other, 2 = dollar store, pharmacy or restaurant supply. */
+export function storeTier(name: string): number {
+  const k = storeKey(name);
+  if (GROCERY_FIRST.includes(k)) return 0;
+  return NOT_GROCERY.test(k) ? 2 : 1;
+}
+
+export function sortStoresForSetup<T extends { name: string }>(stores: T[]): T[] {
+  const pos = (n: string) => {
+    const i = GROCERY_FIRST.indexOf(storeKey(n));
+    return i < 0 ? Infinity : i;
+  };
+  return [...stores].sort((a, b) => storeTier(a.name) - storeTier(b.name) || pos(a.name) - pos(b.name) || a.name.localeCompare(b.name));
+}

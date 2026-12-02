@@ -1,4 +1,4 @@
-import { compareList, dealsFor, pickBest, toDeal } from './compare';
+import { compareList, dealsFor, pickBest, rankDeals, toDeal } from './compare';
 import { FlippItem } from './flipp';
 import { EASTERN, fixtureItems, fixtureResults, NOW, NOW_DEC1 } from './testdata';
 
@@ -110,5 +110,35 @@ describe('dealsFor de-duplication', () => {
   it('keeps one Kroger milk deal', () => {
     const deals = dealsFor(fixtureItems('milk'), 'milk', NOW_DEC1, EASTERN);
     expect(deals.filter((d) => d.item.name === 'Kroger Milk')).toHaveLength(1);
+  });
+});
+
+describe('coffee on the real samples', () => {
+  const stores = [{ name: 'Kroger' }, { name: 'Meijer' }, { name: 'Publix' }, { name: 'Fresh Thyme Market' }, { name: 'Target' }, { name: 'Family Dollar' }];
+  const out = compareList({ queries: ['coffee'], results: fixtureResults(), stores, now: NOW_DEC1, offsetMin: EASTERN });
+  const coffee = out.items[0];
+  it('the best coffee deal is never a cold brew or iced coffee cup', () => {
+    expect(coffee.best?.item.name).not.toMatch(/iced|cold brew/i);
+    for (const r of coffee.perStore) for (const d of r.deals) expect(d.item.name).not.toMatch(/iced|cold brew|kahlua/i);
+  });
+  it('stores with only a cold brew have no coffee deal', () => {
+    expect(coffee.perStore.find((r) => r.store === 'Fresh Thyme Market')?.deal?.item.name).toBe('Ferris Seasonal Ground Coffee');
+    expect(coffee.perStore.find((r) => r.store === 'Target')?.deal).toBeNull();
+  });
+  it('keeps every matching deal of a store, best first, and the first is the store deal', () => {
+    const meijer = coffee.perStore.find((r) => r.store === 'Meijer')!;
+    expect(meijer.deals.length).toBe(meijer.candidates);
+    expect(meijer.deals.length).toBeGreaterThan(1);
+    expect(meijer.deals[0]).toBe(meijer.deal);
+  });
+  it('each deal knows its type', () => {
+    const kroger = coffee.perStore.find((r) => r.store === 'Kroger')!;
+    expect(kroger.deals.find((d) => d.item.name === 'Kroger Coffee Pods')?.kind?.label).toBe('Pods');
+  });
+  it('a side type (instant) never beats the main type', () => {
+    const inst = (id: number, price: number) => ({ ...deal({ id, name: 'Instant Coffee 8 oz', currentPrice: price }), kind: { id: 'instant', label: 'Instant', rank: 1 } });
+    const ground = { ...deal({ id: 9, name: 'Ground Coffee 12 oz', currentPrice: 9 }), kind: { id: 'ground', label: 'Ground', rank: 0 } };
+    expect(pickBest([inst(1, 2), ground]).deal).toBe(ground);
+    expect(rankDeals([inst(1, 2), ground]).deals[0]).toBe(ground);
   });
 });

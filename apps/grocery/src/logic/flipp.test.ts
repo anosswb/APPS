@@ -1,4 +1,4 @@
-import { groceryStores, parseFlyers, parseItem, parseItems, storeKey } from './flipp';
+import { groceryStores, sortStoresForSetup, parseFlyers, parseItem, parseItems, storeKey } from './flipp';
 import { fixtureFlyers, fixtureItems } from './testdata';
 
 describe('parse Flipp items', () => {
@@ -45,5 +45,19 @@ describe('flyers and stores', () => {
   });
   it('storeKey trims and lower-cases', () => {
     expect(storeKey('Costco ')).toBe('costco');
+  });
+});
+
+describe('stores in setup', () => {
+  it('real grocery stores first, then others, then dollar stores, pharmacies and Restaurant Depot', () => {
+    const names = ['Walgreens', 'Dollar General', 'Fresh Thyme Market', 'Restaurant Depot', 'Costco ', 'Family Dollar', 'Publix', 'Kroger', 'Target', 'Meijer', 'ALDI', 'Walmart'].map((name) => ({ name }));
+    expect(sortStoresForSetup(names).map((x) => x.name.trim())).toEqual([
+      'Kroger', 'ALDI', 'Target', 'Meijer', 'Publix', 'Walmart', 'Costco', 'Fresh Thyme Market', 'Dollar General', 'Family Dollar', 'Restaurant Depot', 'Walgreens',
+    ]);
+  });
+  it('on the real ZIP 45202 list, no dollar store or pharmacy comes before a grocery store', () => {
+    const sorted = sortStoresForSetup(groceryStores(fixtureFlyers()));
+    const firstLow = sorted.findIndex((x) => /dollar|walgreens|restaurant depot|cvs/i.test(x.name));
+    if (firstLow >= 0) expect(sorted.slice(firstLow).every((x) => /dollar|walgreens|restaurant depot|cvs|menards|rite aid/i.test(x.name))).toBe(true);
   });
 });
