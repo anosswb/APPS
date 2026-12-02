@@ -1,6 +1,7 @@
 # PROGRESS.md — Snag (grocery deals at your 5 stores)
 
 ## Download the test app
+APK 5 (2 Dec 2026, honey is honey: head-noun search rule, Other products, Walmart sponsored items skipped): https://github.com/anosswb/APPS/actions/runs/46866768504 → Artifacts → **snag-test-apk**.
 APK 4 (2 Dec 2026, look C, all prices + details, faster search, search logic from the 300-search audit): https://github.com/anosswb/APPS/actions/runs/46824600283 → Artifacts → **snag-test-apk**. Launch test passed (PR #82).
 APK 3 (2 Dec 2026, Search tab, store pages read by the phone, Store check): https://github.com/anosswb/APPS/actions/runs/46817490568 → Artifacts → **snag-test-apk**.
 APK 2 (2 Dec 2026, fixes from the first phone test: keyboard, store chips, offer sheets, smarter coffee): https://github.com/anosswb/APPS/actions/runs/46794126266 → Artifacts → **snag-test-apk**. Launch test passed.
