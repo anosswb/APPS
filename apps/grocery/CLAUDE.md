@@ -17,7 +17,7 @@ Shoppers in the US can see which of their 5 stores has this week's deal on each 
 The shared playbook is at the root of this repo (`playbook/`, `research/`, `CHEATSHEET.md`). The root `CLAUDE.md` rules apply here too.
 
 ## Stack
-Same stack as `apps/pickleball`: Expo SDK 58, React Native 0.88, React 19, TypeScript strict, jest-expo. No Expo Router (plain screens and a small tab state). Local storage with AsyncStorage (not MMKV) with a `SCHEMA` version and tested migrations. Fonts: Fraunces and Archivo (@expo-google-fonts).
+Same stack as `apps/pickleball`: Expo SDK 58, React Native 0.88, React 19, TypeScript strict, jest-expo. No Expo Router (plain screens and a small tab state). Local storage with AsyncStorage (not MMKV) with a `SCHEMA` version and tested migrations. Font: Geist (@expo-google-fonts/geist, SIL OFL), look C "Widgets" (DECISIONS.md, 2 Dec 2026).
 **The Expo SDK changes every release.** Read the major version in `package.json`, then the matching versioned docs, before using any API. Add packages only with `npx expo install <pkg>`.
 
 ## Where the code is
@@ -31,7 +31,9 @@ Same stack as `apps/pickleball`: Expo SDK 58, React Native 0.88, React 19, TypeS
 | Best deal per item per store, best store, counts | `src/logic/compare.ts` |
 | Walmart page reader (experimental) | `src/logic/walmart.ts` |
 | Real Flipp samples and test helpers | `src/logic/fixtures/`, `src/logic/testdata.ts` |
-| Fetchers + cache, storage, theme, words (next steps) | `src/data/`, `src/state/`, `src/theme/`, `src/i18n/` |
+| Fetchers + cache, storage, theme, words | `src/data/`, `src/state/`, `src/theme/`, `src/i18n/` |
+| Search: winner tile, all prices, deal details | `src/screens/SearchScreen.tsx`, `src/screens/AllDealsView.tsx`, `src/ui/DealSheet.tsx` |
+| Hidden store-page reader (2 at once) | `src/data/pageReader.tsx`, `src/logic/pages/queue.ts` |
 
 ## Hard rules
 - No accounts, no server, no paid API in v1. User content stays on the phone.
