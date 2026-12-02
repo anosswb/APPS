@@ -19,6 +19,9 @@ export function priceText(d: Deal): PriceText {
     return { main: p.from ? `${t.item.from} ${base}` : base, sub: p.perLb ? 'per lb' : null };
   }
   if (p.kind === 'multi' && p.price !== null) return { main: `${p.qty} for ${formatMoney(p.price)}`, sub: p.perUnit !== null ? `${formatMoney(p.perUnit)} each` : null };
+  // "Buy 1 Get 1 Free" is too wide for the price column: show it on two short lines.
+  const bogo = p.note ? /^buy (\d+) get (\d+) free/i.exec(p.note) : null;
+  if (bogo) return { main: `Buy ${bogo[1]}`, sub: `get ${bogo[2]} free` };
   return { main: p.note ?? t.common.noDeal, sub: null };
 }
 
