@@ -17,7 +17,9 @@ export const webSearchItems = (query: string): FlippItem[] => webItems(query).fi
 export const demoWalmartProducts = (query: string): WalmartProduct[] =>
   query.trim().toLowerCase() === 'eggs'
     ? [
-        { name: 'Demo: Large White Eggs, 18 Count', price: 3.48, url: 'https://www.walmart.com/ip/demo/1', image: null },
-        { name: "Demo: Brown Eggs, 12 ct", price: 4.98, url: 'https://www.walmart.com/ip/demo/2', image: null },
+        // Real walmart.com search results seen on 2 Dec 2026 (store Sacramento 95829, via Firecrawl). Web demo only.
+        { name: 'Great Value Cage-Free Large White Eggs, 12 Count', price: 1.67, url: 'https://www.walmart.com/ip/421705528', image: null },
+        { name: "Eggland's Best Cage Free Large White Eggs, 12 Count", price: 4.46, url: 'https://www.walmart.com/ip/273959677', image: null },
+        { name: "Nellie's Free-Range Large Brown Eggs, 12 Count", price: 5.12, url: 'https://www.walmart.com/ip/192596868', image: null },
       ]
     : [];

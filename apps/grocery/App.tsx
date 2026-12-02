@@ -77,7 +77,7 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
   const setupDone = saved.zip !== null && saved.stores.length > 0;
   const hasWalmart = saved.stores.some((s) => s.key === 'walmart');
   const deals = useDeals({ zip: saved.zip, queries: saved.items, hasWalmart, enabled: setupDone });
-  const search = useSearch({ zip: saved.zip, hasWalmart, demo: !!demo });
+  const search = useSearch({ zip: saved.zip, hasWalmart: true, demo: !!demo }) // Search always asks Walmart: it is the main source of normal prices (Anass, 2 Dec 2026);
   const demoSearch = useRef(false);
   useEffect(() => {
     // Demo screenshots: `?demo&screen=search&q=eggs` runs the search once.

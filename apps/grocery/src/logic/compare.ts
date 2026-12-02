@@ -91,13 +91,25 @@ export function rankDeals(deals: Deal[]): { deals: Deal[]; by: ComparedBy } {
     Number(a.upcoming) - Number(b.upcoming) || (Date.parse(b.item.validTo ?? '') || 0) - (Date.parse(a.item.validTo ?? '') || 0);
 
   // Only compare like with like: the main type decides the rule and the basis.
+  // When two or more main-type results share a size basis (per egg, per oz, per lb), those are ranked by
+  // unit price first and the ones without a known size come after them by price. One unknown size no longer
+  // switches everything to "by price" (18 eggs for $1.77 must beat 12 for $1.67).
   const top = Math.min(...priced.map(rankOf));
   const main = priced.filter((d) => rankOf(d) === top);
-  const allUnit = main.every((d) => d.unit !== null);
-  const bases = new Set(main.map((d) => (d.unit ? comparable(d.unit).basis : '')));
-  const byUnit = allUnit && bases.size === 1;
-  const value = (d: Deal) => (byUnit ? comparable(d.unit!).value : d.price.perUnit!);
-  const sorted = [...priced].sort((a, b) => rankOf(a) - rankOf(b) || (rankOf(a) === top ? value(a) - value(b) : a.price.perUnit! - b.price.perUnit!) || tie(a, b));
+  const counts = new Map<string, number>();
+  for (const d of main) if (d.unit) { const b = comparable(d.unit).basis; counts.set(b, (counts.get(b) ?? 0) + 1); }
+  let basis = '';
+  let best = 0;
+  for (const [b, n] of counts) if (n > best) { basis = b; best = n; }
+  const byUnit = best >= 2;
+  const inBasis = (d: Deal) => byUnit && rankOf(d) === top && d.unit !== null && comparable(d.unit).basis === basis;
+  const sorted = [...priced].sort((a, b) => {
+    if (rankOf(a) !== rankOf(b)) return rankOf(a) - rankOf(b);
+    const ia = inBasis(a), ib = inBasis(b);
+    if (ia !== ib) return ia ? -1 : 1;
+    const v = ia && ib ? comparable(a.unit!).value - comparable(b.unit!).value : a.price.perUnit! - b.price.perUnit!;
+    return v || tie(a, b);
+  });
   return { deals: [...sorted, ...unpriced], by: byUnit ? 'unit' : 'price' };
 }
 

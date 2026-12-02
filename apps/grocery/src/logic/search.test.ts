@@ -36,12 +36,21 @@ describe('buildSearch', () => {
   ];
   const run = (stores: string[]) => buildSearch({ query: 'eggs', items: [...flipp, ...walmart], storeNames: stores, now: NOW, offsetMin: EASTERN });
 
-  it('top 5 are sorted by unit price when every size is known, else by price', () => {
+  it('top 5: sized results first by unit price, then unsized ones by price', () => {
     const r = run([...names, 'Walmart']);
     expect(r.top.length).toBeLessThanOrEqual(5);
     expect(r.top.length).toBeGreaterThan(1);
-    const vals = r.top.map((d) => (r.comparedBy === 'unit' ? comparable(d.unit!).value : d.price.perUnit!));
+    expect(r.comparedBy).toBe('unit');
+    const sized = r.top.filter((d) => d.unit !== null);
+    const firstUnsized = r.top.findIndex((d) => d.unit === null);
+    if (firstUnsized >= 0) expect(r.top.slice(firstUnsized).every((d) => d.unit === null)).toBe(true);
+    const vals = sized.map((d) => comparable(d.unit!).value);
     expect(vals).toEqual([...vals].sort((a, b) => a - b));
+  });
+  it('18 eggs for $1.77 beats 12 eggs for $1.67 although one store has no size', () => {
+    const wm = [item({ name: 'Great Value Cage-Free Large White Eggs, 12 Count', currentPrice: 1.67 })];
+    const r = buildSearch({ query: 'eggs', items: [...flipp, ...wm], storeNames: [...names, 'Walmart'], now: NOW, offsetMin: EASTERN });
+    expect(r.top[0].item.name).toBe('18 ct Kroger Eggs');
   });
   it('with only sized results the ranking is per egg', () => {
     const r = buildSearch({ query: 'eggs', items: walmart, storeNames: ['Walmart'], now: NOW, offsetMin: EASTERN });
