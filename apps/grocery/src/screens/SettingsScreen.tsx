@@ -4,7 +4,7 @@ import { t } from '../i18n/en';
 import type { WalmartState } from '../state/storage';
 import { LookChoice, themed } from '../theme/theme';
 import { font, radius, size, space, type } from '../theme/tokens';
-import { Card, IconButton, ScreenHeader, SectionHeader } from '../ui/Bits';
+import { Button, Card, IconButton, ScreenHeader, SectionHeader } from '../ui/Bits';
 import { Screen } from '../ui/Screen';
 
 const useS = themed((c) => ({
@@ -22,7 +22,7 @@ const useS = themed((c) => ({
   note: { fontFamily: font.text, fontSize: type.body, color: c.mute, lineHeight: 20 },
 }));
 
-export function SettingsScreen({ look, walmart, onLook, onBack }: { look: LookChoice; walmart: WalmartState; onLook: (l: LookChoice) => void; onBack: () => void }) {
+export function SettingsScreen({ look, walmart, onLook, onStoreCheck, onBack }: { look: LookChoice; walmart: WalmartState; onLook: (l: LookChoice) => void; onStoreCheck: () => void; onBack: () => void }) {
   const s = useS();
   const opts: { id: LookChoice; label: string }[] = [
     { id: 'auto', label: t.settings.lookAuto },
@@ -63,6 +63,13 @@ export function SettingsScreen({ look, walmart, onLook, onBack }: { look: LookCh
         <Card style={s.card}>
           <Text style={s.line}>{t.settings.walmartLine(walmart)}</Text>
           <Text style={s.note}>{t.settings.walmartNote}</Text>
+        </Card>
+
+        <SectionHeader title={t.settings.storeCheck} />
+        <Card style={s.card}>
+          <Text style={s.note}>{t.settings.storeCheckNote}</Text>
+          <View style={{ height: space.s }} />
+          <Button label={t.settings.storeCheckOpen} onPress={onStoreCheck} />
         </Card>
 
         <SectionHeader title={t.settings.data} />

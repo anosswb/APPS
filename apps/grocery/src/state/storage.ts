@@ -182,3 +182,50 @@ export async function saveRecents(list: string[]): Promise<void> {
     console.warn(`[storage] recents write failed: ${String(e)}`);
   }
 }
+
+/** Store check (Settings): the last test result per store, kept on the phone so Anass can read it later. */
+export interface StoreCheckRow {
+  status: 'ok' | 'blocked' | 'error';
+  /** Products read (0 when not ok). */
+  count: number;
+  cheapest: number | null;
+  /** Why not ok, in plain words. */
+  reason: string | null;
+  at: number;
+}
+export type StoreCheckMap = Record<string, StoreCheckRow>;
+const CHECK_KEY = 'snag.storecheck';
+
+export function parseStoreCheck(text: string | null): StoreCheckMap {
+  if (!text) return {};
+  try {
+    const raw = JSON.parse(text) as Record<string, Partial<StoreCheckRow>>;
+    const out: StoreCheckMap = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (v && (v.status === 'ok' || v.status === 'blocked' || v.status === 'error') && typeof v.at === 'number') {
+        out[k] = { status: v.status, count: typeof v.count === 'number' ? v.count : 0, cheapest: typeof v.cheapest === 'number' ? v.cheapest : null, reason: typeof v.reason === 'string' ? v.reason : null, at: v.at };
+      }
+    }
+    return out;
+  } catch (e) {
+    console.warn(`[storage] store check unreadable: ${String(e)}`);
+    return {};
+  }
+}
+
+export async function loadStoreCheck(): Promise<StoreCheckMap> {
+  try {
+    return parseStoreCheck(await AsyncStorage.getItem(CHECK_KEY));
+  } catch (e) {
+    console.warn(`[storage] store check read failed: ${String(e)}`);
+    return {};
+  }
+}
+
+export async function saveStoreCheck(map: StoreCheckMap): Promise<void> {
+  try {
+    await AsyncStorage.setItem(CHECK_KEY, JSON.stringify(map));
+  } catch (e) {
+    console.warn(`[storage] store check write failed: ${String(e)}`);
+  }
+}

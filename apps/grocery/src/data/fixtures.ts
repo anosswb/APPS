@@ -3,6 +3,7 @@ import type { FlippItem, Flyer } from '../logic/flipp';
 import { matchesSearch } from '../logic/match';
 import type { WalmartProduct } from '../logic/walmart';
 import { fixtureFlyers, fixtureItems } from '../logic/testdata';
+import type { PageProduct, PageStoreId } from '../logic/pages/types';
 
 export const webFlyers = (): Flyer[] => fixtureFlyers();
 export const webItems = (query: string): FlippItem[] => fixtureItems(query.trim().toLowerCase());
@@ -23,3 +24,10 @@ export const demoWalmartProducts = (query: string): WalmartProduct[] =>
         { name: "Nellie's Free-Range Large Brown Eggs, 12 Count", price: 5.12, url: 'https://www.walmart.com/ip/192596868', image: null },
       ]
     : [];
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+const DEMO_PAGES = require('../logic/fixtures/pages/demo.json') as Partial<Record<PageStoreId, PageProduct[]>>;
+
+/** DEMO ONLY (web): what the saved real store pages (2 Dec 2026) give for "eggs", kept by the Search matching rules. */
+export const demoPageProducts = (store: PageStoreId, query: string): PageProduct[] =>
+  query.trim().toLowerCase() === 'eggs' ? (DEMO_PAGES[store] ?? []) : [];

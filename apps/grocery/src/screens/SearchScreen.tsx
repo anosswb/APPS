@@ -4,6 +4,7 @@ import { t } from '../i18n/en';
 import { ageLabel } from '../logic/cacheRules';
 import { Deal } from '../logic/compare';
 import { buildSearch, isAdDeal } from '../logic/search';
+import { PAGE_STORES } from '../logic/pages';
 import { displayItem, Saved } from '../state/storage';
 import type { SearchState } from '../state/useSearch';
 import { themed, useTheme } from '../theme/theme';
@@ -116,7 +117,8 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
-  const storeNames = saved.stores.map((x) => x.name);
+  // Walmart and Target are always searched, so they always count (plus the pages of the stores the user picked).
+  const storeNames = [...saved.stores.map((x) => x.name), ...search.stores.map((x) => x.merchant)];
 
   useEffect(() => {
     if (focusKey === 0) return;
@@ -135,10 +137,12 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
   };
 
   const result = search.status === 'done' ? buildSearch({ query: search.query, items: search.items, storeNames, now, offsetMin }) : null;
-  const ads = saved.stores.filter((x) => x.key !== 'walmart').length;
+  const ads = saved.stores.filter((x) => !PAGE_STORES.some((p) => p.aliases.includes(x.key))).length;
   const wm = search.walmart;
   const nowMs = Date.now();
-  const both = !!search.flipp.error && (!wm || wm.items.length === 0);
+  const both = !!search.flipp.error && search.pending === 0 && search.stores.every((x) => x.items.length === 0);
+  const missing = search.stores.filter((x) => x.items.length === 0 && x.status !== 'ok').map((x) => x.merchant);
+  const olds = search.stores.filter((x) => x.stale && x.at && x.id !== 'walmart');
 
   let body;
   if (search.status === 'loading') {
@@ -224,7 +228,9 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
         </Card>
         {demo && wm ? <Text style={s.note}>{t.search.demoNote}</Text> : null}
         {wm?.stale && wm.at ? <Text style={s.note}>{t.search.walmartOld(ageLabel(wm.at, nowMs))}</Text> : null}
-        {wm && wm.items.length === 0 && wm.status !== 'ok' ? <Text style={s.note}>{t.search.walmartMissing(wm.status)}</Text> : null}
+        {olds.map((x) => (x.at ? <Text key={x.id} style={s.note}>{t.search.storeOld(x.merchant, ageLabel(x.at, nowMs))}</Text> : null))}
+        {missing.length > 0 ? <Text style={s.note}>{t.search.storesMissing(missing)}</Text> : null}
+        {search.pending > 0 ? <Text style={s.note}>{t.search.stillChecking(search.pending)}</Text> : null}
         {search.flipp.stale && search.flipp.at ? <Text style={s.note}>{t.search.adsOld(ageLabel(search.flipp.at, nowMs))}</Text> : null}
         <SectionHeader title={t.search.top} right={t.search.topSub(result.comparedBy)} />
         {result.top.map((d, i) => (

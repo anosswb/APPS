@@ -5,7 +5,7 @@ import { makeStore, Saved, SCHEMA } from './storage';
 
 export interface DemoFlags {
   saved: Saved;
-  screen: 'home' | 'item' | 'deals' | 'stores' | 'settings' | 'search';
+  screen: 'home' | 'item' | 'deals' | 'stores' | 'settings' | 'search' | 'storecheck';
   query: string | null;
 }
 
@@ -25,7 +25,7 @@ export function demoFlags(): DemoFlags | null {
       look: look === 'light' || look === 'dark' ? look : 'auto',
       guideSeen: true,
     },
-    screen: screen === 'item' || screen === 'deals' || screen === 'stores' || screen === 'settings' || screen === 'search' ? screen : 'home',
+    screen: screen === 'item' || screen === 'deals' || screen === 'stores' || screen === 'settings' || screen === 'search' || screen === 'storecheck' ? screen : 'home',
     query: p.get('q'),
   };
 }

@@ -10,6 +10,8 @@ import { loadWalmartState, saveWalmartState } from '../state/storage';
 import { demoWalmartProducts } from './fixtures';
 import { cacheKey, readCache, writeCache } from './cache';
 import { getText } from './http';
+import { readPage } from './pageReader';
+import { pageStore } from '../logic/pages';
 
 export interface WalmartResult {
   status: Status;
@@ -45,7 +47,16 @@ export function asItem(p: WalmartProduct, i: number): FlippItem {
   };
 }
 
+/** The hidden-WebView reader first (the phone opens the page like a visitor); the plain fetch below is the fallback. */
 async function attempt(q: string, hadGood: boolean): Promise<Attempt<WalmartProduct[]>> {
+  const viaPage = await readPage(pageStore('walmart'), q);
+  if (viaPage.status === 'ok' && (viaPage.products.length > 0 || !hadGood)) {
+    return { ok: true, data: viaPage.products.map((p) => ({ name: p.name, price: p.price, url: p.url, image: p.image ?? null })) };
+  }
+  return attemptDirect(q, hadGood);
+}
+
+async function attemptDirect(q: string, hadGood: boolean): Promise<Attempt<WalmartProduct[]>> {
   const res = await getText(walmartUrl(q), { Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'en-US,en;q=0.9' });
   if (!res.ok) return { ok: false, reason: res.status === 403 || res.status === 429 || res.status === 412 ? 'blocked' : 'error' };
   if (isBotPage(res.url, res.text)) return { ok: false, reason: 'blocked' };

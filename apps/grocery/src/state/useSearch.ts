@@ -1,8 +1,11 @@
 // Search tab state: runs one search when the user submits (never on a keystroke, never in a loop).
-// Walmart and Flipp are asked in parallel; each keeps its last good answer when a refresh fails (data/*.ts).
+// Flipp (weekly ads) and the store pages (read one at a time by the hidden WebView, data/pageReader.tsx) are asked together;
+// each keeps its last good answer when a refresh fails (data/*.ts). Results show as soon as the ads and the first store with
+// prices are in; the other stores join the list as they answer (`pending` counts them).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchSearchItems } from '../data/flipp';
-import { fetchWalmart, WalmartResult } from '../data/walmart';
+import { fetchPageStore, StoreResult } from '../data/pageStores';
+import type { PageStoreId } from '../logic/pages';
 import type { FetchFail } from '../data/types';
 import type { FlippItem } from '../logic/flipp';
 import { addRecent, loadRecents, normalizeItem, saveRecents } from './storage';
@@ -15,8 +18,12 @@ export interface SearchState {
   query: string;
   /** Walmart items + weekly-ad items for the query, before the stores filter. */
   items: FlippItem[];
-  /** null = Walmart was not asked (not one of the chosen stores). */
-  walmart: WalmartResult | null;
+  /** Walmart's answer (it is always asked); null before it answers. */
+  walmart: StoreResult | null;
+  /** Every store page read so far for this query. */
+  stores: StoreResult[];
+  /** Store pages still being read. */
+  pending: number;
   /** Weekly ads: null = could not load and nothing saved. */
   flipp: { error: FetchFail | null; stale: boolean; at: number | null };
   recents: string[];
@@ -24,12 +31,13 @@ export interface SearchState {
   clear: () => void;
 }
 
-export function useSearch(args: { zip: string | null; hasWalmart: boolean; demo: boolean }): SearchState {
-  const { zip, hasWalmart, demo } = args;
+export function useSearch(args: { zip: string | null; plan: { id: PageStoreId; merchant: string }[]; demo: boolean }): SearchState {
+  const { zip, plan, demo } = args;
   const [status, setStatus] = useState<SearchStatus>('idle');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<FlippItem[]>([]);
-  const [walmart, setWalmart] = useState<WalmartResult | null>(null);
+  const [stores, setStores] = useState<StoreResult[]>([]);
+  const [pending, setPending] = useState(0);
   const [flipp, setFlipp] = useState<SearchState['flipp']>({ error: null, stale: false, at: null });
   const [recents, setRecents] = useState<string[]>([]);
   const run = useRef(0);
@@ -50,15 +58,31 @@ export function useSearch(args: { zip: string | null; hasWalmart: boolean; demo:
         if (!demo) saveRecents(next);
         return next;
       });
-      Promise.all([fetchSearchItems(zip, q, opts), hasWalmart ? fetchWalmart(q, opts) : Promise.resolve(null)]).then(([f, w]) => {
+      setStores([]);
+      setPending(plan.length);
+      const results: StoreResult[] = [];
+      let flippRes: Awaited<ReturnType<typeof fetchSearchItems>> | null = null;
+      const publish = () => {
         if (id !== run.current) return; // a newer search started
-        setItems([...(f.ok ? f.data : []), ...(w ? w.items : [])]);
-        setWalmart(w);
-        setFlipp(f.ok ? { error: null, stale: !!f.stale, at: f.at } : { error: f.error, stale: false, at: null });
-        setStatus('done');
+        const left = plan.length - results.length;
+        setStores([...results]);
+        setPending(left);
+        setItems([...(flippRes && flippRes.ok ? flippRes.data : []), ...results.flatMap((r) => r.items)]);
+        if (flippRes) setFlipp(flippRes.ok ? { error: null, stale: !!flippRes.stale, at: flippRes.at } : { error: flippRes.error, stale: false, at: null });
+        if (flippRes && (left === 0 || results.some((r) => r.items.length > 0))) setStatus('done');
+      };
+      fetchSearchItems(zip, q, opts).then((f) => {
+        flippRes = f;
+        publish();
       });
+      for (const p of plan) {
+        fetchPageStore(p.id, p.merchant, q, opts).then((r) => {
+          results.push(r);
+          publish();
+        });
+      }
     },
-    [zip, hasWalmart, demo],
+    [zip, plan, demo],
   );
 
   const clear = useCallback(() => {
@@ -66,8 +90,10 @@ export function useSearch(args: { zip: string | null; hasWalmart: boolean; demo:
     setStatus('idle');
     setQuery('');
     setItems([]);
-    setWalmart(null);
+    setStores([]);
+    setPending(0);
   }, []);
 
-  return { status, query, items, walmart, flipp, recents, submit, clear };
+  const walmart = stores.find((r) => r.id === 'walmart') ?? null;
+  return { status, query, items, walmart, stores, pending, flipp, recents, submit, clear };
 }

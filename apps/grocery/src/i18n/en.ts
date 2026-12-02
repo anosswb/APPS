@@ -132,6 +132,9 @@ export const t = {
     walmartState: (s: 'ok' | 'blocked' | 'error' | null, age: string | null) =>
       s === null ? 'Walmart not in your stores' : s === 'ok' ? 'Walmart ok' : `Walmart ${s === 'blocked' ? 'blocked' : 'did not answer'}${age ? `, ${age}` : ''}`,
     walmartOld: (age: string) => `Walmart price from ${age}`,
+    storeOld: (store: string, age: string) => `${store} price from ${age}`,
+    storesMissing: (names: string[]) => `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} left out right now (blocked or no answer).`,
+    stillChecking: (n: number) => (n === 1 ? 'Still checking 1 more store…' : `Still checking ${n} more stores…`),
     walmartMissing: (s: 'blocked' | 'error') => (s === 'blocked' ? 'Walmart is blocked right now, so it is left out.' : 'Walmart did not answer, so it is left out.'),
     adsOld: (age: string) => `Weekly ads from ${age}`,
     errorTitle: 'Cannot reach the prices',
@@ -176,6 +179,9 @@ export const t = {
     walmartLine: (s: 'ok' | 'blocked' | 'error' | null) =>
       `Walmart: ${s === 'ok' ? 'working' : s === 'blocked' ? 'blocked' : s === 'error' ? 'could not check' : 'not tried'}`,
     walmartNote: 'Experimental. If it is blocked, Walmart is simply left out.',
+    storeCheck: 'Store check',
+    storeCheckNote: 'Tests which store websites this phone can read. Open it, run the test and tell us what you see.',
+    storeCheckOpen: 'Open store check',
     data: 'Where prices come from',
     dataNote: 'Prices come from weekly ads and store websites; check in store.',
     privacy: 'Privacy',
@@ -205,5 +211,18 @@ export const t = {
     openItem: (name: string) => `Open ${name}`,
     storePicked: (name: string, on: boolean) => `${name}, ${on ? 'picked' : 'not picked'}`,
     lookChoice: (name: string, on: boolean) => `${name}${on ? ', selected' : ''}`,
+  },
+  storeCheck: {
+    title: 'Store check',
+    note: 'Searches "eggs" on each store website in the background. It takes up to a minute. Nothing is sent to us.',
+    run: 'Run the test',
+    running: 'Checking…',
+    waiting: 'Waiting',
+    never: 'Not tested yet',
+    ok: (n: number, cheapest: string) => `OK: ${n} ${n === 1 ? 'product' : 'products'}, cheapest ${cheapest}`,
+    blocked: 'Blocked',
+    error: 'Error',
+    at: (time: string) => `at ${time}`,
+    demoNote: 'Demo data from saved pages. A phone reads the live pages.',
   },
 };

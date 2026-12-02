@@ -18,6 +18,9 @@ import { StoresScreen } from './src/screens/StoresScreen';
 import { addItem, displayItem, removeItem, SavedStore } from './src/state/storage';
 import { useDeals } from './src/state/useDeals';
 import { useSearch } from './src/state/useSearch';
+import { PageReaderHost } from './src/data/pageReader';
+import { readerPlan } from './src/logic/pages';
+import { StoreCheckScreen } from './src/screens/StoreCheckScreen';
 import { useSaved } from './src/state/useSaved';
 import { resolvePalette, ThemeProvider } from './src/theme/theme';
 import { dark, light } from './src/theme/tokens';
@@ -56,17 +59,18 @@ export default function App() {
       <ThemeProvider palette={palette}>
         <StatusBar style={palette.mode === 'dark' ? 'light' : 'dark'} />
         <Shell saved={saved} update={update} demo={demo} />
+        <PageReaderHost />
       </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
-type Overlay = { kind: 'item'; q: string } | { kind: 'settings' } | { kind: 'setup'; mode: 'zip' | 'stores' } | null;
+type Overlay = { kind: 'item'; q: string } | { kind: 'settings' } | { kind: 'storecheck' } | { kind: 'setup'; mode: 'zip' | 'stores' } | null;
 
 function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['saved']; update: ReturnType<typeof useSaved>['update']; demo: ReturnType<typeof useSaved>['demo'] }) {
   const [tab, setTab] = useState<Tab>(demo ? (demo.screen === 'deals' || demo.screen === 'stores' || demo.screen === 'search' ? demo.screen : 'compare') : 'search');
   const [overlay, setOverlay] = useState<Overlay>(
-    demo?.screen === 'item' ? { kind: 'item', q: demo.query ?? 'eggs' } : demo?.screen === 'settings' ? { kind: 'settings' } : null,
+    demo?.screen === 'item' ? { kind: 'item', q: demo.query ?? 'eggs' } : demo?.screen === 'settings' ? { kind: 'settings' } : demo?.screen === 'storecheck' ? { kind: 'storecheck' } : null,
   );
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -77,7 +81,9 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
   const setupDone = saved.zip !== null && saved.stores.length > 0;
   const hasWalmart = saved.stores.some((s) => s.key === 'walmart');
   const deals = useDeals({ zip: saved.zip, queries: saved.items, hasWalmart, enabled: setupDone });
-  const search = useSearch({ zip: saved.zip, hasWalmart: true, demo: !!demo }) // Search always asks Walmart: it is the main source of normal prices (Anass, 2 Dec 2026);
+  // Search reads Walmart and Target always and the other store pages the user picked (Anass, 2 Dec 2026).
+  const plan = useMemo(() => readerPlan(saved.stores), [saved.stores]);
+  const search = useSearch({ zip: saved.zip, plan, demo: !!demo });
   const demoSearch = useRef(false);
   useEffect(() => {
     // Demo screenshots: `?demo&screen=search&q=eggs` runs the search once.
@@ -151,7 +157,9 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
 
   let screen;
   if (overlay?.kind === 'settings') {
-    screen = <SettingsScreen look={saved.look} walmart={deals.walmart} onLook={(look) => update((s) => ({ ...s, look }))} onBack={() => setOverlay(null)} />;
+    screen = <SettingsScreen look={saved.look} walmart={deals.walmart} onLook={(look) => update((s) => ({ ...s, look }))} onStoreCheck={() => setOverlay({ kind: 'storecheck' })} onBack={() => setOverlay(null)} />;
+  } else if (overlay?.kind === 'storecheck') {
+    screen = <StoreCheckScreen onBack={() => setOverlay({ kind: 'settings' })} />;
   } else if (overlay?.kind === 'item') {
     screen = (
       <ItemScreen
@@ -203,7 +211,7 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
     );
   }
 
-  const full = overlay?.kind === 'settings';
+  const full = overlay?.kind === 'settings' || overlay?.kind === 'storecheck';
   return (
     <>
       {screen}
