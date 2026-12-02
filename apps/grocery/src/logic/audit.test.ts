@@ -34,20 +34,22 @@ function run(key: string, query: string, extra: string[] = []): SearchResult {
   const storeNames = [...new Set(all.map((i) => i.merchant.trim()))];
   return buildSearch({ query, items: all, storeNames, now: NOW, offsetMin: -300 });
 }
+// Results that are another product with the same word (kind "Other products") come after everything else and are never in `top`.
+const main = (r: SearchResult) => r.ranked.filter((d) => d.kind?.id !== 'other');
 const names = (r: SearchResult) => r.top.map((d) => d.item.name);
 
 describe('wrong #1 of the audit, now right', () => {
   it('oil (90001): corn oil, never the Castrol saving shown as a price', () => {
     const r = run('90001-oil', 'oil');
     expect(r.top[0].item.name).toBe('Corn Oil');
-    expect(r.ranked.some((d) => /castrol|motor|fragrance|perfume/i.test(d.item.name))).toBe(false);
+    expect(main(r).some((d) => /castrol|motor|fragrance|perfume/i.test(d.item.name))).toBe(false);
   });
   it('oranges (60601): fresh navel oranges, with the mandarins from the "orange" answer after them', () => {
     const r = run('60601-oranges', 'oranges', ['60601-orange']);
     expect(r.top[0].item.name).toBe('California Navel Oranges');
     expect(r.top[0].kind?.label).toBe('Navel');
     expect(names(r).some((n) => /mandarin/i.test(n))).toBe(true);
-    expect(r.ranked.some((d) => /juice|chicken|crush|soda|shoes|raspberr/i.test(d.item.name) && !d.multi)).toBe(false);
+    expect(main(r).some((d) => /juice|chicken|crush|soda|shoes|raspberr/i.test(d.item.name) && !d.multi)).toBe(false);
   });
   it('tuna (90001): a tuna product, never the Canada Dry / yogurt ad', () => {
     const r = run('90001-tuna', 'tuna');
@@ -59,32 +61,32 @@ describe('wrong #1 of the audit, now right', () => {
     const r = run('45202-potatoes', 'potatoes');
     expect(r.top[0].item.name).toBe('Kroger Russet Potatoes');
     expect(r.top[0].price.price).toBe(2.39);
-    expect(r.ranked.some((d) => /instant|chips|betty crocker|pancake/i.test(d.item.name))).toBe(false);
+    expect(main(r).some((d) => /instant|chips|betty crocker|pancake/i.test(d.item.name))).toBe(false);
   });
   it('apples (60601): apples first, never the ad with mangos, potatoes and squash', () => {
     const r = run('60601-apples', 'apples', ['60601-apple']);
     expect(r.top[0].item.name).toMatch(/Apples/);
     expect(r.top[0].multi).toBeFalsy();
     expect(r.top[0].item.name).not.toMatch(/mango|potato|squash/i);
-    expect(r.ranked.some((d) => /juice|pie|cider|vinegar|candle|wallflower/i.test(d.item.name) && !d.multi)).toBe(false);
+    expect(main(r).some((d) => /juice|pie|cider|vinegar|candle|wallflower/i.test(d.item.name) && !d.multi)).toBe(false);
   });
   it('apple (90001, 45202): no vinegar, no candles', () => {
     const a = run('90001-apple', 'apple');
     expect(a.top[0].item.name).toMatch(/Apples/);
-    expect(a.ranked.some((d) => /vinegar|jasmine/i.test(d.item.name) && !d.multi)).toBe(false);
+    expect(main(a).some((d) => /vinegar|jasmine/i.test(d.item.name) && !d.multi)).toBe(false);
     const b = run('45202-apple', 'apple');
-    expect(b.ranked.some((d) => /candle|wallflower|fragrance/i.test(d.item.name))).toBe(false);
+    expect(main(b).some((d) => /candle|wallflower|fragrance/i.test(d.item.name))).toBe(false);
   });
   it('cookies (45202): a cookie, never Softsoap body wash', () => {
     const r = run('45202-cookies', 'cookies');
     expect(r.top[0].item.name).toMatch(/cookies/i);
-    expect(r.ranked.some((d) => /softsoap|body wash|cookie sheet|cookie kit/i.test(d.item.name))).toBe(false);
+    expect(main(r).some((d) => /softsoap|body wash|cookie sheet|cookie kit/i.test(d.item.name))).toBe(false);
   });
   it('milk (60601): the gallon first; no Muscle Milk, no kefir', () => {
     const r = run('60601-milk', 'milk');
     expect(r.top[0].item.name).toBe('Pleasant View Milk Whole, 2%, 1%, Skim Gallon');
     expect(r.top[0].multi).toBeFalsy(); // "Whole, 2%, 1%, Skim Gallon" is one product with its kinds
-    expect(r.ranked.some((d) => /muscle|kefir|smoothie/i.test(d.item.name))).toBe(false);
+    expect(main(r).some((d) => /muscle|kefir|smoothie/i.test(d.item.name))).toBe(false);
   });
   it('eggs (90001): the dozen of Vital Farms does not beat the cheaper eggs without a size', () => {
     const r = run('90001-eggs', 'eggs');
@@ -112,12 +114,12 @@ describe('wrong #1 of the audit, now right', () => {
   });
   it('grapes (30303): no Grape-Nuts cereal', () => {
     const r = run('30303-grapes', 'grapes');
-    expect(r.ranked.some((d) => /grape.nuts|cereal/i.test(d.item.name))).toBe(false);
+    expect(main(r).some((d) => /grape.nuts|cereal/i.test(d.item.name))).toBe(false);
   });
   it('avocado (77002): avocados, not the restaurant toast plate or the pulp', () => {
     const r = run('77002-avocado', 'avocado');
     expect(r.top[0].item.name).toMatch(/Avocado/i);
-    expect(r.ranked.some((d) => /toast|pulp/i.test(d.item.name))).toBe(false);
+    expect(main(r).some((d) => /toast|pulp/i.test(d.item.name))).toBe(false);
   });
   it('onions (60601): the Maradol/Jicama list is not #1', () => {
     const r = run('60601-onions', 'onions');
@@ -125,7 +127,7 @@ describe('wrong #1 of the audit, now right', () => {
   });
   it('oatmeal (60601): bars are not oatmeal', () => {
     const r = run('60601-oatmeal', 'oatmeal');
-    expect(r.ranked.some((d) => /fig bars/i.test(d.item.name) && !d.multi)).toBe(false);
+    expect(main(r).some((d) => /fig bars/i.test(d.item.name) && !d.multi)).toBe(false);
   });
 });
 

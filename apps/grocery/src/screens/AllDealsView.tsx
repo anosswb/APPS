@@ -66,18 +66,30 @@ export function AllDealsView({ result, checking, onBack, onOpen }: AllDealsProps
   const [kind, setKind] = useState<string | null>(null);
   const best = result.top[0] ?? null;
 
+  // The chip for the product itself carries the query ("Honey") when other products share the list; "Other products" is always last.
+  const mainLabel = displayItem(result.query);
   const kinds = useMemo(() => {
     const seen: string[] = [];
-    for (const d of result.ranked) if (d.kind?.label && !seen.includes(d.kind.label)) seen.push(d.kind.label);
+    let bare = false;
+    let other: string | null = null;
+    for (const d of result.ranked) {
+      const l = d.kind?.label;
+      if (d.kind?.id === 'other') other = l ?? null;
+      else if (!l) bare = true;
+      else if (!seen.includes(l)) seen.push(l);
+    }
+    if (other && bare) seen.unshift(mainLabel);
+    if (other) seen.push(other);
     return seen.length >= 2 ? seen : [];
-  }, [result.ranked]);
+  }, [result.ranked, mainLabel]);
 
   const list = useMemo(() => {
-    let l = result.ranked.filter((d) => !kind || d.kind?.label === kind);
+    let l = result.ranked.filter((d) => !kind || (kind === mainLabel && !kinds.includes(kind) ? true : kind === mainLabel ? !d.kind?.label : d.kind?.label === kind));
     if (sort === 'sale') l = l.filter(isAdDeal);
-    if (sort === 'price') l = [...l].sort((a, b) => priceOf(a) - priceOf(b));
+    // Other products stay behind the product itself, whatever the sort.
+    if (sort === 'price') l = [...l].sort((a, b) => Number(a.kind?.id === 'other') - Number(b.kind?.id === 'other') || priceOf(a) - priceOf(b));
     return l;
-  }, [result.ranked, sort, kind]);
+  }, [result.ranked, sort, kind, kinds, mainLabel]);
   const stores = new Set(result.ranked.map((d) => storeKey(d.item.merchant))).size;
 
   const sorts: [Sort, string][] = [

@@ -5,7 +5,10 @@
 //     food query and only when the name has no non-food word and the store is not a craft/decor/beauty shop;
 //  3. it is not alcohol, pet food or a pet store, and not a known look-alike for that word
 //     (milk: shakes, chocolate, plant milks ...). A look-alike word is allowed again if the user typed it
-//     ("almond milk", "peanut butter").
+//     ("almond milk", "peanut butter");
+//  4. HEAD NOUN (food queries): the query must be the product itself, not a modifier of another product.
+//     "Honey Smoked Ham", "Honey Roasted Peanuts", "Honey Gold Potatoes", "Orange Chicken", "Apple Juice" are not honey,
+//     oranges or apples. See `isHead`. A name that fails 1-4 only because of rule 3 or 4 is "Other products" in the Search tab.
 import type { FlippItem } from './flipp';
 
 const FOOD_CATEGORIES = new Set(['Food Items', 'Beverages']);
@@ -14,7 +17,7 @@ const FOOD_CATEGORIES = new Set(['Food Items', 'Beverages']);
 const SYNONYMS: Record<string, string[]> = {
   yogurt: ['yoghurt'],
   soda: ['pop', 'cola'],
-  'ground beef': ['hamburger'],
+  'ground beef': ['hamburger', 'ground chuck', 'ground sirloin', 'ground round'],
   'orange juice': ['oj'],
   'chicken breast': ['chicken breasts'],
   'bell pepper': ['pepper'],
@@ -71,7 +74,7 @@ const LOOKALIKES: Record<string, string[]> = {
     'cake', 'cracker', 'puff', 'sauce', 'dip', 'cream', 'bagel', 'muffin', 'pizza', 'macaroni', 'mac', 'ravioli', 'tortellini', 'quesadilla',
   ],
   juice: ['box', 'pouch'],
-  chicken: ['stuffed', 'breaded', 'nugget', 'soup', 'broth', 'noodle', 'flavor', 'parmesan'],
+  chicken: ['stuffed', 'breaded', 'nugget', 'soup', 'broth', 'noodle', 'flavor', 'parmesan', 'orange', 'teriyaki', 'sesame', 'tso', 'kung', 'popcorn'],
   grape: ['nut', 'cereal', 'jelly', 'jam', 'soda', 'tomato', 'gummy', 'popsicle', 'candy'],
   tuna: ['dip', 'salad', 'casserole', 'helper', 'kit', 'sushi'],
   cookie: ['mix', 'kit', 'milk', 'calendar', 'cottage', 'house', 'sheet', 'waffle', 'cone', 'fruit', 'body', 'wash', 'cutter', 'scented', 'candle', 'ice cream', 'cream', 'cereal', 'yogurt', 'soap'],
@@ -437,7 +440,11 @@ export function splitTitle(name: string): string[] {
 }
 
 function otherProduct(seg: string, queryWords: Set<string>): boolean {
-  if (HAS_SIZE.test(seg)) return true;
+  if (HAS_SIZE.test(seg)) {
+    // "Medium 43.5 oz." after "Ground Coffee,": a size and a descriptor, not another product.
+    const rest = tokens(seg).filter((w) => !/^\d+$/.test(w) && w.length > 1 && !NOISE.has(w));
+    return !(rest.length > 0 && rest.every((w) => VARIANT_WORDS.has(w) || forms(w).some((f) => VARIANT_WORDS.has(f))));
+  }
   // Digits and single letters ('H-E-B' -> h, e, b) say nothing about the product.
   const words = tokens(seg).filter((w) => !/^\d+$/.test(w) && w.length > 1);
   if (words.length === 0) return false;
@@ -483,10 +490,161 @@ const scopeOf = (name: string, query: string): string => {
   return info.multi ? info.segment : name;
 };
 
+
+// ---- Head noun ---------------------------------------------------------------------------------
+// "honey" must be what the product IS. In "Honey Smoked Ham" the product is a ham: honey only describes it.
+// Rule: clean the name (sizes, units, packaging words), then the query's last word must be the last content word,
+// or be followed only by tail words that do not change the product ("Chicken Breast", "Eggs Large", "Apples Fuji").
+// "X of Y" -> the head is Y ("Bunches of Oats", "Jar of Honey"); "X with Y" / "X in Y" -> the head is X.
+
+/** Sizes, units, packaging and sales text: they say nothing about what the product is. */
+const NOISE = new Set(
+  (
+    'oz ounce ounces lb lbs pound pounds ct count pk pkg pack packs gal gallon gallons qt quart quarts pt pint pints ml l liter liters ltr fl ea each ' +
+    'dozen doz pc pcs piece pieces bag bags jar jars bottle bottles box boxes can cans carton cartons tub tubs pouch pouches container containers tray trays ' +
+    'case family value club size sized bulk select selected varieties variety assorted approx avg average per crv plus tax deposit dep limit when you buy ' +
+    'brand pre priced new squeeze bottled jumbo x bogo bogof sale deal save off only now exp usda inspected'
+  ).split(' '),
+);
+
+/**
+ * Words that may follow the query word without changing what the product is: cuts and parts, forms, grades, sizes,
+ * colours and other descriptors. Anything else after the query word (ham, potatoes, cereal, juice ...) means the query
+ * word was only a modifier.
+ */
+const TAIL_WORDS = new Set(
+  (
+    // cuts and parts
+    'breast thigh wing drumstick leg tender tenderloin cutlet fillet filet steak chop roast loin rib ribs tip tips shank butt portion spiral half ' +
+    'chuck sirloin round brisket flank neck back thin center cut cuts hock rump patty patties ' +
+    // forms
+    'slice sliced shredded shred chunk chunks block blocks stick sticks quarter quarters halves floret florets crown crowns spear spears heart hearts head heads ' +
+    'bunch bunches loaf wedge wedges whole ground grated diced chopped minced crumbled cubed cube cubes cooked uncooked pieces peeled trimmed packed pitted ' +
+    // varieties and descriptors
+    'fresh frozen organic natural raw large jumbo extra medium small white brown cagefree free range freerange pasture pastureraised raised bonein boneless skinless skinon ' +
+    'seedless navel red green yellow gold golden russet baby mini unsalted salted sweet plain classic original pure real simply local wild caught farm ' +
+    'unfiltered unrefined filtered pressed virgin light lite dark low lowfat reduced fat nonfat skim percent vitamin d lactose homogenized pasteurized uht ' +
+    'mgo umf gluten kosher halal non gmo vegan fully premium choice prime angus lean thick grade aa a ab'
+  ).split(' '),
+);
+/** Extra tail words for one head word ("Honey Bear" is a squeeze bottle of honey). */
+const HEAD_TAILS: Record<string, string[]> = { honey: ['bear', 'comb'], ranch: ['dressing', 'dressings', 'dip'], cheese: ['bar', 'bars', 'loaf', 'wedge', 'wedges', 'curds'] };
+
+/** Two words that make one different product: the second word alone is not what the shopper means ("rice cake" is not cake). */
+const COMPOUNDS = new Set([
+  'rice cake', 'sour cream', 'ice cream', 'cream cheese', 'peanut butter', 'hot dog', 'egg roll', 'pot pie', 'corn dog', 'cotton candy',
+  'cup cake', 'creme egg', 'easter egg', 'scotch egg', 'fish stick', 'cat food', 'dog food', 'baby food', 'cocoa butter', 'shea butter',
+]);
+/** A word before the query word that turns it around ("Chili No Beans"). */
+const NEGATORS = new Set(['no', 'non', 'without', 'free']);
+
+const MERGE_PAIRS: [string, string, string][] = [
+  ['bone', 'in', 'bonein'], ['skin', 'on', 'skinon'], ['cage', 'free', 'cagefree'], ['free', 'range', 'freerange'], ['pasture', 'raised', 'pastureraised'],
+  ['non', 'gmo', 'nongmo'],
+];
+const CUT_WORDS = new Set(['with', 'w', 'in', 'on', 'for', 'from']);
+/** "X of Y": when X is a container, an amount or a cut, the product is Y ("Bottle of Raw Honey"); otherwise the name is read whole ("Cream of Chicken Soup" is a soup). */
+const OF_HOLDERS = new Set(
+  (
+    'bottle jar bag box can carton tub pack case bunch bunches dozen loaf loaves head heads breast breasts fillet fillets thigh thighs wing wings pound pounds ' +
+    'lb lbs ounce ounces oz gallon quart pint cup cups piece pieces slice slices stick sticks container tray basket pouch'
+  ).split(' '),
+);
+/** Brand names that hold food words. Replaced before the head noun is found (longest first). */
+const BRANDS: [RegExp, string][] = [
+  [/fresh\s+from\s+/g, 'fresh '],
+  [/made\s+(?:with|from)\s+/g, 'with '],
+  [/honey\s+bunches\s+of\s+oats/g, 'cereal'],
+  [/honey\s+nut\s+cheerios/g, 'cereal'],
+  [/chicken\s+of\s+the\s+sea/g, 'cotsbrand'],
+  [/honey\s+maid/g, 'hmaidbrand'],
+  [/land\s+o\W*\s*lakes/g, 'landolakesbrand'],
+  [/eggland\W*s\s+best/g, 'egglandsbrand'],
+  [/sue\s+bee/g, 'suebeebrand'],
+  [/bumble\s+bee/g, 'bumblebeebrand'],
+  [/blue\s+diamond/g, 'bluediamondbrand'],
+  [/nature\W*s\s+own/g, 'naturesownbrand'],
+  [/pepperidge\s+farm/g, 'pfarmbrand'],
+  [/dr\.?\s+pepper/g, 'drpepperbrand'],
+  [/banana\s+boat/g, 'bananaboatbrand'],
+  [/milk\W*bone/g, 'milkbonebrand'],
+  [/butter\s+ball/g, 'butterballbrand'],
+];
+
+const isSizeToken = (t: string): boolean => /^\d/.test(t) || /^[a-z]$/.test(t) && t !== 'a' && t !== 'd';
+
+/** Content words of one product name: bone-in style pairs merged, "X of Y" -> Y, "X with Y" -> X, sizes and packaging dropped. */
+function contentWords(text: string, keep: Set<string>): string[] {
+  let lower = text.toLowerCase().replace(/['’]/g, '\'');
+  for (const [re, to] of BRANDS) lower = lower.replace(re, to);
+  let t = tokens(lower);
+  const merged: string[] = [];
+  for (let i = 0; i < t.length; i++) {
+    const pair = MERGE_PAIRS.find(([a, b]) => t[i] === a && t[i + 1] === b);
+    if (pair) { merged.push(pair[2]); i++; } else merged.push(t[i]);
+  }
+  t = merged;
+  if (!keep.has('of')) {
+    const at = t.lastIndexOf('of');
+    if (at > 0 && OF_HOLDERS.has(t[at - 1]) && t.slice(at + 1).some((w) => !NOISE.has(w) && !isSizeToken(w))) t = t.slice(at + 1);
+  }
+  const cut = t.findIndex((w, i) => i > 0 && CUT_WORDS.has(w) && !keep.has(w));
+  if (cut > 0) t = t.slice(0, cut);
+  return t.filter((w) => keep.has(w) || (!NOISE.has(w) && !isSizeToken(w) && !/^\d/.test(w)));
+}
+
+/** True when `variant` (one phrase of the query) is the head noun of `text`. */
+function headOfPhrase(text: string, variant: string): 'exact' | 'variant' | null {
+  const q = tokens(variant);
+  if (q.length === 0) return null;
+  const qForms = new Set(q.flatMap(forms));
+  const words = contentWords(text, new Set([...qForms, ...q]));
+  const last = q[q.length - 1];
+  const extra: string[] = [...(HEAD_TAILS[last] ?? HEAD_TAILS[forms(last).find((f) => f in HEAD_TAILS) ?? ''] ?? [])];
+  // The words that name the types of the query's own family ("Coffee Pods", "Ground Coffee") are still the product.
+  const fam = familyFor([variant]);
+  if (fam) for (const t of fam.types) if (!t.only) for (const c of t.cues) extra.push(...tokens(c));
+  // A query that is a type of a family ("cold brew", "k cup") may be followed by the family's own word ("Cold Brew Coffee").
+  const qj = q.join(' ');
+  if (q.length >= 2) for (const f of FAMILIES) if (f.types.some((t) => t.cues.some((c) => tokens(c).join(' ') === qj))) for (const h of f.heads) extra.push(...tokens(h));
+  const inName = new Set(words);
+  if (!q.every((w) => hasWord(inName, w))) return null;
+  let found: 'exact' | 'variant' | null = null;
+  words.forEach((w, i) => {
+    if (!forms(last).includes(w)) return;
+    const before = i > 0 ? words[i - 1] : '';
+    if (q.length === 1 && before && !qForms.has(before) && (NEGATORS.has(before) || forms(before).some((b) => forms(last).some((l) => COMPOUNDS.has(`${b} ${l}`))))) return;
+    const tail = words.slice(i + 1);
+    if (!tail.every((x) => forms(x).some((f) => TAIL_WORDS.has(f) || extra.includes(f)) || forms(last).includes(x))) return;
+    if (tail.length === 0) found = 'exact';
+    else found ??= 'variant';
+  });
+  return found;
+}
+
+/**
+ * Is the query the head noun of this product name (see the rules above)? `scope` is the name, or the matching part of a
+ * multi-product title. Parts after " - " ("Large Eggs - 12ct - Good & Gather") are tried one by one.
+ */
+export function headTier(scope: string, query: string): 'exact' | 'variant' | null {
+  const variants = queryVariants(query);
+  const parts = scope.split(/\s+[-–—]\s+/).filter((p) => /[a-z]/i.test(p));
+  let best: 'exact' | 'variant' | null = null;
+  for (const part of parts) for (const v of variants) {
+    const t = headOfPhrase(part, v);
+    if (t === 'exact') return 'exact';
+    if (t) best = 'variant';
+  }
+  return best;
+}
+export const isHead = (scope: string, query: string): boolean => headTier(scope, query) !== null;
+
 /** The type of a product for this query ("Ground", "Pods", "Plant-based"), or null when we have no types for it. */
 export function productType(name: string, query: string): ProductType | null {
+  const scope = scopeOf(name, query);
+  if (isFoodQuery(query) && !isHead(scope, query)) return OTHER_KIND;
   const fam = familyFor(queryVariants(query));
-  const def = fam ? classify(fam, scopeOf(name, query)) : null;
+  const def = fam ? classify(fam, scope) : null;
   return def ? { id: def.id, label: def.label, rank: def.rank ?? 0 } : null;
 }
 
@@ -513,30 +671,49 @@ function nullCategoryOk(item: FlippItem, name: string[], food: boolean): boolean
   return food && item.category === null && !NULL_CAT_BLOCK.test(item.merchant) && !NON_FOOD_WORDS.some((w) => hasPhrase(name, w));
 }
 
-/** True when `item` is a genuine food match for `query`. `food` = the query is known to be a food (see `batchIsFood`). */
-export function isMatch(item: FlippItem, query: string, food: boolean = isFoodQuery(query)): boolean {
-  if (!item.name) return false;
-  if (NOT_FOOD_STORE.test(item.merchant)) return false;
+/** What a result is for the query. exact/variant may be #1; combo_ad and derivative come after them; mismatch is dropped. */
+export type Tier = 'exact' | 'variant' | 'combo_ad' | 'derivative' | 'mismatch';
 
+/** The kind of a derivative: another product that only shares the word ("Honey Smoked Ham" for "honey"). */
+export const OTHER_KIND: ProductType = { id: 'other', label: 'Other products', rank: 9 };
+
+/**
+ * The tier of an item for a query. Gates (category, alcohol, pets, every query word present) give `mismatch`.
+ * Then: a look-alike or a type nobody asked for, or a query that is only a modifier (head noun rule), is a `derivative`;
+ * a multi-product ad whose matching part is the product is a `combo_ad`; the rest is `exact` or `variant`.
+ */
+export function tierOf(item: FlippItem, query: string, food: boolean = isFoodQuery(query)): Tier {
+  if (!item.name || NOT_FOOD_STORE.test(item.merchant)) return 'mismatch';
   const fixed = item.name.replace(/\b(hot|corn) dogs?\b/gi, 'hotdog');
   const name = tokens(fixed);
-  if (!(item.category && FOOD_CATEGORIES.has(item.category)) && !nullCategoryOk(item, name, food)) return false;
+  if (!(item.category && FOOD_CATEGORIES.has(item.category)) && !nullCategoryOk(item, name, food)) return 'mismatch';
   const nameSet = new Set(name);
   const variants = queryVariants(query);
   const hit = variants.find((v) => tokens(v).every((w) => hasWord(nameSet, w)));
-  if (!hit) return false;
-
+  if (!hit) return 'mismatch';
   const typed = new Set(variants.flatMap((v) => tokens(v)).flatMap(forms));
   const banned = (words: string[], list: string[]) => list.some((w) => !typed.has(w) && hasPhrase(words, w));
-  if (banned(name, ALCOHOL) || banned(name, PET)) return false;
-  // In a multi-product title only the matching part counts (a juice next to the fresh apples is not a reason to drop them).
-  const scope = scopeOf(fixed, query);
+  if (banned(name, ALCOHOL) || banned(name, PET)) return 'mismatch';
+  const info = titleInfo(fixed, query);
+  const scope = info.multi ? info.segment : fixed;
   const scopeTokens = tokens(scope);
+  let fits = typeFits(query, scope);
   for (const w of tokens(hit)) {
     const list = LOOKALIKES[headKey(w)];
-    if (list && banned(scopeTokens, list)) return false;
+    if (list && banned(scopeTokens, list)) fits = false;
   }
-  return typeFits(query, scope);
+  // Non-food queries ("diapers", "batteries") have no head noun rule: their names are not food phrases.
+  const head = food || (item.category && FOOD_CATEGORIES.has(item.category)) ? headTier(scope, query) : 'exact';
+  if (!fits || !head) return 'derivative';
+  // Only weekly-ad titles list several products; a store website name ("Large Eggs - 12ct - Good & Gather") is one.
+  if ((info.multi || /\bpick\s+\d|mix\s*(?:and|&)\s*match/i.test(fixed)) && item.merchantId !== null) return 'combo_ad';
+  return head;
+}
+
+/** True when `item` is a genuine food match for `query`: exact or variant. `food` = the query is known to be a food (see `batchIsFood`). */
+export function isMatch(item: FlippItem, query: string, food: boolean = isFoodQuery(query)): boolean {
+  const t = tierOf(item, query, food);
+  return t === 'exact' || t === 'variant' || t === 'combo_ad';
 }
 
 export function matchItems(items: FlippItem[], query: string): FlippItem[] {
@@ -574,15 +751,67 @@ export function batchIsFood(items: FlippItem[], query: string): boolean {
  * else ("condoms", "batteries") may match non-food items, but never alcohol or pet items unless the query asked for them.
  */
 export function matchesSearch(item: FlippItem, query: string, opts: { food?: boolean } = {}): boolean {
+  const t = searchTier(item, query, opts);
+  return t === 'exact' || t === 'variant' || t === 'combo_ad';
+}
+
+/** Tier for the Search tab: `tierOf`, plus the non-food fallback for queries that are not food ("condoms", "batteries"). */
+export function searchTier(item: FlippItem, query: string, opts: { food?: boolean } = {}): Tier {
   const q = tokens(query);
-  if (q.length === 0 || !item.name) return false;
-  if (NOT_FOOD_STORE.test(item.merchant)) return false;
+  if (q.length === 0 || !item.name) return 'mismatch';
+  if (NOT_FOOD_STORE.test(item.merchant)) return 'mismatch';
   const nameSet = new Set(tokens(item.name));
-  if (!queryVariants(query).some((v) => tokens(v).every((w) => hasWord(nameSet, w)))) return false;
+  if (!queryVariants(query).some((v) => tokens(v).every((w) => hasWord(nameSet, w)))) return 'mismatch';
   const food = isFoodQuery(query) || !!opts.food;
-  if (isMatch(item, query, food)) return true;
-  if (food || (item.category && FOOD_CATEGORIES.has(item.category))) return false;
+  const t = tierOf(item, query, food);
+  if (t !== 'mismatch') return t;
+  if (food || (item.category && FOOD_CATEGORIES.has(item.category))) return 'mismatch';
   const typed = new Set(q.flatMap(forms));
   const name = tokens(item.name);
-  return ![...ALCOHOL, ...PET].some((w) => !typed.has(w) && hasPhrase(name, w));
+  return [...ALCOHOL, ...PET].some((w) => !typed.has(w) && hasPhrase(name, w)) ? 'mismatch' : 'exact';
+}
+
+// ---- Typos ---------------------------------------------------------------------------------------
+/** Edit distance with swaps of neighbours (Damerau-Levenshtein, optimal string alignment). */
+export function editDistance(a: string, b: string): number {
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/** How many typos a word may have: none for 1-3 letters (so "ham" never becomes "jam"), one for 4-6, two for 7 or more. */
+export const typoLimit = (word: string): number => (word.length <= 3 ? 0 : word.length <= 6 ? 1 : 2);
+
+/**
+ * Fixes a mistyped query using the words of the answer itself: a query word that no product name holds is replaced by
+ * the closest word that some name does hold (within the typo limit). Returns the query unchanged when it has no typo
+ * or nothing is close enough ("beet" stays "beet" unless a name says "beef"... and then only if no name says "beet").
+ */
+export function correctQuery(query: string, names: string[]): string {
+  const q = tokens(query);
+  if (q.length === 0) return query;
+  const pool = new Set<string>();
+  for (const n of names) for (const w of tokens(n)) if (w.length > 3) pool.add(w);
+  const known = (w: string) => forms(w).some((f) => pool.has(f));
+  let changed = false;
+  const fixed = q.map((w) => {
+    if (known(w) || w.length <= 3) return w;
+    let best: string | null = null;
+    let bestD = typoLimit(w) + 1;
+    for (const c of pool) {
+      if (Math.abs(c.length - w.length) > typoLimit(w)) continue;
+      const dd = editDistance(w, c);
+      if (dd < bestD) { bestD = dd; best = c; }
+    }
+    if (best) { changed = true; return best; }
+    return w;
+  });
+  return changed ? fixed.join(' ') : query;
 }

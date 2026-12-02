@@ -10,7 +10,7 @@
 //    estimate from the family's usual pack (eggs 12, milk a gallon) or from the other packs in the list (never shown as a
 //    real unit price).
 import { FlippItem, storeKey } from './flipp';
-import { isMatch, productType, ProductType, titleInfo } from './match';
+import { isMatch, productType, ProductType, Tier, titleInfo } from './match';
 import { endsInfo, EndsInfo, notStarted, parsePrice, ParsedPrice } from './price';
 import { comparable, defaultSize, parseSize, Size, unitPrice, UnitPrice } from './unit';
 
@@ -30,6 +30,8 @@ export interface Deal {
   segment?: string;
   /** Unit price from a typical pack when the name has no size ("est."). Used for ranking only. */
   estUnit?: UnitPrice | null;
+  /** How well the name fits the query (Search tab): exact/variant can be #1, combo_ad and derivative come after. */
+  tier?: Tier;
   /** Sister banners that run the same ad (Vons, Albertsons ...), when they were merged into this row. */
   alsoAt?: string[];
 }
