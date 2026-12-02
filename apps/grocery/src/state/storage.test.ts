@@ -9,7 +9,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 import {
-  addItem, displayItem, emptySaved, KEY, loadSaved, loadWalmartState, makeStore, MAX_STORES, migrate, normalizeItem,
+  addItem, addRecent, displayItem, emptySaved, KEY, loadSaved, loadWalmartState, makeStore, MAX_STORES, migrate, normalizeItem,
   parseSaved, removeItem, SCHEMA, saveWalmartState, toggleStore, validZip, writeSaved,
 } from './storage';
 
@@ -97,5 +97,15 @@ describe('save and load', () => {
     expect(await loadWalmartState()).toBeNull();
     await saveWalmartState('blocked');
     expect(await loadWalmartState()).toBe('blocked');
+  });
+});
+
+describe('recent searches', () => {
+  it('newest first, no duplicates, normalized, capped', () => {
+    expect(addRecent(['milk', 'eggs'], '  EGGS ')).toEqual(['eggs', 'milk']);
+    expect(addRecent([], '   ')).toEqual([]);
+    const many = Array.from({ length: 12 }, (_, i) => `item ${i}`).reduce<string[]>((l, q) => addRecent(l, q), []);
+    expect(many).toHaveLength(8);
+    expect(many[0]).toBe('item 11');
   });
 });

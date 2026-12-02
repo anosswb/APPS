@@ -248,3 +248,27 @@ export function isMatch(item: FlippItem, query: string): boolean {
 export function matchItems(items: FlippItem[], query: string): FlippItem[] {
   return items.filter((i) => isMatch(i, query));
 }
+
+/** True when the query is a food we know (eggs, milk, coffee ...): then only food-category items may match. */
+export function isFoodQuery(query: string): boolean {
+  const words = tokens(query);
+  return !!familyFor(queryVariants(query)) || words.some((w) => forms(w).some((f) => f in LOOKALIKES));
+}
+
+/**
+ * Search-tab match. Every word of the query (or its plural / singular) must be in the product name ("durex condoms").
+ * Food queries go through `isMatch` (noise filter and look-alikes). Anything else ("condoms", "batteries") may
+ * match non-food items, but never alcohol or pet items unless the query asked for them.
+ */
+export function matchesSearch(item: FlippItem, query: string): boolean {
+  const q = tokens(query);
+  if (q.length === 0 || !item.name) return false;
+  if (NOT_FOOD_STORE.test(item.merchant)) return false;
+  const nameSet = new Set(tokens(item.name));
+  if (!q.every((w) => hasWord(nameSet, w))) return false;
+  if (isMatch(item, query)) return true;
+  if (isFoodQuery(query) || (item.category && FOOD_CATEGORIES.has(item.category))) return false;
+  const typed = new Set(q.flatMap(forms));
+  const name = tokens(item.name);
+  return ![...ALCOHOL, ...PET].some((w) => !typed.has(w) && hasPhrase(name, w));
+}

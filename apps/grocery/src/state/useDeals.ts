@@ -5,7 +5,7 @@ import { fetchFlyers, fetchItems } from '../data/flipp';
 import { fetchWalmart, WALMART_NAME } from '../data/walmart';
 import type { FetchFail } from '../data/types';
 import type { FlippItem, Flyer } from '../logic/flipp';
-import { loadWalmartState, saveWalmartState, WalmartState } from './storage';
+import { loadWalmartState, WalmartState } from './storage';
 
 export type DealsStatus = 'loading' | 'ready' | 'error';
 
@@ -75,10 +75,7 @@ export function useDeals(args: { zip: string | null; queries: string[]; hasWalma
         let items: FlippItem[] = r.ok ? r.data : [];
         if (r.ok && hasWalmart) {
           const w = await fetchWalmart(q, { force });
-          if (alive) {
-            setWalmart(w.status);
-            saveWalmartState(w.status);
-          }
+          if (alive) setWalmart(w.status);
           items = [...items, ...w.items];
         }
         if (!alive) return;
@@ -111,11 +108,10 @@ export function useDeals(args: { zip: string | null; queries: string[]; hasWalma
     async (query: string) => {
       if (!zip) return { items: [], error: null };
       const r = await fetchItems(zip, query);
-      let items: FlippItem[] = r.ok ? r.data : [];
-      if (r.ok && hasWalmart) items = [...items, ...(await fetchWalmart(query)).items];
-      return { items, error: r.ok ? null : r.error };
+      // The Deals tab is for weekly ads and types as it goes: it never asks Walmart (that is the Search tab, on submit).
+      return { items: r.ok ? r.data : [], error: r.ok ? null : r.error };
     },
-    [zip, hasWalmart],
+    [zip],
   );
 
   const status: DealsStatus = useMemo(() => {

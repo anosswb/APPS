@@ -13,7 +13,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/440577296/1794637550/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1054448296,
-   "merchant_id": 4359
+   "merchant_id": 4359,
+   "merchant_logo": "https://images.wishabi.net/merchants/5c8hIHINzvx1SQ==/RackMultipart20190321-1-vkhbpm.jpg"
   },
   {
    "merchant_name": "Meijer",
@@ -28,7 +29,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/440774778/1794891361/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1054789583,
-   "merchant_id": 2281
+   "merchant_id": 2281,
+   "merchant_logo": "http://images.wishabi.net/merchants/2281/1507309001/2281.jpg"
   },
   {
    "merchant_name": "Kroger",
@@ -43,7 +45,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/441961458/1795628161/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1057056199,
-   "merchant_id": 2774
+   "merchant_id": 2774,
+   "merchant_logo": "https://images.wishabi.net/merchants/CZSb942yxPDZ7w==/RackMultipart20210421-1-o4devu.jpeg"
   },
   {
    "merchant_name": "Kroger",
@@ -58,7 +61,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/441520942/1795553751/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1056553566,
-   "merchant_id": 2707
+   "merchant_id": 2707,
+   "merchant_logo": "https://images.wishabi.net/merchants/FilDYnZyDXNsVg==/RackMultipart20210421-1-1o7kswe.jpeg"
   },
   {
    "merchant_name": "Fresh Thyme Market",
@@ -73,7 +77,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/441438304/1795488558/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1056201364,
-   "merchant_id": 3552
+   "merchant_id": 3552,
+   "merchant_logo": "https://images.wishabi.net/merchants/f1dfae64-acf6-47ed-bd6d-0f2f1dc062f3/RackMultipart20240530-1-nr120n.jpg"
   },
   {
    "merchant_name": "Meijer",
@@ -88,7 +93,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/441443634/1795468549/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1056057376,
-   "merchant_id": 2281
+   "merchant_id": 2281,
+   "merchant_logo": "http://images.wishabi.net/merchants/2281/1507309001/2281.jpg"
   },
   {
    "merchant_name": "Publix",
@@ -103,7 +109,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/441001447/1795045382/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1055303585,
-   "merchant_id": 2361
+   "merchant_id": 2361,
+   "merchant_logo": "http://images.wishabi.net/merchants/2361/1509654761/storefront_logo"
   },
   {
    "merchant_name": "Fresh Thyme Market",
@@ -118,7 +125,8 @@
    "clean_image_url": "https://f.wishabi.net/page_items/441437891/1795488544/extra_large.jpg",
    "_L2": "Food Items",
    "flyer_item_id": 1056201547,
-   "merchant_id": 3552
+   "merchant_id": 3552,
+   "merchant_logo": "https://images.wishabi.net/merchants/f1dfae64-acf6-47ed-bd6d-0f2f1dc062f3/RackMultipart20240530-1-nr120n.jpg"
   }
  ]
 }

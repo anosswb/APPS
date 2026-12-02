@@ -1,23 +1,19 @@
-// 12-hour answers cache in AsyncStorage, one key per kind + ZIP + query.
+// Answer cache in AsyncStorage, one key per kind + ZIP + query. Entries are kept up to a week so that a failed refresh
+// can still show the last good answer (logic/cacheRules.ts decides what is fresh, what is stale and what to write).
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { CacheEntry, isUsable } from '../logic/cacheRules';
 
-export const CACHE_MS = 12 * 60 * 60 * 1000;
 const PREFIX = 'snag.cache.';
-
-interface Entry<T> {
-  t: number;
-  data: T;
-}
 
 export const cacheKey = (kind: string, zip: string, query: string): string => `${PREFIX}${kind}.${zip}.${query.trim().toLowerCase()}`;
 
-export async function readCache<T>(key: string, now: number = Date.now()): Promise<{ data: T; at: number } | null> {
+export async function readCache<T>(key: string, now: number = Date.now()): Promise<CacheEntry<T> | null> {
   try {
     const text = await AsyncStorage.getItem(key);
     if (!text) return null;
-    const e = JSON.parse(text) as Entry<T>;
-    if (typeof e.t !== 'number' || now - e.t > CACHE_MS || e.t > now + 60000) return null;
-    return { data: e.data, at: e.t };
+    const e = JSON.parse(text) as { t?: unknown; data: T };
+    if (typeof e.t !== 'number' || !isUsable(e.t, now)) return null;
+    return { at: e.t, data: e.data };
   } catch (err) {
     console.warn(`[cache] read failed: ${String(err)}`);
     return null;
@@ -26,7 +22,7 @@ export async function readCache<T>(key: string, now: number = Date.now()): Promi
 
 export async function writeCache<T>(key: string, data: T, now: number = Date.now()): Promise<void> {
   try {
-    await AsyncStorage.setItem(key, JSON.stringify({ t: now, data } satisfies Entry<T>));
+    await AsyncStorage.setItem(key, JSON.stringify({ t: now, data }));
   } catch (err) {
     console.warn(`[cache] write failed: ${String(err)}`);
   }

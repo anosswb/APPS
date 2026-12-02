@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { themed, useTheme } from '../theme/theme';
 import { font, radius, size, space, type } from '../theme/tokens';
 import { Icon, IconName } from './Icon';
+import { useLogo } from '../state/logos';
 
 const useS = themed((c) => ({
   hit: { minWidth: size.tap, minHeight: size.tap, alignItems: 'center', justifyContent: 'center' },
@@ -33,6 +34,7 @@ const useS = themed((c) => ({
   secRight: { fontFamily: font.bold, fontSize: type.small, color: c.mute },
   tile: { backgroundColor: c.photo, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   badge: { backgroundColor: c.badge, alignItems: 'center', justifyContent: 'center' },
+  logoTile: { backgroundColor: c.photo, borderWidth: size.border, borderColor: c.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   badgeOn: { backgroundColor: c.lime },
   badgeText: { fontFamily: font.black, color: c.ink },
   badgeTextOn: { color: c.limeInk },
@@ -40,6 +42,8 @@ const useS = themed((c) => ({
     alignSelf: 'flex-start', marginTop: 3, paddingVertical: 3, paddingHorizontal: 7,
     borderRadius: radius.pill, borderWidth: size.border, borderColor: c.line,
   },
+  sale: { alignSelf: 'flex-end', marginTop: 4, paddingVertical: 3, paddingHorizontal: 8, borderRadius: radius.pill, backgroundColor: c.lime },
+  saleText: { fontFamily: font.bold, fontSize: type.small, color: c.limeInk },
   pillHot: { borderColor: c.accent },
   pillText: { fontFamily: font.bold, fontSize: type.small, letterSpacing: 0.4, color: c.mute },
   pillTextHot: { color: c.accent },
@@ -124,8 +128,19 @@ export function Photo({ uri, width, height, round }: { uri: string | null; width
   );
 }
 
+/** Round store mark: the store's logo on a white tile (loaded at run time), or its first letter when there is none. */
 export function StoreBadge({ name, dia, on, fontSize }: { name: string; dia: number; on?: boolean; fontSize: number }) {
   const s = useS();
+  const c = useTheme();
+  const logo = useLogo(name);
+  const [bad, setBad] = useState<string | null>(null);
+  if (logo && bad !== logo) {
+    return (
+      <View style={[s.logoTile, on && { borderColor: c.accent }, { width: dia, height: dia, borderRadius: dia / 2 }]} accessible={false}>
+        <Image source={{ uri: logo }} style={{ width: dia - 6, height: dia - 6 }} contentFit="contain" onError={() => setBad(logo)} accessible={false} />
+      </View>
+    );
+  }
   return (
     <View style={[s.badge, on && s.badgeOn, { width: dia, height: dia, borderRadius: dia / 2 }]}>
       <Text style={[s.badgeText, on && s.badgeTextOn, { fontSize }]}>{name.trim().charAt(0).toUpperCase()}</Text>
@@ -139,6 +154,16 @@ export function Pill({ label, hot }: { label: string; hot?: boolean }) {
   return (
     <View style={[s.pill, hot && s.pillHot]}>
       <Text style={[s.pillText, hot && s.pillTextHot]}>{label}</Text>
+    </View>
+  );
+}
+
+/** Lime "Sale · ends Tue" pill: only for weekly-ad deals. */
+export function SalePill({ label }: { label: string }) {
+  const s = useS();
+  return (
+    <View style={s.sale}>
+      <Text style={s.saleText}>{label}</Text>
     </View>
   );
 }

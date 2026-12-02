@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -10,12 +10,14 @@ import { deviceOffset } from './src/logic/price';
 import { DealsScreen } from './src/screens/DealsScreen';
 import { GuideScreen } from './src/screens/GuideScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { SearchScreen } from './src/screens/SearchScreen';
 import { ItemScreen } from './src/screens/ItemScreen';
 import { SetupScreen } from './src/screens/SetupScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { StoresScreen } from './src/screens/StoresScreen';
 import { addItem, displayItem, removeItem, SavedStore } from './src/state/storage';
 import { useDeals } from './src/state/useDeals';
+import { useSearch } from './src/state/useSearch';
 import { useSaved } from './src/state/useSaved';
 import { resolvePalette, ThemeProvider } from './src/theme/theme';
 import { dark, light } from './src/theme/tokens';
@@ -62,7 +64,7 @@ export default function App() {
 type Overlay = { kind: 'item'; q: string } | { kind: 'settings' } | { kind: 'setup'; mode: 'zip' | 'stores' } | null;
 
 function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['saved']; update: ReturnType<typeof useSaved>['update']; demo: ReturnType<typeof useSaved>['demo'] }) {
-  const [tab, setTab] = useState<Tab>(demo && (demo.screen === 'deals' || demo.screen === 'stores') ? demo.screen : 'list');
+  const [tab, setTab] = useState<Tab>(demo ? (demo.screen === 'deals' || demo.screen === 'stores' || demo.screen === 'search' ? demo.screen : 'compare') : 'search');
   const [overlay, setOverlay] = useState<Overlay>(
     demo?.screen === 'item' ? { kind: 'item', q: demo.query ?? 'eggs' } : demo?.screen === 'settings' ? { kind: 'settings' } : null,
   );
@@ -70,10 +72,20 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
   const [confirm, setConfirm] = useState<string | null>(null);
   const keyboardOpen = useKeyboardOpen();
   const [storeFilter, setStoreFilter] = useState<string | null>(null);
+  const [searchFocus, setSearchFocus] = useState(0);
 
   const setupDone = saved.zip !== null && saved.stores.length > 0;
   const hasWalmart = saved.stores.some((s) => s.key === 'walmart');
   const deals = useDeals({ zip: saved.zip, queries: saved.items, hasWalmart, enabled: setupDone });
+  const search = useSearch({ zip: saved.zip, hasWalmart, demo: !!demo });
+  const demoSearch = useRef(false);
+  useEffect(() => {
+    // Demo screenshots: `?demo&screen=search&q=eggs` runs the search once.
+    if (demo?.screen === 'search' && setupDone && !demoSearch.current) {
+      demoSearch.current = true;
+      search.submit(demo.query ?? 'eggs');
+    }
+  }, [demo, setupDone, search]);
   const now = useMemo(() => new Date(), [deals.results]); // eslint-disable-line react-hooks/exhaustive-deps
   const offsetMin = deviceOffset(now);
   const comparison = useMemo(
@@ -104,7 +116,7 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
       if (adding) return setAdding(false), true;
       if (confirm) return setConfirm(null), true;
       if (overlay) return setOverlay(null), true;
-      if (tab !== 'list') return setTab('list'), true;
+      if (tab !== 'search') return setTab('search'), true;
       return false;
     });
     return () => sub.remove();
@@ -153,7 +165,9 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
         onZip={openZip}
       />
     );
-  } else if (tab === 'list') {
+  } else if (tab === 'search') {
+    screen = <SearchScreen saved={saved} search={search} now={now} offsetMin={offsetMin} focusKey={searchFocus} onAddQuery={addQuery} demo={!!demo} />;
+  } else if (tab === 'compare') {
     screen = (
       <HomeScreen
         saved={saved}
@@ -199,7 +213,12 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
             setOverlay(null);
             setTab(next);
           }}
-          onAdd={() => setAdding(true)}
+          onAdd={() => {
+            // The lime + opens Search with the field ready to type.
+            setOverlay(null);
+            setTab('search');
+            setSearchFocus((n) => n + 1);
+          }}
         />}
       <AddSheet visible={adding} items={saved.items} onAdd={addQuery} onClose={() => setAdding(false)} />
       <ConfirmSheet title={confirm ? displayItem(confirm) : null} body={t.home.removeAsk} onConfirm={() => confirm && removeQuery(confirm)} onCancel={() => setConfirm(null)} />

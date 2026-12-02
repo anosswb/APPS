@@ -18,6 +18,8 @@ export interface FlippItem {
   validFrom: string | null;
   validTo: string | null;
   imageUrl: string | null;
+  /** Store logo as Flipp sends it (`merchant_logo`); missing for Walmart and for old cached items. */
+  logo?: string | null;
   /** Flipp's `_L2`: "Food Items", "Beverages" or null (null = not a food category). */
   category: string | null;
 }
@@ -30,6 +32,8 @@ export interface Flyer {
   validFrom: string | null;
   validTo: string | null;
   postalCode: string | null;
+  /** Store logo (`merchant_logo`). */
+  logo?: string | null;
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
@@ -58,6 +62,7 @@ export function parseItem(raw: unknown): FlippItem | null {
     validFrom: str(raw.valid_from),
     validTo: str(raw.valid_to),
     imageUrl: str(raw.clean_image_url),
+    logo: str(raw.merchant_logo),
     category: str(raw._L2),
   };
 }
@@ -91,6 +96,7 @@ export function parseFlyers(raw: unknown): Flyer[] {
       validFrom: str(r.valid_from),
       validTo: str(r.valid_to),
       postalCode: str(r.postal_code),
+      logo: str(r.merchant_logo),
     });
   }
   return out;
