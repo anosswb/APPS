@@ -1,15 +1,15 @@
 // The hidden WebView that reads public store search pages for the user (Anass's decision, 2 Dec 2026: the user's own
 // phone opens the page a visitor would open, reads the names and prices once per search, and caches them).
-// One WebView is mounted once in App.tsx. It is 1x1 px, invisible and off screen; a queue (logic/pages/queue.ts) gives it
-// one store page at a time with a 15 s limit. No login, no key, no hidden API: just the public page.
+// The host is mounted once in App.tsx. Each WebView is 1x1 px, invisible and off screen; a queue (logic/pages/queue.ts)
+// gives out two store pages at a time with a 12 s limit each. No login, no key, no hidden API: just the public page.
 import { useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import type { PageOutcome, PageStore } from '../logic/pages';
-import { createQueue } from '../logic/pages/queue';
+import { createQueue, Job } from '../logic/pages/queue';
 import { androidUserAgent, IOS_APP_NAME } from '../logic/pages/ua';
 
-const queue = createQueue();
+const queue = createQueue({ slots: 2 });
 
 /** Read one store page. Resolves with products, or why not. Never rejects. Web builds cannot run a WebView. */
 export function readPage(store: PageStore, query: string): Promise<PageOutcome> {
@@ -30,8 +30,18 @@ function userAgent(): string | undefined {
 }
 
 export function PageReaderHost() {
-  const job = useSyncExternalStore(queue.subscribe, queue.current);
-  if (Platform.OS === 'web' || !job) return null;
+  const jobs = useSyncExternalStore(queue.subscribe, queue.jobs);
+  if (Platform.OS === 'web' || jobs.length === 0) return null;
+  return (
+    <>
+      {jobs.map((job) => (
+        <Reader key={job.id} job={job} />
+      ))}
+    </>
+  );
+}
+
+function Reader({ job }: { job: Job }) {
   const id = job.id;
   const onMessage = (e: WebViewMessageEvent) => {
     try {
@@ -45,7 +55,6 @@ export function PageReaderHost() {
   return (
     <View style={HIDDEN} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <WebView
-        key={id}
         style={INNER}
         source={{ uri: job.url }}
         injectedJavaScript={job.snippet}

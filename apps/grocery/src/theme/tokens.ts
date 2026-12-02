@@ -1,61 +1,92 @@
 // The one token file. Every colour, size, radius and duration in the app comes from here (docs/world.md).
-// Dark = look C v2 (docs/look-c2.html). Light is designed on its own: warm paper, white cards, deep green ink.
-// Plain fills and 1 px borders only: no see-through gradients (they render black on Android).
+// Look C "Widgets" (Anass, 2 Dec 2026, picture research/2026-12-02-grocery-ios-C-widgets.png): iOS-style large titles,
+// white cards on warm off-white, the cheapest result in one big mint tile, the next ones in soft colour tiles.
+// Dark is designed on its own: true black, #1C1C1E cards, deep tinted tiles. Plain fills only (no see-through gradients).
 
-export const dark = {
-  mode: 'dark' as 'dark' | 'light',
-  bg: '#0C1712',
-  card: '#14231C',
-  line: '#2B4037',
-  ink: '#F1EBDD',
-  mute: '#A9B3A8',
-  dim: '#7C877E',
-  /** Fill of the lime button, the + button and the winner badge. Always with `limeInk` on top. */
-  lime: '#C9F25B',
-  limeInk: '#0C1712',
-  /** Lime used as text or as a border (the same as `lime` on dark; darker on light for contrast). */
-  accent: '#C9F25B',
-  chip: '#101D17', // store chip and input fill, one step below the card
-  badge: '#22362D', // round store badge
-  bar: '#16271F', // floating tab bar
-  scrim: '#000000CC',
-  sheet: '#14231C',
-  photo: '#FFFFFF', // the tile behind a product photo: always white
-  photoInk: '#5B6B62',
-};
-export type Palette = typeof dark;
-
-export const light: Palette = {
-  mode: 'light',
-  bg: '#F4F1E8',
+export const light = {
+  mode: 'light' as 'dark' | 'light',
+  bg: '#F6F5F2',
   card: '#FFFFFF',
-  line: '#D9D3C4',
-  ink: '#13261E',
-  mute: '#5B6B62',
-  dim: '#6B786F',
-  lime: '#C9F25B',
-  limeInk: '#13261E',
-  accent: '#4E7A0C',
-  chip: '#FAF8F1',
-  badge: '#E7E2D3',
-  bar: '#FFFFFF',
+  line: '#E4E1DA',
+  ink: '#111111',
+  mute: '#6C6C70',
+  dim: '#8A8A8E',
+  /** Primary fill (buttons, ticks, selected options). Always with `limeInk` on top. */
+  lime: '#111111',
+  limeInk: '#FFFFFF',
+  /** Green used as text or a border: the cheapest, links, "on your list". */
+  accent: '#1E7A3C',
+  chip: '#FFFFFF', // search field and chips
+  badge: '#ECEAE4', // round store badge without a logo
+  bar: '#FFFFFF', // floating tab bar and + button
+  barOn: '#CFF5D9', // the selected tab
   scrim: '#00000066',
-  sheet: '#FFFFFF',
+  sheet: '#F6F5F2',
+  photo: '#FFFFFF', // the tile behind a product photo: always white
+  photoInk: '#8A8A8E',
+  /** The winner tile: cheapest result only. */
+  win: '#CFF5D9',
+  winInk: '#0B3D1C',
+  winSub: '#14632F',
+  /** Soft tiles for results #2 to #5 (background, text). */
+  tiles: [
+    ['#DCE9FF', '#0A2A66'],
+    ['#E9E4FF', '#2A1B66'],
+    ['#FFE3DE', '#661A0E'],
+    ['#FFF0C7', '#5A4100'],
+  ] as [string, string][],
+  /** "Sale" pill. */
+  sale: '#111111',
+  saleInk: '#FFFFFF',
+};
+export type Palette = typeof light;
+
+export const dark: Palette = {
+  mode: 'dark',
+  bg: '#000000',
+  card: '#1C1C1E',
+  line: '#2C2C2E',
+  ink: '#FFFFFF',
+  mute: '#AEAEB2',
+  dim: '#8E8E93',
+  lime: '#FFFFFF',
+  limeInk: '#000000',
+  accent: '#30D158',
+  chip: '#1C1C1E',
+  badge: '#2C2C2E',
+  bar: '#1C1C1E',
+  barOn: '#12351F',
+  scrim: '#000000AA',
+  sheet: '#111113',
   photo: '#FFFFFF',
-  photoInk: '#5B6B62',
+  photoInk: '#8A8A8E',
+  win: '#12351F',
+  winInk: '#E2FBE8',
+  winSub: '#7EE3A0',
+  tiles: [
+    ['#16233A', '#DCE9FF'],
+    ['#221C3A', '#E9E4FF'],
+    ['#381B17', '#FFE3DE'],
+    ['#332910', '#FFF0C7'],
+  ],
+  sale: '#FFFFFF',
+  saleInk: '#000000',
 };
 
-/** Font families as loaded in App.tsx (React Native picks the weight from the family name). */
+/** Font families as loaded in App.tsx (React Native picks the weight from the family name). Geist, SIL OFL. */
 export const font = {
-  title: 'Fraunces_600SemiBold',
-  text: 'Archivo_400Regular',
-  bold: 'Archivo_700Bold',
-  black: 'Archivo_900Black',
+  title: 'Geist_700Bold',
+  text: 'Geist_400Regular',
+  medium: 'Geist_500Medium',
+  bold: 'Geist_600SemiBold',
+  black: 'Geist_700Bold',
 };
 
 /** Type sizes (px). Nothing under 13. */
 export const type = {
   h1: 34,
+  winPrice: 54,
+  tilePrice: 28,
   hero: 28,
   h2: 19,
   itemName: 17,
@@ -65,6 +96,8 @@ export const type = {
   count: 30,
   body: 14,
   small: 13,
+  tag: 11,
+  tabLabel: 11,
   kicker: 13,
   input: 30,
   button: 17,
@@ -73,14 +106,15 @@ export const type = {
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 18, xxl: 24, screen: 18 };
 
 export const radius = {
-  card: 22,
+  card: 24,
   photo: 24,
-  chip: 14,
-  tile: 14,
-  bar: 24,
-  button: 24,
+  chip: 12,
+  tile: 12,
+  widget: 28,
+  bar: 31,
+  button: 26,
   pill: 999,
-  sheet: 28,
+  sheet: 16,
 };
 
 export const size = {
@@ -91,17 +125,27 @@ export const size = {
   badgeStore: 30,
   badgeRow: 34,
   badgeSmall: 28,
-  field: 60, // the big search field
+  field: 46, // the search field
   iconSmall: 16,
   photoBig: 200,
-  bar: 64,
-  plus: 64,
+  bar: 62,
+  plus: 62,
+  winH: 186,
+  winPhoto: 150,
+  tileH: 124,
+  grabber: 36,
+  rowThumb: 52,
+  rowMin: 72,
+  metaLogo: 20,
+  tileLogo: 32,
+  winLogo: 28,
   barSide: 16,
   barGap: 16,
   barReserve: 100, // space the floating bar covers at the bottom of every list
   icon: 22,
   iconPlus: 28,
   border: 1,
+  hair: 0.5,
   borderHot: 1,
   dot: 8,
   skeletonLine: 14,

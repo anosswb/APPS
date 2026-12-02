@@ -1,22 +1,30 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { WALMART_NAME } from '../data/walmart';
 import { t } from '../i18n/en';
-import { groceryStores } from '../logic/flipp';
+import { groceryStores, storeKey } from '../logic/flipp';
+import type { Deal, ListComparison } from '../logic/compare';
 import { endsInfo } from '../logic/price';
 import { MAX_STORES, Saved } from '../state/storage';
 import type { DealsData } from '../state/useDeals';
 import { themed, useTheme } from '../theme/theme';
-import { font, size, space, type } from '../theme/tokens';
-import { Button, Card, IconButton, ScreenHeader, StoreBadge } from '../ui/Bits';
+import { font, radius, size, space, type } from '../theme/tokens';
+import { Button, Card, IconButton, Photo, ScreenHeader, StoreBadge } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
-import { endDay } from '../ui/format';
+import { displayItem, endDay, priceText } from '../ui/format';
 import { Screen } from '../ui/Screen';
 import { useListBottom } from '../ui/TabBar';
 
 const useS = themed((c) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m - 2, paddingStart: space.m, paddingEnd: space.xs, marginBottom: space.s, minHeight: size.tap + 24 },
+  widget: { borderRadius: radius.photo, padding: space.m + 2, marginBottom: space.s + 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: size.tap },
+  badge: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingVertical: 4, paddingHorizontal: 10, marginTop: 6 },
+  badgeText: { fontFamily: font.bold, fontSize: type.small },
+  strip: { flexDirection: 'row', gap: space.s, marginTop: space.m },
+  mini: { flex: 1, maxWidth: '33%', borderRadius: radius.card - 8, backgroundColor: c.bg, padding: space.s, alignItems: 'center' },
+  miniPrice: { fontFamily: font.black, fontSize: type.itemName, color: c.ink, marginTop: 6, letterSpacing: -0.3 },
+  miniName: { fontFamily: font.text, fontSize: type.small - 1, color: c.mute },
   mid: { flex: 1, minWidth: 0 },
-  name: { fontFamily: font.title, fontSize: type.itemName, color: c.ink },
+  name: { fontFamily: font.bold, fontSize: type.itemName + 1, color: c.ink },
   note: { fontFamily: font.text, fontSize: type.small, color: c.mute, marginTop: 2 },
   muted: { fontFamily: font.text, fontSize: type.small, color: c.dim, marginHorizontal: space.xs, marginTop: space.s },
   link: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: space.m, paddingHorizontal: space.l, minHeight: size.tap + 12 },
@@ -27,6 +35,8 @@ const useS = themed((c) => ({
 export interface StoresProps {
   saved: Saved;
   deals: DealsData;
+  /** The list compared across the stores: each store shows the list items it is cheapest for. */
+  comparison: ListComparison;
   now: Date;
   offsetMin: number;
   onRemoveStore: (key: string) => void;
@@ -35,7 +45,7 @@ export interface StoresProps {
   onGear: () => void;
 }
 
-export function StoresScreen({ saved, deals, now, offsetMin, onRemoveStore, onAddStore, onChangeZip, onGear }: StoresProps) {
+export function StoresScreen({ saved, deals, comparison, now, offsetMin, onRemoveStore, onAddStore, onChangeZip, onGear }: StoresProps) {
   const s = useS();
   const c = useTheme();
   const bottom = useListBottom();
@@ -51,17 +61,27 @@ export function StoresScreen({ saved, deals, now, offsetMin, onRemoveStore, onAd
         right={<IconButton icon="gear" label={t.stores.settingsLabel} onPress={onGear} />}
       />
       <ScrollView contentContainerStyle={{ paddingTop: space.m, paddingBottom: bottom }} showsVerticalScrollIndicator={false}>
-        {saved.stores.map((st) => {
+        {saved.stores.map((st, i) => {
           const ad = ads.find((a) => a.key === st.key);
           const info = ad ? endsInfo(ad.validTo, now, offsetMin) : null;
           const day = ad ? endDay(ad.validTo, offsetMin) : null;
           const line = st.key === 'walmart' ? t.setup.walmartNote : info && info.label && !info.ended ? t.stores.adEnds(day ? `ends ${day}` : info.label) : t.stores.adUnknown;
+          const wins: { q: string; d: Deal }[] = comparison.items
+            .filter((it) => it.best && it.bestStore && storeKey(it.bestStore) === st.key)
+            .map((it) => ({ q: it.query, d: it.best as Deal }));
+          const tint = wins.length > 0 && comparison.bestStore && storeKey(comparison.bestStore.store) === st.key ? [c.win, c.winInk] : c.tiles[i % c.tiles.length];
           return (
-            <Card key={st.key} style={s.row}>
+            <Card key={st.key} style={s.widget}>
+              <View style={s.row}>
               <StoreBadge name={st.name} dia={size.badgeRow + 4} fontSize={type.small} />
               <View style={s.mid}>
                 <Text style={s.name} numberOfLines={1}>{st.name}</Text>
                 <Text style={s.note} numberOfLines={1}>{line}</Text>
+                {wins.length > 0 ? (
+                  <View style={[s.badge, { backgroundColor: tint[0] }]}>
+                    <Text style={[s.badgeText, { color: tint[1] }]}>{t.stores.cheapestFor(wins.length)}</Text>
+                  </View>
+                ) : null}
               </View>
               {!only ? (
                 <Pressable
@@ -72,6 +92,18 @@ export function StoresScreen({ saved, deals, now, offsetMin, onRemoveStore, onAd
                 >
                   <Icon name="close" size={size.icon} tint={c.mute} stroke={2} />
                 </Pressable>
+              ) : null}
+              </View>
+              {wins.length > 0 ? (
+                <View style={s.strip}>
+                  {wins.slice(0, 3).map(({ q, d }) => (
+                    <View key={q} style={s.mini} accessible accessibilityLabel={`${displayItem(q)}, ${priceText(d).main}`}>
+                      <Photo uri={d.item.imageUrl} width="100%" height={size.tileSmall} round={radius.tile} />
+                      <Text style={s.miniPrice} numberOfLines={1} adjustsFontSizeToFit>{priceText(d).main}</Text>
+                      <Text style={s.miniName} numberOfLines={1}>{displayItem(q)}</Text>
+                    </View>
+                  ))}
+                </View>
               ) : null}
             </Card>
           );

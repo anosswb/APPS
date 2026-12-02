@@ -13,18 +13,18 @@ import { Skeleton } from '../ui/Skeleton';
 import { useListBottom } from '../ui/TabBar';
 
 const useS = themed((c) => ({
-  hero: { marginTop: space.m + 2, padding: space.l },
-  k: { fontFamily: font.bold, fontSize: type.kicker, letterSpacing: 1.6, color: c.mute, textTransform: 'uppercase' },
+  hero: { marginTop: space.m + 2, padding: space.xl, backgroundColor: c.win, borderWidth: 0, borderRadius: radius.widget },
+  k: { fontFamily: font.bold, fontSize: type.body, color: c.winSub },
   heroRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
-  big: { fontFamily: font.title, fontSize: type.hero, color: c.ink, flexShrink: 1 },
-  cnt: { fontFamily: font.black, fontSize: type.count, color: c.accent, textAlign: 'right' },
-  cntSub: { fontFamily: font.text, fontSize: type.small, color: c.mute, textAlign: 'right' },
+  big: { fontFamily: font.title, fontSize: type.hero + 6, color: c.winInk, flexShrink: 1, letterSpacing: -0.8 },
+  cnt: { fontFamily: font.black, fontSize: type.count + 6, color: c.winInk, textAlign: 'right', letterSpacing: -1 },
+  cntSub: { fontFamily: font.medium, fontSize: type.small, color: c.winSub, textAlign: 'right' },
   chips: { flexDirection: 'row', gap: space.s, marginTop: space.m + 2 },
   chip: {
-    flex: 1, borderWidth: size.border, borderColor: c.line, borderRadius: radius.chip, paddingTop: space.s, paddingBottom: 7,
-    alignItems: 'center', backgroundColor: c.chip, minHeight: size.tap,
+    flex: 1, borderWidth: size.border, borderColor: c.card, borderRadius: radius.card - 8, paddingTop: space.s, paddingBottom: 7,
+    alignItems: 'center', backgroundColor: c.card, minHeight: size.tap,
   },
-  chipOn: { borderColor: c.accent },
+  chipOn: { borderColor: c.ink },
   chipName: { fontFamily: font.bold, fontSize: type.small, color: c.ink, marginTop: 5 },
   chipSub: { fontFamily: font.text, fontSize: type.small, color: c.mute },
   filterRow: {

@@ -1,7 +1,8 @@
 // Search tab state: runs one search when the user submits (never on a keystroke, never in a loop).
 // Flipp (weekly ads) and the store pages (read one at a time by the hidden WebView, data/pageReader.tsx) are asked together;
-// each keeps its last good answer when a refresh fails (data/*.ts). Results show as soon as the ads and the first store with
-// prices are in; the other stores join the list as they answer (`pending` counts them).
+// each keeps its last good answer when a refresh fails (data/*.ts). Results show as soon as the weekly ads answer (1-2 s);
+// a store page takes 3-15 s, so the stores join the list as they answer (`pending` counts them, `checking` names them).
+// Only when the ads fail does the screen wait for the first store with prices.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchSearchItems } from '../data/flipp';
 import { fetchPageStore, StoreResult } from '../data/pageStores';
@@ -24,6 +25,8 @@ export interface SearchState {
   stores: StoreResult[];
   /** Store pages still being read. */
   pending: number;
+  /** Names of the stores still being read. */
+  checking: string[];
   /** Weekly ads: null = could not load and nothing saved. */
   flipp: { error: FetchFail | null; stale: boolean; at: number | null };
   recents: string[];
@@ -69,7 +72,7 @@ export function useSearch(args: { zip: string | null; plan: { id: PageStoreId; m
         setPending(left);
         setItems([...(flippRes && flippRes.ok ? flippRes.data : []), ...results.flatMap((r) => r.items)]);
         if (flippRes) setFlipp(flippRes.ok ? { error: null, stale: !!flippRes.stale, at: flippRes.at } : { error: flippRes.error, stale: false, at: null });
-        if (flippRes && (left === 0 || results.some((r) => r.items.length > 0))) setStatus('done');
+        if (flippRes && (flippRes.ok || left === 0 || results.some((r) => r.items.length > 0))) setStatus('done');
       };
       fetchSearchItems(zip, q, opts).then((f) => {
         flippRes = f;
@@ -95,5 +98,6 @@ export function useSearch(args: { zip: string | null; plan: { id: PageStoreId; m
   }, []);
 
   const walmart = stores.find((r) => r.id === 'walmart') ?? null;
-  return { status, query, items, walmart, stores, pending, flipp, recents, submit, clear };
+  const checking = pending > 0 ? plan.filter((p) => !stores.some((r) => r.id === p.id)).map((p) => p.merchant) : [];
+  return { status, query, items, walmart, stores, pending, checking, flipp, recents, submit, clear };
 }
