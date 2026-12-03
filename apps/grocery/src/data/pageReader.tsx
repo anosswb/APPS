@@ -23,7 +23,8 @@ const INNER = { width: 390, height: 844 } as const;
 
 const hostOf = (u: string): string => u.replace(/^https?:\/\//, '').split(/[/?#]/)[0].replace(/^www\./, '');
 
-function userAgent(): string | undefined {
+/** The browser identity the hidden reader uses (also used by the visible Verify page, so its cookies match). */
+export function readerUserAgent(): string | undefined {
   if (Platform.OS !== 'android') return undefined;
   const k = Platform.constants as { Release?: string; Model?: string };
   return androidUserAgent(k.Release, k.Model);
@@ -68,7 +69,7 @@ function Reader({ job }: { job: Job }) {
           else if (statusCode >= 400 && url.split('#')[0] === job.url) queue.onFail(id, 'error', `HTTP ${statusCode}`);
         }}
         onShouldStartLoadWithRequest={(r) => /^https?:/i.test(r.url) || r.url === 'about:blank'}
-        userAgent={userAgent()}
+        userAgent={readerUserAgent()}
         applicationNameForUserAgent={IOS_APP_NAME}
         javaScriptEnabled
         domStorageEnabled
