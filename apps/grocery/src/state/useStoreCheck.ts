@@ -41,5 +41,17 @@ export function useStoreCheck() {
     if (alive.current) setRunning(null);
   }, []);
 
-  return { rows, running, queued, run };
+  /** Re-check one store (after the user passed its robot check). */
+  const runOne = useCallback(async (id: PageStoreId) => {
+    if (busy.current) return;
+    busy.current = true;
+    if (alive.current) setRunning(id);
+    const row = await runStoreCheck(id, TEST_QUERY);
+    if (alive.current) setRows((prev) => ({ ...prev, [id]: row }));
+    await saveStoreCheck({ ...(await loadStoreCheck()), [id]: row });
+    busy.current = false;
+    if (alive.current) setRunning(null);
+  }, []);
+
+  return { rows, running, queued, run, runOne };
 }

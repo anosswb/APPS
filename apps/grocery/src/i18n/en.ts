@@ -263,5 +263,11 @@ export const t = {
     error: 'Error',
     at: (time: string) => `at ${time}`,
     demoNote: 'Demo data from saved pages. A phone reads the live pages.',
+    verify: 'Verify',
+    verifyLabel: (store: string) => `Open ${store} to pass its robot check`,
+    verifyTitle: (store: string) => `${store}`,
+    verifyHelp: 'If the store asks, press and hold or tick the box. When you see products, tap Done.',
+    verifyDone: 'Done',
+    abroad: 'Testing from outside the US? Store websites often block foreign visitors. A US shopper may see different results.',
   },
 };

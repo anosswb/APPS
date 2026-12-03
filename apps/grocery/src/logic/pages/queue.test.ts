@@ -67,10 +67,11 @@ describe('snippet', () => {
     new Function('window', 'document', 'location', buildSnippet(waitExpr, 8000))(win, doc, { href: 'https://x.test/s' });
     return posted;
   };
-  it('sends the HTML shortly after the products show', () => {
-    const posted = run('document.ready', { ready: true, title: 't', documentElement: { outerHTML: '<html>ok</html>' }, body: { innerText: '' } });
-    expect(posted).toHaveLength(0);
+  it('sends the HTML once the products show and the page has stopped growing (about 1 s)', () => {
+    const posted = run('document.ready', { ready: true, title: 't', documentElement: { outerHTML: '<html>ok</html>' }, body: { innerText: '', innerHTML: '<div>ok</div>' } });
     jest.advanceTimersByTime(600);
+    expect(posted).toHaveLength(0);
+    jest.advanceTimersByTime(900);
     expect(JSON.parse(posted[0])).toEqual({ type: 'page', url: 'https://x.test/s', html: '<html>ok</html>' });
   });
   it('sends anyway after 8 s when nothing shows', () => {
