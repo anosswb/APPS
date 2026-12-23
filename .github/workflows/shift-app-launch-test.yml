@@ -55,6 +55,12 @@ jobs:
         working-directory: apps/shift-app/android
         run: ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=x86_64
 
+      # Google Play (from 15 Feb 2027): over 10 MB of DEX code needs at least 25% shrinking and obfuscation.
+      - name: Size of the code (DEX)
+        run: |
+          unzip -l android/app/build/outputs/apk/release/*.apk | awk '$4 ~ /^classes[0-9]*\.dex$/ {s+=$1; print "  " $4, $1} END {printf "==== DEX total: %.2f MB (%d bytes) ====\n", s/1000000, s}'
+          if [ -f android/app/build/outputs/mapping/release/mapping.txt ]; then echo "==== R8 is on (mapping file written) ===="; else echo "==== R8 is off ===="; fi
+
       - name: Let the emulator use hardware speed-up
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
