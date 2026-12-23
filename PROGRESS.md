@@ -1,6 +1,11 @@
 # PROGRESS.md
 
-## Where things stand (14 Nov 2026, evening) — read this first
+## Newest (23 Dec 2026) — read this first
+- **Goal: the first $1,000.** The plan is in `marketing/first-1000-dollars.md`: Shift app on iPhone leads, Paper Pines on Android second, Dinkline in spring, Snag last.
+- **Four sessions, one per app,** are finishing the apps until only the store accounts are missing. Each app's own `PROGRESS.md` is the truth.
+- **Waiting for Anass:** Google Play and Apple accounts, 15 to 20 Android testers, the Plus price, a name for the Shift app, and his yes on the proposed changes to the CLAUDE.md and AGENTS.md files.
+
+## Where things stand (14 Nov 2026, evening)
 - **Paper Pines** (`apps/paper-puzzles/`): runs on Anass's phone and he likes it ("a good game, I love it"). It has: the daily puzzle, the puzzle book with difficulty that adapts both ways, two challenge modes that can be lost (clock, limited ink), personal bests, compliments, a daily reminder, soft sounds, test ads that work. Test builds come from GitHub (`apps/paper-puzzles/docs/builds.md`). Next: his feedback on the latest build, then the store work. Details: its `PROGRESS.md`.
 - **Shift app** (`apps/shift-app/`): research, brief and a grey box with tested rules. Anass saw the grey box and gave the real requirements (irregular work and rest days, his own overtime percentages, wake-up alarm, day and food planning, a lively modern look). They are in `apps/shift-app/docs/brief.md`. Next: the look (three directions as pictures), then the real first screen. Details: its `PROGRESS.md`.
 - **Dock load:** checked and parked (the block-puzzle store is full). The two reports stay in `research/ideas/`.
