@@ -68,7 +68,7 @@ Path: `CHEATSHEET.md` at the repo root. Anass said "choose the best app and star
 - **Ink bottles** built: 3 free, used on the lost screen, a shop page with 10 for $1.99 and 30 for $4.99 (iPhone, switched off until the Apple account). Save format version 10. 107 tests green. Seen in the browser with the pretend shop: lose, use 3 bottles, run out, "Get ink bottles", buy 30, back to the same board with 30 bottles.
 
 ## Phone tests so far (Anass, Android)
-Seen working on his phone: the app opens and does not close, touch and play ("I love it"), the new sounds, the ads (test ads). After the 14, 15, 16 and 17 Nov builds he reported what to change, and it was changed. On 23 Dec 2026: "all good", "I love it".
+Seen working on his phone: the app opens and does not close, touch and play ("I love it"), the new sounds, the ads (test ads). After the 14, 15, 16 and 17 Nov builds he reported what to change, and it was changed. On 15 Nov 2026: "all good". He has not tried the 23 Dec build yet.
 
 ## Done (23 Dec 2026): ready for the store accounts
 - **Small phones and large text:** every screen checked at 360 wide with 1.4x text in the web preview, and fixed. Sunday stays 10 x 10 (32-point squares).
