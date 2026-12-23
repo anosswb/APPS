@@ -24,6 +24,7 @@ export function GuideScreen({ settings, onDone }: { settings: Settings; onDone: 
   const s = useS();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  console.log(`[insets] ${JSON.stringify(insets)} window ${JSON.stringify(require('react-native').Dimensions.get('window'))} screen ${JSON.stringify(require('react-native').Dimensions.get('screen'))}`);
   const [page, setPage] = useState(0);
   const [setup, setSetup] = useState<Settings>(settings);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
