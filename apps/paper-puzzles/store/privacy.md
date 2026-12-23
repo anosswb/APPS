@@ -19,7 +19,7 @@ The Android app shows ads from Google AdMob, including short videos you can choo
 When the iPhone app offers purchases, Apple takes the payment and we never see your payment details. We use RevenueCat to check what was bought. It receives the purchase record from Apple and a random ID for your copy of the app, not your name or email. Read its policy at https://www.revenuecat.com/privacy .
 
 ## Your choices and requests
-You can delete the data on your phone by deleting the app. To ask about or delete anything held by the services above, write to [SUPPORT EMAIL].
+You can delete the data on your phone by deleting the app. The anonymous counts carry only a random code that is not linked to you, so we usually cannot pick out one person's counts: switch sharing off to stop them. To ask about anything held by the services above, write to [SUPPORT EMAIL].
 
 ## Children
 Paper Pines is not directed at children under 13, and we do not knowingly collect information from them.

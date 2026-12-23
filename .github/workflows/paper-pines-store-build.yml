@@ -1,0 +1,88 @@
+# Builds the file Google Play takes (an .aab), signed with Anass's upload key. Run by hand only.
+# Without the key it still builds, signs with a throwaway key and says so in the file's name: that proves the
+# build works, and Google Play will refuse it. Steps: docs/builds.md in apps/paper-puzzles.
+name: Paper Pines store build (Google Play AAB)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: paper-pines-store-build
+  cancel-in-progress: true
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      # no ad status panel; ads stay Google's test ads until real IDs and EXPO_PUBLIC_ADS_LIVE are set
+      EXPO_PUBLIC_STORE_BUILD: '1'
+      EXPO_PUBLIC_POSTHOG_KEY: ${{ secrets.EXPO_PUBLIC_POSTHOG_KEY }}
+      KEYSTORE_B64: ${{ secrets.PAPER_PINES_UPLOAD_KEYSTORE_B64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.PAPER_PINES_UPLOAD_PASSWORD }}
+    defaults:
+      run:
+        working-directory: apps/paper-puzzles
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/paper-puzzles/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install
+        run: npm ci
+
+      - name: Type check and tests
+        run: |
+          npx tsc --noEmit
+          npx jest
+
+      # Google Play wants a higher number for every upload; the run number only goes up.
+      - name: Set the version code
+        run: node -e "const f='app.json',c=require('./'+f);c.expo.android.versionCode=Number(process.env.GITHUB_RUN_NUMBER);require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Get the signing key
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "STORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "SUFFIX=store" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/upload.jks" -alias upload -keyalg RSA -keysize 2048 -validity 30 -storepass throwaway -keypass throwaway -dname "CN=throwaway"
+            echo "STORE_PASSWORD=throwaway" >> "$GITHUB_ENV"
+            echo "SUFFIX=NOT-FOR-THE-STORE" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build the bundle
+        working-directory: apps/paper-puzzles/android
+        run: |
+          ./gradlew bundleRelease --no-daemon --stacktrace \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.jks" \
+            -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias=upload \
+            -Pandroid.injected.signing.key.password="$STORE_PASSWORD"
+
+      - name: Show permissions and code size
+        run: |
+          grep -h "uses-permission" android/app/build/intermediates/merged_manifests/release/*/AndroidManifest.xml | sort -u
+          unzip -l android/app/build/outputs/bundle/release/app-release.aab | grep '\.dex'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-pines-${{ env.SUFFIX }}-aab
+          path: apps/paper-puzzles/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 14
