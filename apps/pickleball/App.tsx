@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, Text, useColorScheme, View } from 'react-native';
+import { Animated, Easing, Image, Platform, Pressable, useColorScheme, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
@@ -32,9 +32,11 @@ import { Celebrate } from './src/ui/Celebrate';
 import { Glass } from './src/ui/Glass';
 import { Icon, IconName } from './src/ui/Icon';
 import { Spectrum } from './src/ui/Spectrum';
+import { Text } from './src/ui/Text';
+import { UnlockProvider, useGate } from './src/ui/UnlockGate';
 import { useReduceMotion } from './src/ui/useReduceMotion';
 import { ThemeProvider, themed, useTheme } from './src/theme/theme';
-import { celebrate, dark, font, light, motion, radius, space } from './src/theme/tokens';
+import { celebrate, dark, font, light, motion, radius, space, textCap } from './src/theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch((e) => console.warn(`[splash] ${String(e)}`));
 
@@ -67,7 +69,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider palette={palette}>
-        <Shell app={app} />
+        <UnlockProvider pastSessions={app.history.sessions.length}>
+          <Shell app={app} />
+        </UnlockProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
@@ -153,6 +157,8 @@ function Shell({ app }: { app: ReturnType<typeof useSession> }) {
     buzz('done');
   }, [awards, history.seen, setHistory, buzz]);
 
+  const gate = useGate();
+
   if (guide || !prefs.guideDone) {
     return (
       <>
@@ -160,7 +166,9 @@ function Shell({ app }: { app: ReturnType<typeof useSession> }) {
         <GuideScreen
           settings={session.settings}
           onDone={(st) => {
-            act((x, now) => updateSettings(x, { courts: st.courts, rule: st.rule, scoring: st.scoring }, now));
+            act((x, now) =>
+              updateSettings(x, { courts: gate.courts(st.courts) ? x.settings.courts : st.courts, rule: gate.rule(st.rule) ? x.settings.rule : st.rule, scoring: st.scoring }, now),
+            );
             setPrefs({ ...prefs, guideDone: true });
             setGuide(false);
             setTab('courts');
@@ -218,8 +226,8 @@ function Shell({ app }: { app: ReturnType<typeof useSession> }) {
       <StatusBar style={c.mode === 'dark' ? 'light' : 'dark'} />
       <Ambient />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        {tab === 'courts' ? <CourtsScreen session={session} act={act} undo={undo} canUndo={canUndo} closeSession={closeSession} openScorer={setScoring} openBoard={() => setBoard(true)} openGuide={() => setGuide(true)} startAdding={startAdding} buzz={buzz} /> : null}
-        {tab === 'players' ? <PlayersScreen session={session} act={act} /> : null}
+        {tab === 'courts' ? <CourtsScreen session={session} act={act} undo={undo} canUndo={canUndo} closeSession={closeSession} openScorer={setScoring} openBoard={() => setBoard(true)} openGuide={() => setGuide(true)} openPlayers={() => setTab('players')} groups={history.groups.length} startAdding={startAdding} buzz={buzz} /> : null}
+        {tab === 'players' ? <PlayersScreen session={session} act={act} groups={history.groups} setGroups={(change) => setHistory((h) => ({ ...h, groups: change(h.groups) }))} /> : null}
         {tab === 'history' ? (
           <HistoryScreen
             sessions={sessions}
@@ -261,7 +269,7 @@ function TabBar({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
               <View style={[s.tabIcon, on && s.tabIconOn]}>
                 <Icon name={icon} size={21} tint={on ? (c.highlight) : c.mute} />
               </View>
-              <Text style={[s.tabText, on && s.tabTextOn]} numberOfLines={1}>{label}</Text>
+              <Text style={[s.tabText, on && s.tabTextOn]} numberOfLines={1} maxFontSizeMultiplier={textCap.tight}>{label}</Text>
             </Pressable>
           );
         })}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import Constants from 'expo-constants';
 import { t } from '../i18n/en';
 import { MAX_COURTS, newSession, restartSession, Session, updateSettings } from '../logic/session';
@@ -9,6 +9,8 @@ import { Heading, Label, Segments } from '../ui/Bits';
 import { Glass } from '../ui/Glass';
 import { Header } from '../ui/Header';
 import { Icon } from '../ui/Icon';
+import { Text } from '../ui/Text';
+import { useGate } from '../ui/UnlockGate';
 import { themed, useTheme } from '../theme/theme';
 import { font, radius, size, space, TAB_SPACE, touch } from '../theme/tokens';
 
@@ -26,6 +28,7 @@ export function SettingsScreen({ session, act, closeSession, prefs, setPrefs, op
   const s = useS();
   const c = useTheme();
   const st = session.settings;
+  const gate = useGate();
   const [confirm, setConfirm] = useState<'fresh' | 'clear' | null>(null);
   const twice = (which: 'fresh' | 'clear', run: () => void) => {
     if (confirm === which) {
@@ -38,6 +41,7 @@ export function SettingsScreen({ session, act, closeSession, prefs, setPrefs, op
     <View style={{ flex: 1 }}>
       <Header title={t.settings.title} />
       <ScrollView contentContainerStyle={s.scroll}>
+        {gate.selling ? <Button label={t.unlock.name} kind={gate.owned ? 'glass' : 'go'} onPress={gate.openOffer} style={{ marginTop: space.m }} /> : null}
         <Heading title={t.settings.courts} />
         <Glass>
           <View style={s.pad}>
@@ -46,7 +50,7 @@ export function SettingsScreen({ session, act, closeSession, prefs, setPrefs, op
                 <Icon name="minus" tint={st.courts <= 1 ? c.hair : c.text} />
               </Pressable>
               <Text style={s.big}>{st.courts}</Text>
-              <Pressable style={s.step} onPress={() => act((s2, now) => updateSettings(s2, { courts: st.courts + 1 }, now))} disabled={st.courts >= MAX_COURTS} accessibilityRole="button" accessibilityLabel={t.a11y.plus}>
+              <Pressable style={s.step} onPress={() => (gate.courts(st.courts + 1) ? gate.openOffer() : act((s2, now) => updateSettings(s2, { courts: st.courts + 1 }, now)))} disabled={st.courts >= MAX_COURTS} accessibilityRole="button" accessibilityLabel={t.a11y.plus}>
                 <Icon name="plus" tint={st.courts >= MAX_COURTS ? c.hair : c.text} />
               </Pressable>
             </View>
@@ -59,9 +63,9 @@ export function SettingsScreen({ session, act, closeSession, prefs, setPrefs, op
           <View style={s.padTight}>
             <Choice on={st.rule === 'all-off'} title={t.settings.allOff} help={t.settings.allOffHelp} onPress={() => act((s2, now) => updateSettings(s2, { rule: 'all-off' }, now))} />
             <View style={s.hair} />
-            <Choice on={st.rule === 'winners-stay'} title={t.settings.winnersStay} help={t.settings.winnersStayHelp(st.maxWins)} onPress={() => act((s2, now) => updateSettings(s2, { rule: 'winners-stay' }, now))} />
+            <Choice on={st.rule === 'winners-stay'} title={t.settings.winnersStay} help={t.settings.winnersStayHelp(st.maxWins)} onPress={() => (gate.rule('winners-stay') ? gate.openOffer() : act((s2, now) => updateSettings(s2, { rule: 'winners-stay' }, now)))} />
             <View style={s.hair} />
-            <Choice on={st.rule === 'winners-split'} title={t.settings.winnersSplit} help={t.settings.winnersSplitHelp} onPress={() => act((s2, now) => updateSettings(s2, { rule: 'winners-split' }, now))} />
+            <Choice on={st.rule === 'winners-split'} title={t.settings.winnersSplit} help={t.settings.winnersSplitHelp} onPress={() => (gate.rule('winners-split') ? gate.openOffer() : act((s2, now) => updateSettings(s2, { rule: 'winners-split' }, now)))} />
           </View>
         </Glass>
 

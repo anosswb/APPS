@@ -2,11 +2,12 @@
 // and a burst of colour pieces flies out from the middle. About 2.4 seconds, tap to close early.
 // With Reduce Motion on, the card simply fades in and out: same words, no burst.
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { t } from '../i18n/en';
 import { celebrate as timing, dark as color, font, spectrum } from '../theme/tokens';
 import { Spectrum } from './Spectrum';
 import { useReduceMotion } from './useReduceMotion';
+import { Text } from './Text';
 
 const native = Platform.OS !== 'web';
 const COLORS = [spectrum.cyan, spectrum.blue, spectrum.violet, spectrum.magenta, spectrum.coral, spectrum.orange, spectrum.yellow, spectrum.green];

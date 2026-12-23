@@ -2,7 +2,7 @@
 // setup page (how many courts, who comes off, scoring) and Start, which opens the add-names bar.
 // Shown once after install, and again from Settings or the "+" menu. Respects Reduce Motion.
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image, NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/en';
 import { MAX_COURTS, RotationRule, Settings } from '../logic/session';
@@ -15,6 +15,7 @@ import { Icon } from '../ui/Icon';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { themed, useTheme } from '../theme/theme';
 import { font, radius, size, space, touch } from '../theme/tokens';
+import { Text } from '../ui/Text';
 
 const native = Platform.OS !== 'web';
 const PAGES = 5;

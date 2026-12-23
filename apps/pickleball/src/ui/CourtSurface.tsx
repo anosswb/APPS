@@ -8,12 +8,13 @@
 //    out from the middle.
 // A game at game point gets a breathing yellow ring on its score tag.
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { courtTilt, dark as color, font, glass, line, motion, size } from '../theme/tokens';
+import { courtTilt, dark as color, font, glass, line, motion, size, textCap } from '../theme/tokens';
 import { Glass } from './Glass';
 import { Spectrum } from './Spectrum';
 import { useReduceMotion } from './useReduceMotion';
+import { Text } from './Text';
 
 interface Props {
   left: string[];
@@ -191,7 +192,7 @@ export function CourtSurface({ left, right, call, live = false, height = 122, di
         <Glass style={s.tagGlass} radius={14} tint={glass.tint}>
           <View style={s.tagRow}>
             {live ? <LiveDot /> : null}
-            <Text style={s.call}>{call ?? 'LIVE'}</Text>
+            <Text style={s.call} maxFontSizeMultiplier={textCap.tight}>{call ?? 'LIVE'}</Text>
           </View>
         </Glass>
         </View>
@@ -206,7 +207,7 @@ function Half({ names, nameStyle, first }: { names: string[]; nameStyle: (k: num
       <View style={s.center} />
       <View style={s.names}>
         {names.map((n, i) => (
-          <Animated.Text key={`${n}-${i}`} style={[s.name, nameStyle(first + i)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+          <Animated.Text key={`${n}-${i}`} maxFontSizeMultiplier={textCap.tight} style={[s.name, nameStyle(first + i)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
             {n.toUpperCase()}
           </Animated.Text>
         ))}

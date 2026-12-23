@@ -2,7 +2,7 @@
 // They sit in a dark display case (in both modes): earned ones shine, the rest wait, dimmed.
 // Tap one to see how to earn it and how close you are. Goals show a ring.
 import { useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, View } from 'react-native';
 import { t } from '../i18n/en';
 import { AwardId, AWARDS, AwardState } from '../logic/achievements';
 import { fraction, Goal, GOAL_KINDS, GoalKind, progress } from '../logic/goals';
@@ -12,11 +12,13 @@ import { Button } from '../ui/Button';
 import { Chip, Label, Ring, Section } from '../ui/Bits';
 import { BADGES } from '../ui/badges';
 import { Glass } from '../ui/Glass';
+import { Sheet } from '../ui/Sheet';
 import { Spectrum } from '../ui/Spectrum';
 import { Header } from '../ui/Header';
 import { Icon } from '../ui/Icon';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, space, TAB_SPACE, touch } from '../theme/tokens';
+import { font, radius, size, space, TAB_SPACE, textCap, touch } from '../theme/tokens';
+import { Text } from '../ui/Text';
 
 interface Props {
   awards: Record<AwardId, AwardState>;
@@ -54,7 +56,7 @@ export function AwardsScreen({ awards, sessions, goals, setGoals }: Props) {
                       <Icon name="lock" size={14} tint="#C9CED8" />
                     </View>
                   ) : null}
-                  <Text style={[s.badgeName, !st.earned && { color: '#6B7282' }]} numberOfLines={1}>{t.awards.name[a.id]}</Text>
+                  <Text maxFontSizeMultiplier={textCap.tight} style={[s.badgeName, !st.earned && { color: '#9AA1AE' }]} numberOfLines={2}>{t.awards.name[a.id]}</Text>
                 </Pressable>
               );
             })}
@@ -86,7 +88,7 @@ export function AwardsScreen({ awards, sessions, goals, setGoals }: Props) {
                   ) : null}
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.goalBig}>{t.goals.big(g.kind, Math.min(p, g.target), g.target)}</Text>
+                  <Text style={s.goalBig} maxFontSizeMultiplier={textCap.tight}>{t.goals.big(g.kind, Math.min(p, g.target), g.target)}</Text>
                   <Text style={s.goalSub}>{t.goals.sub(g.kind, g.target)}</Text>
                 </View>
                 <Pressable onPress={() => setGoals(goals.filter((x) => x.id !== g.id))} style={s.trash} accessibilityRole="button" accessibilityLabel={t.awards.removeGoal}>
@@ -114,6 +116,7 @@ export function AwardsScreen({ awards, sessions, goals, setGoals }: Props) {
         <Pressable style={s.scrim} onPress={() => setOpen(null)}>
           {open && sel && def ? (
             <View style={s.detail}>
+              <ScrollView contentContainerStyle={{ alignItems: 'center' }} style={{ alignSelf: 'stretch' }}>
               <View style={s.detailCase}>
                 <Image source={BADGES[open]} style={[s.detailBadge, !sel.earned && s.locked]} resizeMode="contain" />
               </View>
@@ -127,6 +130,7 @@ export function AwardsScreen({ awards, sessions, goals, setGoals }: Props) {
                 <Text style={s.detailWho}>{t.awards.notYet}</Text>
               )}
               <Button label={t.awards.close} onPress={() => setOpen(null)} style={{ alignSelf: 'stretch', marginTop: space.l }} />
+              </ScrollView>
             </View>
           ) : null}
         </Pressable>
@@ -147,10 +151,7 @@ function NewGoal({ visible, onClose, onAdd }: { visible: boolean; onClose: () =>
     setTarget(GOAL_KINDS.find((g) => g.kind === k)!.start);
   };
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={s.scrimBottom}>
-        <View style={s.sheet}>
-          <Text style={s.sheetTitle}>{t.awards.newGoal}</Text>
+    <Sheet visible={visible} onClose={onClose} title={t.awards.newGoal}>
           {GOAL_KINDS.map((g) => (
             <Pressable key={g.kind} onPress={() => pick(g.kind)} style={[s.kindRow, kind === g.kind && s.kindOn]} accessibilityRole="radio" accessibilityState={{ selected: kind === g.kind }}>
               <Text style={[s.kindText, kind === g.kind && s.kindTextOn]}>{t.goals.kind[g.kind]}</Text>
@@ -160,7 +161,7 @@ function NewGoal({ visible, onClose, onAdd }: { visible: boolean; onClose: () =>
             <Pressable style={s.step} onPress={() => setTarget(Math.max(spec.min, target - spec.step))} accessibilityRole="button" accessibilityLabel={t.a11y.minus}>
               <Icon name="minus" />
             </Pressable>
-            <Text style={s.stepValue}>{target}</Text>
+            <Text style={s.stepValue} maxFontSizeMultiplier={textCap.tight}>{target}</Text>
             <Pressable style={s.step} onPress={() => setTarget(Math.min(spec.max, target + spec.step))} accessibilityRole="button" accessibilityLabel={t.a11y.plus}>
               <Icon name="plus" />
             </Pressable>
@@ -170,9 +171,7 @@ function NewGoal({ visible, onClose, onAdd }: { visible: boolean; onClose: () =>
             <Button label={t.awards.cancel} onPress={onClose} style={{ flex: 1 }} />
             <Button label={t.awards.addGoal} kind="go" onPress={() => onAdd(kind, target)} style={{ flex: 1.4 }} />
           </View>
-        </View>
-      </View>
-    </Modal>
+    </Sheet>
   );
 }
 
@@ -190,25 +189,22 @@ const useS = themed((c) => ({
   badge: { width: 70, height: 88 },
   locked: { opacity: 0.2 },
   lock: { position: 'absolute', top: 38, alignSelf: 'center', width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
-  badgeName: { fontFamily: font.bodyBold, fontSize: 11.5, color: '#E6E9EF', marginTop: 4, maxWidth: 88 },
+  badgeName: { textAlign: 'center', fontFamily: font.bodyBold, fontSize: 11.5, color: '#E6E9EF', marginTop: 4, maxWidth: 88 },
   goal: { flexDirection: 'row', alignItems: 'center', gap: space.l, padding: space.l },
   goalCheck: { position: 'absolute', left: 0, top: 0, width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
   goalBig: { fontFamily: font.figure, fontSize: 20, lineHeight: 22, color: c.text },
   goalSub: { fontFamily: font.body, fontSize: size.small, color: c.mute, marginTop: 2 },
   trash: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  topRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4, gap: space.s },
-  topName: { flex: 1, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 29, color: c.text },
+  topRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 4, gap: space.s },
+  topName: { flexGrow: 1, minWidth: 100, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 29, color: c.text },
   topMeta: { fontFamily: font.num, fontSize: 18, color: c.highlight },
   scrim: { flex: 1, backgroundColor: c.scrim, alignItems: 'center', justifyContent: 'center', padding: space.xl },
-  detail: { alignSelf: 'stretch', backgroundColor: c.sheet, borderRadius: 30, padding: space.xl, alignItems: 'center' },
+  detail: { maxHeight: '100%', alignSelf: 'stretch', backgroundColor: c.sheet, borderRadius: 30, padding: space.xl, alignItems: 'center' },
   detailCase: { width: 180, height: 200, borderRadius: radius.xl, backgroundColor: c.showcase, alignItems: 'center', justifyContent: 'center' },
   detailBadge: { width: 140, height: 175 },
   detailName: { fontFamily: font.heading, fontSize: 20, color: c.text, marginTop: space.l },
   detailHow: { fontFamily: font.body, fontSize: size.body, color: c.textSoft, textAlign: 'center', marginTop: space.xs },
   detailWho: { fontFamily: font.bodyBold, fontSize: size.body, color: c.highlight, textAlign: 'center', marginTop: space.m },
-  scrimBottom: { flex: 1, backgroundColor: c.scrim, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: c.sheet, padding: space.l, paddingBottom: space.xxl + space.l, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, gap: space.s },
-  sheetTitle: { fontFamily: font.heading, fontSize: size.title, color: c.text, marginBottom: space.xs },
   kindRow: { minHeight: 52, borderRadius: 16, paddingHorizontal: space.l, justifyContent: 'center', borderWidth: 1, borderColor: c.controlEdge },
   kindOn: { backgroundColor: c.solid, borderColor: c.solid },
   kindText: { fontFamily: font.bodyBold, fontSize: size.body, color: c.text },

@@ -1,10 +1,11 @@
 // Small shared pieces: section titles, stat tiles, progress rings, segmented switch, glass chips.
 import { ReactNode } from 'react';
-import { Pressable, Text, View, ViewStyle } from 'react-native';
+import { Pressable, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, space, spectral } from '../theme/tokens';
+import { font, radius, size, space, spectral, textCap } from '../theme/tokens';
 import { Glass } from './Glass';
+import { Text } from './Text';
 
 /** A section title with a line under it, so the eye finds where each part starts. */
 export function Heading({ title, right, style }: { title: string; right?: ReactNode; style?: ViewStyle }) {
@@ -35,7 +36,7 @@ export function Stat({ value, unit, label, solid, style }: { value: string; unit
   const s = useS();
   const body = (
     <View style={s.statPad}>
-      <Text style={[s.statValue, solid && s.solidText]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text maxFontSizeMultiplier={textCap.tight} style={[s.statValue, solid && s.solidText]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
         {unit ? <Text style={[s.statUnit, solid && s.solidText]}> {unit}</Text> : null}
       </Text>
@@ -72,7 +73,7 @@ export function Segments<T extends string>({ items, value, onChange }: { items: 
         const on = k === value;
         return (
           <Pressable key={k} onPress={() => onChange(k)} style={[s.segItem, on && s.segOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-            <Text style={[s.segText, on && s.segTextOn]} numberOfLines={1}>{label}</Text>
+            <Text style={[s.segText, on && s.segTextOn]} numberOfLines={2} maxFontSizeMultiplier={textCap.title}>{label}</Text>
           </Pressable>
         );
       })}
@@ -109,7 +110,7 @@ const useS = themed((c) => ({
   seg: { flexDirection: 'row', padding: 4, borderWidth: 1.5, borderColor: c.controlEdge },
   segItem: { flex: 1, minHeight: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   segOn: { backgroundColor: c.solid },
-  segText: { fontFamily: font.bodyBold, fontSize: size.small + 1, color: c.textSoft },
+  segText: { textAlign: 'center', fontFamily: font.bodyBold, fontSize: size.small + 1, color: c.textSoft },
   segTextOn: { color: c.solidText },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1.5, borderColor: c.controlEdge },
 }));

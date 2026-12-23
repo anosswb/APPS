@@ -1,8 +1,9 @@
 // The big title at the top of every tab, Apple-style: large, bold, left-aligned, with a line under it.
 import { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { themed } from '../theme/theme';
-import { font, size, space } from '../theme/tokens';
+import { font, size, space, textCap } from '../theme/tokens';
+import { Text } from './Text';
 
 export function Header({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
   const s = useS();
@@ -10,8 +11,8 @@ export function Header({ title, sub, right }: { title: string; sub?: string; rig
     <View style={s.wrap}>
     <View style={s.row}>
       <View style={{ flex: 1 }}>
-        <Text style={s.title} accessibilityRole="header">{title.toUpperCase()}</Text>
-        {sub ? <Text style={s.sub} numberOfLines={1}>{sub}</Text> : null}
+        <Text style={s.title} accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={textCap.tight}>{title.toUpperCase()}</Text>
+        {sub ? <Text style={s.sub} numberOfLines={2} maxFontSizeMultiplier={textCap.title}>{sub}</Text> : null}
       </View>
       {right}
     </View>

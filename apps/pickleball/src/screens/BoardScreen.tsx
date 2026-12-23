@@ -1,11 +1,12 @@
 // The board: hold the phone up to the players. Who is on each court, and who goes next, in huge type.
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/en';
 import { gamesToWait, Session } from '../logic/session';
 import { Icon } from '../ui/Icon';
-import { font, radius, size, space, touch } from '../theme/tokens';
+import { font, radius, size, space, textCap, touch } from '../theme/tokens';
 import { themed, useTheme } from '../theme/theme';
+import { Text } from '../ui/Text';
 
 export function BoardScreen({ session, onClose }: { session: Session; onClose: () => void }) {
   const s = useS();
@@ -23,9 +24,9 @@ export function BoardScreen({ session, onClose }: { session: Session; onClose: (
           {next.map((id, i) => (
             <View key={id} style={s.nextRow}>
               <View style={s.ball}>
-                <Text style={s.ballText}>{i + 1}</Text>
+                <Text style={s.ballText} maxFontSizeMultiplier={textCap.fixed}>{i + 1}</Text>
               </View>
-              <Text style={s.nextName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              <Text style={s.nextName} maxFontSizeMultiplier={textCap.tight} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                 {name(id)}
               </Text>
             </View>
@@ -44,7 +45,7 @@ export function BoardScreen({ session, onClose }: { session: Session; onClose: (
         <Text style={s.label}>{t.board.playing}</Text>
         {session.courts.map((g, i) => (
           <View key={`c${i}`} style={s.courtRow}>
-            <Text style={s.courtNum}>{i + 1}</Text>
+            <Text style={s.courtNum} maxFontSizeMultiplier={textCap.tight}>{i + 1}</Text>
             <Text style={s.courtNames} numberOfLines={2}>
               {g ? `${g.teamA.map(name).join(' & ')}  v  ${g.teamB.map(name).join(' & ')}` : t.courts.open.toUpperCase()}
             </Text>
@@ -70,7 +71,7 @@ const useS = themed((color) => ({
   ballText: { fontFamily: font.figure, fontSize: 21, color: color.ballInk },
   nextName: { flex: 1, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 51, lineHeight: 57, color: color.solidText },
   later: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 29, lineHeight: 36, color: color.text },
-  laterNote: { fontFamily: font.body, fontSize: size.body, color: color.textSoft },
+  laterNote: { letterSpacing: 0, fontFamily: font.body, fontSize: size.body, color: color.textSoft },
   courtRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderBottomWidth: 1, borderColor: color.hair },
   courtNum: { width: 48, fontFamily: font.figure, fontSize: 28, color: color.text },
   courtNames: { flex: 1, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 25, lineHeight: 29, color: color.text },

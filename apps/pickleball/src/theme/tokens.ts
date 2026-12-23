@@ -43,8 +43,8 @@ export const dark = {
   edge: 'rgba(255,255,255,0.14)', // card edge: each card stands apart from the black
   edgeHi: 'rgba(255,255,255,0.20)',
   text: '#FFFFFF',
-  textSoft: 'rgba(255,255,255,0.65)',
-  mute: 'rgba(255,255,255,0.45)',
+  textSoft: 'rgba(255,255,255,0.72)',
+  mute: 'rgba(255,255,255,0.60)',
   hair: 'rgba(255,255,255,0.12)',
   hairHex: '#FFFFFF', // the same line colour for drawings that need a plain colour plus an opacity
   hairOpacity: 0.12,
@@ -81,14 +81,14 @@ export const light: Palette = {
   bg: '#F2F2F4',
   card: '#FFFFFF',
   cardHi: '#FFFFFF',
-  edge: 'rgba(0,0,0,0.06)',
-  edgeHi: 'rgba(0,0,0,0.10)',
+  edge: 'rgba(0,0,0,0.16)',
+  edgeHi: 'rgba(0,0,0,0.22)',
   text: '#000000',
-  textSoft: 'rgba(0,0,0,0.70)',
-  mute: 'rgba(0,0,0,0.50)',
-  hair: 'rgba(0,0,0,0.08)',
+  textSoft: 'rgba(0,0,0,0.80)',
+  mute: 'rgba(0,0,0,0.66)',
+  hair: 'rgba(0,0,0,0.16)',
   hairHex: '#000000',
-  hairOpacity: 0.08,
+  hairOpacity: 0.16,
   solid: '#000000',
   solidText: '#FFFFFF',
   solidMute: 'rgba(255,255,255,0.6)',
@@ -97,7 +97,7 @@ export const light: Palette = {
   accentLine: '#000000',
   accentSoft: 'rgba(0,0,0,0.08)',
   highlight: '#000000',
-  live: '#1E9E4A',
+  live: '#137A36',
   on: '#000000',
   stop: '#C8261C',
   scrim: 'rgba(0,0,0,0.40)',
@@ -107,8 +107,8 @@ export const light: Palette = {
   handle: '#1C1C1E',
   handleWrap: '#3A3A3C',
   control: '#FFFFFF',
-  controlEdge: 'rgba(0,0,0,0.45)',
-  titleLine: 'rgba(0,0,0,0.22)',
+  controlEdge: 'rgba(0,0,0,0.55)',
+  titleLine: 'rgba(0,0,0,0.34)',
 };
 
 // Fonts (Anass, 22 Nov 2026: "use those fonts"). Presicav and Neumatic Compressed are paid fonts, here only
@@ -141,6 +141,7 @@ export const size = {
   small: 14,
   label: 11.5,
   scoreGiant: 124,
+  scoreShort: 88,
   call: 34,
   stat: 28,
 } as const;
@@ -168,3 +169,9 @@ export const glass = { tint: 'rgba(0,0,0,0.72)', sweep: 0.32 } as const;
 
 /** Space the floating tab bar takes at the bottom of every tab. */
 export const TAB_SPACE = 104;
+
+/**
+ * How far text grows with the phone's font size setting (1 = not at all). Body text grows the most; big
+ * display text is already large, and text inside fixed shapes (the painted court, the tab bar) would be cut.
+ */
+export const textCap = { body: 1.6, title: 1.3, tight: 1.15, fixed: 1 } as const;

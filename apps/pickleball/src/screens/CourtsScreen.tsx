@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { t } from '../i18n/en';
 import { clock } from '../logic/history';
 import { isGamePoint, scoreCall, scoreFromRallies, Team } from '../logic/scoring';
 import { addPlayer, beginGame, canOpenCourt, canRemoveCourt, cancelGame, checkIn, clearCourts, clearLine, newSession, counts, fillCourts, findByName, finishGame, gamesToWait, MAX_COURTS, RotationRule, Session, updateSettings } from '../logic/session';
+import { whySitting } from '../logic/why';
+import { Sheet } from '../ui/Sheet';
+import { Text, TextInput } from '../ui/Text';
+import { useGate } from '../ui/UnlockGate';
+import { whyText } from '../ui/whyText';
 import { minutesSince, useNow } from '../state/useNow';
 import { Button } from '../ui/Button';
 import { Chip, Heading, Label, Segments } from '../ui/Bits';
@@ -13,7 +18,7 @@ import { Header } from '../ui/Header';
 import { Icon } from '../ui/Icon';
 import { LineTag } from '../ui/LineTag';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, space, TAB_SPACE, touch } from '../theme/tokens';
+import { font, radius, size, space, TAB_SPACE, textCap, touch } from '../theme/tokens';
 
 interface Props {
   session: Session;
@@ -25,12 +30,15 @@ interface Props {
   openScorer: (court: number) => void;
   openBoard: () => void;
   openGuide: () => void;
+  openPlayers: () => void;
+  /** How many saved groups there are. */
+  groups: number;
   /** Opened from the guide's Start button: go straight to adding names. */
   startAdding?: boolean;
   buzz: (kind: 'tap' | 'done') => void;
 }
 
-export function CourtsScreen({ session, act, undo, canUndo, closeSession, openScorer, openBoard, openGuide, startAdding, buzz }: Props) {
+export function CourtsScreen({ session, act, undo, canUndo, closeSession, openScorer, openBoard, openGuide, openPlayers, groups, startAdding, buzz }: Props) {
   const s = useS();
   const c = useTheme();
   const now = useNow(1000);
@@ -45,6 +53,12 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
   const name = (id: string) => session.players[id]?.name ?? '?';
   const n = counts(session);
   const nobody = Object.keys(session.players).length === 0;
+  const gate = useGate();
+  const moreLocked = gate.courts(session.courts.length + 1);
+  const sayWhy = (id: string) => {
+    const w = whySitting(session, id);
+    if (w) setToast(t.why.said(name(id), whyText(w, now)));
+  };
 
   useEffect(() => {
     if (!toast) return;
@@ -129,6 +143,7 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
                 <Button label={t.menu.addPlayers} kind="go" onPress={() => setAdding(true)} style={{ flex: 1.4 }} />
                 <Button label={t.menu.guideShort} onPress={openGuide} style={{ flex: 1 }} />
               </View>
+              {groups ? <Button label={t.groups.button} onPress={openPlayers} style={{ marginTop: space.s }} /> : null}
             </View>
           </Glass>
         ) : (
@@ -163,13 +178,13 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
                     <Label>{t.courts.court(i + 1)}</Label>
                     <Glass radius={radius.pill} style={s.timer} tint={c.cardHi}>
                       {g.started ? <View style={s.live} /> : null}
-                      <Text style={s.timerText}>{g.started ? clock(Math.max(0, now - g.startedAt)) : t.courts.ready}</Text>
+                      <Text style={s.timerText} maxFontSizeMultiplier={textCap.title}>{g.started ? clock(Math.max(0, now - g.startedAt)) : t.courts.ready}</Text>
                     </Glass>
                   </View>
                   <CourtSurface left={g.teamA.map(name)} right={g.teamB.map(name)} call={g.rallies.length ? scoreCall(sc, rules) : undefined} live={g.started} height={96} introKey={g.id} startKey={g.started ? `${g.id}:start` : undefined} hot={isGamePoint(sc, 'A', rules) || isGamePoint(sc, 'B', rules)} />
                   {g.started ? (
                     <View style={s.scoreRow}>
-                      <Text style={[s.score, Math.max(sc.a, sc.b) >= 10 && s.scoreLong]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityLabel={`${sc.a} to ${sc.b}`}>{`${sc.a}–${sc.b}`}</Text>
+                      <Text maxFontSizeMultiplier={textCap.tight} style={[s.score, Math.max(sc.a, sc.b) >= 10 && s.scoreLong]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityLabel={`${sc.a} to ${sc.b}`}>{`${sc.a}–${sc.b}`}</Text>
                       <View style={s.buttons}>
                         <Button label={t.courts.score} onPress={() => openScorer(i)} style={s.btn} />
                         <Button label={t.courts.gameOver} kind="go" onPress={() => setEnding(i)} style={s.btn} />
@@ -178,7 +193,7 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
                   ) : (
                     <Button label={t.courts.startGame} kind="go" onPress={() => startGame(i)} style={s.startBtn} />
                   )}
-                  <Text style={s.serve} numberOfLines={1}>
+                  <Text style={s.serve} numberOfLines={2}>
                     {leaving.length ? `${leaving.map(name).join(', ')} ${t.courts.leavingAfter}` : g.started ? t.courts.serving(servers, rules.type === 'sideout' && rules.doubles ? sc.server : 0) : t.courts.readyHint}
                   </Text>
                 </View>
@@ -188,7 +203,7 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
           })
         )}
 
-        {canOpenCourt(session) ? (
+        {canOpenCourt(session) && !moreLocked ? (
           <Pressable onPress={() => { act((s2, at) => updateSettings(s2, { courts: s2.courts.length + 1 }, at)); buzz('tap'); }} style={({ pressed }) => [s.ghost, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={t.menu.openCourt(session.courts.length + 1)}>
             <View style={s.ghostPlus}>
               <Icon name="plus" size={22} tint={c.accentText} />
@@ -213,7 +228,7 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
             />
             <View style={s.stack}>
               {up.map((id, k) => (
-                <LineTag key={id} pos={k + 1} name={name(id)} note={t.courts.waited(minutesSince(session.players[id].waitingSince, now))} strong />
+                <LineTag key={id} pos={k + 1} name={name(id)} note={t.courts.waited(minutesSince(session.players[id].waitingSince, now))} strong onPress={() => sayWhy(id)} a11y={t.why.a11y(name(id))} />
               ))}
             </View>
           </>
@@ -223,7 +238,7 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
             <Heading title={t.courts.theLine} style={s.lineHead} />
             <View style={s.stack}>
               {rest.map((id, k) => (
-                <LineTag key={id} pos={k + 5} name={name(id)} note={t.courts.gamesAway(gamesToWait(session, id))} />
+                <LineTag key={id} pos={k + 5} name={name(id)} note={t.courts.gamesAway(gamesToWait(session, id))} onPress={() => sayWhy(id)} a11y={t.why.a11y(name(id))} />
               ))}
             </View>
           </>
@@ -265,6 +280,7 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
               placeholderTextColor={c.mute}
               style={s.input}
               maxLength={18}
+              maxFontSizeMultiplier={textCap.tight}
               accessibilityLabel={t.a11y.add}
             />
             <Button label={t.courts.done} kind="solid" onPress={() => { if (draft.trim()) submit(); setAdding(false); }} style={s.done} />
@@ -284,15 +300,12 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
         )}
       </View>
 
-      <Modal visible={menu} transparent animationType="slide" onRequestClose={() => setMenu(false)}>
-        <Pressable style={s.scrim} onPress={() => setMenu(false)}>
-          <Pressable style={s.sheet} onPress={() => {}}>
-            <Text style={s.sheetTitle}>{t.menu.title}</Text>
+      <Sheet visible={menu} onClose={() => setMenu(false)} title={t.menu.title}>
             <Button label={t.menu.addPlayers} kind="go" onPress={() => { setMenu(false); setAdding(true); }} />
             <View style={s.menuRow}>
               <Button
                 label={session.courts.length >= MAX_COURTS ? t.menu.maxCourts : t.menu.openCourt(session.courts.length + 1)}
-                disabled={session.courts.length >= MAX_COURTS}
+                disabled={session.courts.length >= MAX_COURTS || moreLocked}
                 onPress={() => act((s2, at) => updateSettings(s2, { courts: s2.courts.length + 1 }, at))}
                 style={{ flex: 1 }}
               />
@@ -300,19 +313,16 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
                 <Button label={t.menu.removeCourt(session.courts.length)} onPress={() => act((s2, at) => updateSettings(s2, { courts: s2.courts.length - 1 }, at))} style={{ flex: 1 }} />
               ) : null}
             </View>
+            {moreLocked && session.courts.length < MAX_COURTS ? <Text style={s.clearHelp}>{t.unlock.courtsNote}</Text> : null}
             <RulesPicker session={session} act={act} />
+            <Button label={t.groups.button} onPress={() => { setMenu(false); openPlayers(); }} />
             <View style={s.menuRow}>
               <Button label={t.board.open} onPress={() => { setMenu(false); openBoard(); }} style={{ flex: 1 }} />
               <Button label={t.menu.howItWorks} onPress={() => { setMenu(false); openGuide(); }} style={{ flex: 1 }} />
             </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      </Sheet>
 
-      <Modal visible={clearing} transparent animationType="slide" onRequestClose={() => setClearing(false)}>
-        <Pressable style={s.scrim} onPress={() => setClearing(false)}>
-          <Pressable style={s.sheet} onPress={() => {}}>
-            <Text style={s.sheetTitle}>{t.courts.clearTitle}</Text>
+      <Sheet visible={clearing} onClose={() => setClearing(false)} title={t.courts.clearTitle}>
             <Button label={t.courts.clearCourts} onPress={() => { act((s2) => clearCourts(s2)); setClearing(false); buzz('tap'); }} disabled={session.courts.every((g) => !g)} />
             <Text style={s.clearHelp}>{t.courts.clearCourtsHelp}</Text>
             <Button label={t.courts.clearLine} onPress={() => { act((s2) => clearLine(s2)); setClearing(false); buzz('tap'); }} disabled={session.queue.length === 0 && n.resting === 0} />
@@ -331,14 +341,9 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
             <Pressable onPress={() => setClearing(false)} style={s.cancelLink} accessibilityRole="button">
               <Text style={s.cancelText}>{t.courts.cancel}</Text>
             </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      </Sheet>
 
-      <Modal visible={sheetGame !== undefined} transparent animationType="slide" onRequestClose={() => setCourtSheet(null)}>
-        <Pressable style={s.scrim} onPress={() => setCourtSheet(null)}>
-          <Pressable style={s.sheet} onPress={() => {}}>
-            <Text style={s.sheetTitle}>{t.courts.sheetTitle((courtSheet ?? 0) + 1)}</Text>
+      <Sheet visible={sheetGame !== undefined} onClose={() => setCourtSheet(null)} title={t.courts.sheetTitle((courtSheet ?? 0) + 1)}>
             {sheetGame ? (
               <>
                 <Text style={s.sheetTeams}>{`${sheetGame.teamA.map(name).join(' & ')}  v  ${sheetGame.teamB.map(name).join(' & ')}`.toUpperCase()}</Text>
@@ -358,14 +363,9 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
                 <Text style={s.cancelText}>{t.courts.cancelGame}</Text>
               </Pressable>
             ) : null}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      </Sheet>
 
-      <Modal visible={endingGame != null} transparent animationType="fade" onRequestClose={() => setEnding(null)}>
-        <View style={s.scrim}>
-          <View style={s.sheet}>
-            <Text style={s.sheetTitle}>{t.courts.whoWon(ending !== null ? ending + 1 : 0)}</Text>
+      <Sheet visible={endingGame != null} onClose={() => setEnding(null)} title={t.courts.whoWon(ending !== null ? ending + 1 : 0)}>
             {endingGame
               ? (['A', 'B'] as Team[]).map((team) => {
                   const ids = team === 'A' ? endingGame.teamA : endingGame.teamB;
@@ -380,9 +380,7 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
             <Pressable onPress={() => { act((s2) => cancelGame(s2, ending!)); setEnding(null); }} style={s.cancelLink} accessibilityRole="button">
               <Text style={s.cancelText}>{t.courts.cancelGame}</Text>
             </Pressable>
-          </View>
-        </View>
-      </Modal>
+      </Sheet>
     </KeyboardAvoidingView>
   );
 }
@@ -390,18 +388,20 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
 /** Who comes off and how points are counted: in the + menu and on every court's sheet. */
 function RulesPicker({ session, act }: { session: Session; act: Props['act'] }) {
   const s = useS();
+  const gate = useGate();
   return (
     <>
       <Label style={s.menuLabel}>{t.settings.rotation}</Label>
       {(['all-off', 'winners-stay', 'winners-split'] as RotationRule[]).map((r) => {
         const on = session.settings.rule === r;
         return (
-          <Pressable key={r} onPress={() => act((s2, at) => updateSettings(s2, { rule: r }, at))} style={[s.rule, on && s.ruleOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+          <Pressable key={r} disabled={gate.rule(r)} onPress={() => act((s2, at) => updateSettings(s2, { rule: r }, at))} style={[s.rule, on && s.ruleOn, gate.rule(r) && { opacity: 0.4 }]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
             <Text style={[s.ruleTitle, on && s.ruleTitleOn]}>{t.menu.ruleShort[r]}</Text>
             <Text style={[s.ruleHelp, on && s.ruleHelpOn]}>{t.menu.ruleHelp[r]}</Text>
           </Pressable>
         );
       })}
+      {gate.rule('winners-stay') ? <Text style={s.clearHelp}>{t.unlock.rulesNote}</Text> : null}
       <Label style={s.menuLabel}>{t.settings.scoring}</Label>
       <Segments<'sideout' | 'rally'> items={[['sideout', t.settings.sideout], ['rally', t.settings.rally]]} value={session.settings.scoring.type} onChange={(v) => act((s2, at) => updateSettings(s2, { scoring: { ...s2.settings.scoring, type: v } }, at))} />
     </>
@@ -417,8 +417,8 @@ const useS = themed((c) => ({
   timer: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, paddingVertical: 5 },
   live: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.live },
   timerText: { fontFamily: font.num, fontSize: 15, letterSpacing: 0.5, color: c.text, fontVariant: ['tabular-nums'] },
-  scoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.l + 2 },
-  score: { flex: 1, marginRight: space.s, fontFamily: font.figure, fontSize: 34, lineHeight: 37, color: c.text, letterSpacing: 0.2 },
+  scoreRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, alignItems: 'center', justifyContent: 'space-between', marginTop: space.l + 2 },
+  score: { flexGrow: 1, minWidth: 80, fontFamily: font.figure, fontSize: 34, lineHeight: 37, color: c.text, letterSpacing: 0.2 },
   scoreLong: { fontSize: 26, lineHeight: 30 },
   buttons: { flexDirection: 'row', gap: space.s },
   btn: { minWidth: 96 },
@@ -455,16 +455,13 @@ const useS = themed((c) => ({
   addText: { fontFamily: font.bodyBold, fontSize: size.body + 2, color: c.text },
   addBar: { flexDirection: 'row', alignItems: 'center', gap: space.s, padding: 6 },
   input: { flex: 1, minWidth: 0, minHeight: touch.min - 4, paddingHorizontal: space.l, fontFamily: font.bodyBold, fontSize: size.body + 2, color: c.text },
-  done: { width: 96 },
+  done: { minWidth: 96 },
   chips: { borderTopWidth: 0 },
   chipsPad: { alignItems: 'center', gap: space.s, paddingHorizontal: space.l, paddingVertical: space.s },
   backChip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.l, backgroundColor: c.accent, borderRadius: 22 },
   backChipText: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 21, color: c.accentText },
   toast: { position: 'absolute', left: space.l, right: space.l, bottom: TAB_SPACE + touch.big + space.l, backgroundColor: c.solid, borderRadius: radius.chip, paddingVertical: space.m, paddingHorizontal: space.l },
   toastText: { fontFamily: font.bodyBold, fontSize: size.body, color: c.solidText },
-  scrim: { flex: 1, backgroundColor: c.scrim, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: c.sheet, padding: space.l, paddingBottom: space.xxl + space.l, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, gap: space.s },
-  sheetTitle: { fontFamily: font.heading, fontSize: size.title, color: c.text, marginBottom: space.xs },
   winBtn: { minHeight: 76, backgroundColor: c.cardHi, borderRadius: radius.glass, borderWidth: 1, borderColor: c.edgeHi, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m },
   winText: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: size.name + 2, color: c.text },
   cancelLink: { minHeight: touch.min, alignItems: 'center', justifyContent: 'center' },

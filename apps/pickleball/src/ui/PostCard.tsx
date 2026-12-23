@@ -2,19 +2,20 @@
 // of the session sit on it in big white type (time played, games, players, longest game), with the day,
 // the top player and the badges won. Without a photo, the painted court is the background.
 // The shared picture is a 9:16 story (1080 x 1920) with bigger type; the card in the app stays 4:5.
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { APP_NAME, t } from '../i18n/en';
 import type { AwardId } from '../logic/achievements';
 import { clock, hoursMinutes, SessionRecord, sessionLength, stats } from '../logic/history';
 import type { PostMeta } from '../state/storage';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, space } from '../theme/tokens';
+import { font, radius, size, space, textCap } from '../theme/tokens';
 import { BADGES } from './badges';
 import { CourtSurface } from './CourtSurface';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
 import { Spectrum } from './Spectrum';
+import { Text } from './Text';
 
 interface Props {
   record: SessionRecord;
@@ -33,6 +34,7 @@ export function PostCard({ record, meta, awards, forShare, onPhoto, onPlace, onS
   const top = st.table[0];
   const photo = meta?.photo;
 
+  const cap = forShare ? textCap.fixed : textCap.tight;
   const picture = (
     <View style={[s.media, forShare && s.mediaShare]}>
       {photo ? (
@@ -57,25 +59,25 @@ export function PostCard({ record, meta, awards, forShare, onPhoto, onPlace, onS
       </Svg>
 
       <View style={s.topBar} pointerEvents="box-none">
-        <View>
-          <Text style={[s.brand, forShare && s.brandStory]}>{APP_NAME.toUpperCase()}</Text>
-          <Text style={[s.when, forShare && s.whenStory]}>{t.posts.when(record.startedAt)}</Text>
+        <View style={{ flex: 1 }}>
+          <Text maxFontSizeMultiplier={cap} style={[s.brand, forShare && s.brandStory]}>{APP_NAME.toUpperCase()}</Text>
+          <Text maxFontSizeMultiplier={cap} style={[s.when, forShare && s.whenStory]}>{t.posts.when(record.startedAt)}</Text>
         </View>
         {!forShare && !photo ? (
           <Pressable onPress={onPhoto} style={s.cameraBtn} accessibilityRole="button" accessibilityLabel={t.posts.groupPhoto}>
             <Icon name="camera" size={18} tint="#0B0D12" />
-            <Text style={s.cameraText}>{t.posts.groupPhoto}</Text>
+            <Text maxFontSizeMultiplier={cap} style={s.cameraText}>{t.posts.groupPhoto}</Text>
           </Pressable>
         ) : null}
       </View>
 
       <View style={[s.bottom, forShare && s.bottomStory]} pointerEvents="none">
         {forShare ? <Spectrum height={3} style={s.storyLine} /> : null}
-        <Text style={[s.title, forShare && s.titleStory]} numberOfLines={1}>{t.posts.title(record.startedAt)}</Text>
+        <Text maxFontSizeMultiplier={cap} style={[s.title, forShare && s.titleStory]} numberOfLines={1}>{t.posts.title(record.startedAt)}</Text>
         {meta?.place ? (
           <View style={s.placeRow}>
             <Icon name="pin" size={14} tint="#FFFFFF" />
-            <Text style={s.place} numberOfLines={1}>{meta.place}</Text>
+            <Text maxFontSizeMultiplier={cap} style={s.place} numberOfLines={1}>{meta.place}</Text>
           </View>
         ) : null}
         <View style={s.statsRow}>
@@ -86,9 +88,9 @@ export function PostCard({ record, meta, awards, forShare, onPhoto, onPlace, onS
         </View>
         {top ? (
           <View style={s.topRow}>
-            <Text style={s.topLabel}>{t.posts.top}</Text>
-            <Text style={s.topName} numberOfLines={1}>{top.name.toUpperCase()}</Text>
-            <Text style={s.topMeta}>{t.history.record(top.wins, top.games - top.wins)}</Text>
+            <Text maxFontSizeMultiplier={cap} style={s.topLabel}>{t.posts.top}</Text>
+            <Text maxFontSizeMultiplier={cap} style={s.topName} numberOfLines={1}>{top.name.toUpperCase()}</Text>
+            <Text maxFontSizeMultiplier={cap} style={s.topMeta}>{t.history.record(top.wins, top.games - top.wins)}</Text>
           </View>
         ) : null}
         {awards.length ? (
@@ -96,7 +98,7 @@ export function PostCard({ record, meta, awards, forShare, onPhoto, onPlace, onS
             {awards.slice(0, 6).map((id) => (
               <Image key={id} source={BADGES[id]} style={[s.badge, forShare && s.badgeStory]} resizeMode="contain" accessibilityLabel={t.awards.name[id]} />
             ))}
-            {awards.length > 6 ? <Text style={s.more}>+{awards.length - 6}</Text> : null}
+            {awards.length > 6 ? <Text maxFontSizeMultiplier={cap} style={s.more}>+{awards.length - 6}</Text> : null}
           </View>
         ) : null}
       </View>
@@ -120,8 +122,8 @@ function Big({ v, l, grow, story }: { v: string; l: string; grow: number; story?
   const s = useS();
   return (
     <View style={[s.big, { flex: grow }]}>
-      <Text style={[s.bigV, story && s.bigVStory]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{v}</Text>
-      <Text style={s.bigL}>{l.toUpperCase()}</Text>
+      <Text maxFontSizeMultiplier={story ? textCap.fixed : textCap.tight} style={[s.bigV, story && s.bigVStory]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{v}</Text>
+      <Text maxFontSizeMultiplier={textCap.fixed} numberOfLines={1} style={s.bigL}>{l.toUpperCase()}</Text>
     </View>
   );
 }
@@ -132,7 +134,7 @@ function Action({ icon, label, onPress, strong }: { icon: 'camera' | 'image' | '
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [s.action, strong && s.actionStrong, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityLabel={label}>
       <Icon name={icon} size={18} tint={strong ? c.accentText : c.text} />
-      <Text style={[s.actionText, strong && { color: c.accentText }]} numberOfLines={1}>{label}</Text>
+      <Text maxFontSizeMultiplier={textCap.tight} style={[s.actionText, strong && { color: c.accentText }]} numberOfLines={2}>{label}</Text>
     </Pressable>
   );
 }

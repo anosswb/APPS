@@ -1,6 +1,6 @@
 // The big scorer: the phone lies at the net post or in a hand. Tap the half of the team that won the rally.
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/en';
 import { isGamePoint, scoreCall, scoreFromRallies, switchEndsAt, Team } from '../logic/scoring';
@@ -9,7 +9,8 @@ import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { Spectrum } from '../ui/Spectrum';
 import { useReduceMotion } from '../ui/useReduceMotion';
-import { dark, font, line, motion, radius, size, space, touch } from '../theme/tokens';
+import { dark, font, line, motion, radius, size, space, textCap, touch } from '../theme/tokens';
+import { Text } from '../ui/Text';
 
 /** The scorer looks the same in dark and light mode: a night court on a black canvas. */
 const color = { ...dark, ground: '#FFFFFF', ink: '#FFFFFF' };
@@ -26,6 +27,9 @@ interface Props {
 
 export function ScorerScreen({ session, court, onRally, onUndo, onFirstServe, onFinish, onClose }: Props) {
   const insets = useSafeAreaInsets();
+  // A short phone: a smaller kitchen and score, so both team names stay on screen.
+  const short = useWindowDimensions().height < SHORT;
+  const kitchen = short ? KITCHEN_SHORT : KITCHEN;
   const g = session.courts[court];
   if (!g) return null;
   const rules = session.settings.scoring;
@@ -41,19 +45,19 @@ export function ScorerScreen({ session, court, onRally, onUndo, onFirstServe, on
     const pts = team === 'A' ? sc.a : sc.b;
     return (
       <Pressable
-        style={({ pressed }) => [s.half, team === 'A' ? { paddingBottom: KITCHEN } : { paddingTop: KITCHEN }, pressed && !sc.winner && s.pressed, sc.winner && sc.winner !== team && s.lost]}
+        style={({ pressed }) => [s.half, team === 'A' ? { paddingBottom: kitchen } : { paddingTop: kitchen }, pressed && !sc.winner && s.pressed, sc.winner && sc.winner !== team && s.lost]}
         onPress={() => onRally(team)}
         disabled={!!sc.winner}
         accessibilityRole="button"
         accessibilityLabel={t.a11y.teamWon(names(team).join(' and '))}
       >
         {/* Court paint: the kitchen sits next to the net (the middle of the screen), the centre line runs to the baseline. */}
-        <View pointerEvents="none" style={[s.kitchen, team === 'A' ? { bottom: 0 } : { top: 0 }]} />
-        <View pointerEvents="none" style={[s.centerLine, team === 'A' ? { top: 0, bottom: KITCHEN } : { bottom: 0, top: KITCHEN }]} />
-        <Text style={s.names} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
+        <View pointerEvents="none" style={[s.kitchen, { height: kitchen }, team === 'A' ? { bottom: 0 } : { top: 0 }]} />
+        <View pointerEvents="none" style={[s.centerLine, team === 'A' ? { top: 0, bottom: kitchen } : { bottom: 0, top: kitchen }]} />
+        <Text style={s.names} maxFontSizeMultiplier={textCap.tight} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
           {names(team).join(' & ').toUpperCase()}
         </Text>
-        <Text style={s.points} accessibilityLiveRegion="polite">
+        <Text style={[s.points, short && s.pointsShort]} maxFontSizeMultiplier={textCap.fixed} accessibilityLiveRegion="polite">
           {pts}
         </Text>
         <View style={s.status}>
@@ -82,7 +86,7 @@ export function ScorerScreen({ session, court, onRally, onUndo, onFirstServe, on
       </View>
       {side('A')}
       <View style={s.callBand}>
-        <Text style={s.call}>{sc.winner ? `${sc.a}–${sc.b}` : scoreCall(sc, rules)}</Text>
+        <Text style={s.call} maxFontSizeMultiplier={textCap.tight}>{sc.winner ? `${sc.a}–${sc.b}` : scoreCall(sc, rules)}</Text>
         <Text style={s.hint}>{justSwitch ? t.scorer.switchEnds.toUpperCase() : fresh ? t.scorer.tapHint : ''}</Text>
       </View>
       {side('B')}
@@ -147,6 +151,8 @@ function WinSheet({ children }: { children: React.ReactNode }) {
 }
 
 const KITCHEN = 64;
+const KITCHEN_SHORT = 36;
+const SHORT = 700;
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.bg },
@@ -155,13 +161,14 @@ const s = StyleSheet.create({
   bottomBtn: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: touch.big, paddingHorizontal: space.l },
   bottomText: { fontFamily: font.bodyBold, fontSize: size.body + 1, color: color.ground },
   barText: { fontFamily: font.label, fontSize: 21, letterSpacing: 2.5, color: color.textSoft, textTransform: 'uppercase' },
-  kitchen: { position: 'absolute', left: 0, right: 0, height: KITCHEN, backgroundColor: color.kitchenFill, borderColor: color.paint, borderTopWidth: 2, borderBottomWidth: 2 },
+  kitchen: { position: 'absolute', left: 0, right: 0, backgroundColor: color.kitchenFill, borderColor: color.paint, borderTopWidth: 2, borderBottomWidth: 2 },
   centerLine: { position: 'absolute', left: '50%', width: 2, marginLeft: -1, backgroundColor: color.kitchen },
   half: { flex: 1, overflow: 'hidden', backgroundColor: color.court, borderWidth: line.court, borderColor: color.paint, marginHorizontal: space.s, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m },
   pressed: { backgroundColor: color.courtDeep },
   lost: { opacity: 0.45 },
   names: { fontFamily: font.name, textTransform: 'uppercase', fontSize: size.name + 4, color: color.paint, letterSpacing: 3, backgroundColor: color.court, paddingHorizontal: space.s },
   points: { fontFamily: font.display, fontSize: size.scoreGiant, lineHeight: size.scoreGiant * 1.02, color: color.paint, includeFontPadding: false },
+  pointsShort: { fontSize: size.scoreShort, lineHeight: size.scoreShort * 1.02 },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 40, backgroundColor: color.court, paddingHorizontal: space.s },
   statusText: { fontFamily: font.label, fontSize: 24, letterSpacing: 2.5, textTransform: 'uppercase', color: color.paint },
   serveFirst: { backgroundColor: color.solid, paddingHorizontal: space.l, minHeight: 40, justifyContent: 'center', borderRadius: radius.pill },
