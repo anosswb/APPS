@@ -40,7 +40,7 @@ export function GuideScreen({ settings, onDone }: { settings: Settings; onDone: 
   };
 
   return (
-    <View style={[s.root, { paddingTop: insets.top, paddingBottom: insets.bottom + space.m }]}>
+    <View onTouchStart={(e) => console.log(`[touch] y ${Math.round(e.nativeEvent.pageY)} target ${String((e.nativeEvent as any).target)} page ${page}`)} style={[s.root, { paddingTop: insets.top, paddingBottom: insets.bottom + space.m }]}>
       <View style={s.top}>
         <Text style={s.brand}>{t.appName.toUpperCase()}</Text>
         {page < PAGES - 1 ? (
@@ -71,7 +71,7 @@ export function GuideScreen({ settings, onDone }: { settings: Settings; onDone: 
           <View key={i} style={[s.dot, i === page && s.dotOn]} />
         ))}
       </View>
-      <View style={s.bottom}>
+      <View style={s.bottom} onTouchStart={() => console.log(`[touch] bottom page ${page}`)} onLayout={(e) => console.log(`[layout] bottom ${JSON.stringify(e.nativeEvent.layout)}`)}>
         {page < PAGES - 1 ? <Button label={t.guide.next} kind="go" onPress={() => go(page + 1)} /> : <Button label={t.guide.start} kind="go" onPress={() => { console.log(`[start] pressed page ${page}`); onDone(setup); console.log('[start] done'); }} />}
       </View>
     </View>

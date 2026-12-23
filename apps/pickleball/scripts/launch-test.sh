@@ -97,7 +97,10 @@ if grep -q "Add everyone who is here" screen-text.txt; then
     sleep 4
   done
   echo "==== app log about Start ===="
-  adb logcat -d -v brief | grep -E "ReactNativeJS|AndroidRuntime|Exception" | tail -30
+  adb logcat -d -v brief | grep "ReactNativeJS" | tail -60
+  echo "---- try Start near its top (y=576) ----"
+  adb shell input swipe 160 576 160 576 150; sleep 4
+  adb logcat -d -v brief | grep "ReactNativeJS" | tail -6
   adb shell dumpsys window | grep -m2 -E "mCurrentFocus|mFocusedApp"
   dump || true
   adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="[^"]\{1,80\}"' | head -40 > screen-text.txt || true
