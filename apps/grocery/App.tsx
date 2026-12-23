@@ -3,6 +3,7 @@ import { BackHandler, useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
 import { useFonts } from 'expo-font';
 import { t } from './src/i18n/en';
 import { compareList } from './src/logic/compare';
@@ -45,6 +46,11 @@ export default function App() {
   const { saved, ready, update, demo } = useSaved();
   const system = useColorScheme();
   const palette = resolvePalette(saved.look, system, { dark, light });
+
+  // The window behind the screens (seen while the keyboard or a sheet moves) follows light and dark too.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(palette.bg).catch((e) => console.warn(`[system ui] ${String(e)}`));
+  }, [palette.bg]);
 
   useEffect(() => {
     if (fontError) console.warn(`[fonts] ${String(fontError)}`);
