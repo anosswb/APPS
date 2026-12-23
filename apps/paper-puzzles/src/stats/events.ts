@@ -55,7 +55,7 @@ export function clean(event: string, props: Props = {}): Record<string, string |
   return out;
 }
 
-/** The message sent to the numbers service. No person profile is ever made. */
+/** The message sent to the numbers service. No person profile is ever made, and the service is told not to work out a place from the network address. */
 export function payload(apiKey: string, id: string, event: EventName, props: Props, base: { platform: string; version: string }, at: Date) {
   const safe = clean(event, props);
   if (!safe) return null;
@@ -64,6 +64,6 @@ export function payload(apiKey: string, id: string, event: EventName, props: Pro
     event,
     distinct_id: id,
     timestamp: at.toISOString(),
-    properties: { ...safe, platform: base.platform, app_version: base.version, $process_person_profile: false },
+    properties: { ...safe, platform: base.platform, app_version: base.version, $process_person_profile: false, $geoip_disable: true },
   };
 }
