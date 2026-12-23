@@ -8,7 +8,7 @@ import { clock, dayLine, Habits } from '../core/dayline';
 import { dayOn, nextWorkDay, shiftMinutes, WorkDay } from '../core/days';
 import { t } from '../i18n/en';
 import { FRESH, planOf, Saved } from '../store';
-import { font, radius, size, space, type } from '../theme/tokens';
+import { font, radius, size, space, type, fontLimit } from '../theme/tokens';
 import { Look, useTheme } from '../theme/useTheme';
 import { canBackup, pickBackup, saveBackup } from '../backup';
 import { ask } from '../notify';
@@ -89,7 +89,7 @@ export function MyDay({ data, today, now, top, onChange }: { data: Saved; today:
           <View style={st.mid}>
             <Caps>{t.myDay.shift}</Caps>
             <Text style={[st.midBig, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{`${short(line.clockIn)} – ${short(line.clockOut)}`}</Text>
-            <Text style={[st.midSmall, { color: c.muted }]}>{t.myDay.hours(Math.round(shiftMinutes(day) / 6) / 10)}</Text>
+            <Text maxFontSizeMultiplier={fontLimit.tight} style={[st.midSmall, { color: c.muted }]}>{t.myDay.hours(Math.round(shiftMinutes(day) / 6) / 10)}</Text>
           </View>
         </View>
         {rows.map(([m, label, hi], i) => (
@@ -124,10 +124,12 @@ export function MyDay({ data, today, now, top, onChange }: { data: Saved; today:
         {note !== '' && <Text style={[st.what, { color: c.textSoft }]}>{note}</Text>}
       </Glass>
 
-      <Glass style={{ paddingVertical: space.m, gap: space.s }}>
-        <Caps>{t.myDay.widget}</Caps>
-        <Text style={[st.what, { color: c.textSoft }]}>{t.myDay.widgetHow}</Text>
-      </Glass>
+      {Platform.OS === 'android' && (
+        <Glass style={{ paddingVertical: space.m, gap: space.s }}>
+          <Caps>{t.myDay.widget}</Caps>
+          <Text style={[st.what, { color: c.textSoft }]}>{t.myDay.widgetHow}</Text>
+        </Glass>
+      )}
 
       <Glass style={{ paddingVertical: space.m, gap: space.s }}>
         <Caps>{t.myDay.look}</Caps>
@@ -151,7 +153,7 @@ const st = StyleSheet.create({
   midSmall: { fontFamily: font.text, fontSize: type.label.size },
   midBig: { fontFamily: font.display, fontSize: type.big.size + 3, letterSpacing: type.big.tracking },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: size.tap - 4 },
-  time: { width: size.timeCol, fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
+  time: { minWidth: size.timeCol, paddingEnd: space.s, fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
   what: { flex: 1, fontSize: type.body.size - 1, lineHeight: type.body.line },
   seg: { flexDirection: 'row', borderRadius: radius.inner, padding: 4 },
   segBtn: { flex: 1, height: size.step, borderRadius: radius.inner - 4, alignItems: 'center', justifyContent: 'center' },

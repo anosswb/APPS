@@ -3,18 +3,19 @@
  * a pay-stub check, and the worker's own numbers. Estimates before taxes, never a promise.
  */
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { addDays, monthWeeks, weekday } from '../core/dates';
 import { clock } from '../core/dayline';
 import { clockKey } from '../core/now';
 import { payByRules, RulePay } from '../core/payrules';
 import { t } from '../i18n/en';
-import { LogDay, PayNumbers, payPlan, periodAround, rulesOf, Saved } from '../store';
-import { font, size, space, type } from '../theme/tokens';
+import { LogDay, PayNumbers, paydayFrom, payPlan, periodAround, rulesOf, Saved } from '../store';
+import { font, size, space, type, fontLimit } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { AdSlot } from '../money/AdSlot';
 import { hasPlus, SELLS_PLUS } from '../money/plus';
 import { Caps, Field, Glass, GlassButton, GlassPill, Link, Segment, TimeField, Toggle } from '../ui/Bits';
+import { Text } from '../ui/Text';
 
 const money = (n: number) => `$${Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -64,6 +65,8 @@ export function Pay({ data, today, now, top, onChange, onPlus }: { data: Saved; 
   const cur = periodAround(p, today);
   const per = periodAround(p, addDays(cur.start, stubOff * p.periodWeeks * 7));
   const perRun = run(logged, per.start, per.end);
+  const curRun = run(logged, cur.start, cur.end), curAll = run(withPlan, cur.start, cur.end);
+  const payday = paydayFrom(p, today);
   const stub = data.stubs[per.start];
   const setStub = (patch: Partial<{ hours: number; gross: number }>) => onChange({ ...data, stubs: { ...data.stubs, [per.start]: { hours: stub?.hours ?? 0, gross: stub?.gross ?? 0, ...patch } } });
   let verdict = t.pay.typeStub, good = false;
@@ -90,12 +93,12 @@ export function Pay({ data, today, now, top, onChange, onPlus }: { data: Saved; 
 
   return (
     <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.l, paddingHorizontal: space.m, paddingBottom: size.navSpace, gap: space.m }}>
-      <Text style={[st.title, { color: c.text }]}>{t.pay.title}</Text>
+      <Text maxFontSizeMultiplier={fontLimit.display} style={[st.title, { color: c.text }]}>{t.pay.title}</Text>
 
       <Glass style={{ gap: space.m }}>
         <View style={st.clockHead}>
           <View style={{ flex: 1 }}>
-            <Text style={[st.clockBig, { color: c.text }]}>
+            <Text maxFontSizeMultiplier={fontLimit.display} style={[st.clockBig, { color: c.text }]}>
               {!todayLog ? t.pay.notIn : todayLog.out === null ? t.pay.inSince(clock(todayLog.in).text) : t.pay.doneToday(clock(todayLog.in).text, clock(todayLog.out).text)}
             </Text>
             {todayLog && todayLog.out === null && <Text style={[st.small, { color: c.textSoft }]}>{t.pay.worked(wrap(minutes - todayLog.in))}</Text>}
@@ -120,7 +123,7 @@ export function Pay({ data, today, now, top, onChange, onPlus }: { data: Saved; 
 
       <Glass style={{ gap: space.xs }}>
         <Caps>{weekOff === 0 ? t.pay.week : t.pay.weekOf(mon(weekStart), mon(weekEnd)).toUpperCase()}</Caps>
-        <Text style={[st.big, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{week.gross !== null ? money(week.gross) : t.pay.hours(r1(week.hours))}</Text>
+        <Text maxFontSizeMultiplier={fontLimit.display} style={[st.big, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{week.gross !== null ? money(week.gross) : t.pay.hours(r1(week.hours))}</Text>
         <Text style={[st.small, { color: c.textSoft }]}>{week.gross !== null ? `${t.pay.hours(r1(week.hours))} · ${t.pay.earned}` : t.pay.noRate}</Text>
         {more(week, weekAll) !== '' && <Text style={[st.small, { color: c.green }]}>{more(week, weekAll)}</Text>}
         <View style={[st.monthRow, { borderTopColor: c.line }]}>
@@ -128,6 +131,21 @@ export function Pay({ data, today, now, top, onChange, onPlus }: { data: Saved; 
           <Text style={[st.monthNum, { color: c.text }]}>{month.gross !== null ? money(month.gross) : t.pay.hours(r1(month.hours))}</Text>
         </View>
         {more(month, monthAll) !== '' && <Text style={[st.small, { color: c.green, textAlign: 'right' }]}>{more(month, monthAll)}</Text>}
+      </Glass>
+
+      <Glass style={{ gap: space.xs }}>
+        <Caps>{t.pay.periodNow}</Caps>
+        <Text style={[st.weekText, { color: c.text }]}>{t.pay.weekOf(mon(cur.start), mon(cur.end))}</Text>
+        <Text style={[st.monthNum, { color: c.text }]}>{`${t.pay.hours(r1(curRun.hours))}${curRun.gross !== null ? `  ·  ${money(curRun.gross)}` : ''}`}</Text>
+        {more(curRun, curAll) !== '' && <Text style={[st.small, { color: c.green }]}>{more(curRun, curAll)}</Text>}
+        <View style={[st.payday, { borderTopColor: c.line }]}>
+          {payday ? (
+            <>
+              <Text style={[st.verdictTight, { color: c.text }]}>{t.pay.payday(`${t.daysShort[weekday(payday.day)]}, ${mon(payday.day)}`, payday.inDays)}</Text>
+              {payday.start !== cur.start && <Text style={[st.small, { color: c.textSoft }]}>{t.pay.paydayFor(t.pay.weekOf(mon(payday.start), mon(payday.end)))}</Text>}
+            </>
+          ) : <Text style={[st.small, { color: c.textSoft }]}>{t.pay.noPayday}</Text>}
+        </View>
       </Glass>
 
       <Glass style={{ gap: space.s }}>
@@ -166,7 +184,7 @@ export function Pay({ data, today, now, top, onChange, onPlus }: { data: Saved; 
                   <Text style={[st.dayTimes, { color: l ? c.text : c.muted }]}>
                     {l ? (l.out === null ? t.pay.inSince(clock(l.in).text) : t.pay.doneToday(clock(l.in).text, clock(l.out).text)) : future ? '—' : t.pay.notLogged}
                   </Text>
-                  {(ot > 0 || l?.holiday) && <Text style={[st.small, { color: c.green }]}>{[l?.holiday ? t.pay.holiday : '', ot > 0 ? t.pay.overtime(r1(ot)) : ''].filter(Boolean).join(' · ')}</Text>}
+                  {(r1(ot) > 0 || l?.holiday) && <Text style={[st.small, { color: c.green }]}>{[l?.holiday ? t.pay.holiday : '', r1(ot) > 0 ? t.pay.overtime(r1(ot)) : ''].filter(Boolean).join(' · ')}</Text>}
                 </View>
                 {r.hours > 0 && (
                   <View style={{ alignItems: 'flex-end' }}>
@@ -233,6 +251,8 @@ export function Pay({ data, today, now, top, onChange, onPlus }: { data: Saved; 
           <Caps>{t.pay.period}</Caps>
           <Segment options={[[1, t.pay.weekly], [2, t.pay.biweekly]]} value={p.periodWeeks} onChange={(v) => setPay({ periodWeeks: v as 1 | 2 })} />
           {p.periodWeeks === 2 && <Link label={t.pay.movePeriod} onPress={() => setPay({ periodStart: addDays(p.periodStart, 7) })} />}
+          <Field label={t.pay.paydayAfter} value={p.paydayAfter} onChange={(v) => setPay({ paydayAfter: v })} suffix="days" decimals={false} max={31} />
+          <Text style={[st.small, { color: c.textSoft }]}>{t.pay.paydayHelp}</Text>
         </View>
         <Text style={[st.small, { color: c.muted, marginTop: space.m }]}>{t.pay.note}</Text>
         {SELLS_PLUS && data.plus && <Text style={[st.small, { color: c.green, marginTop: space.s }]}>{t.plus.have}</Text>}
@@ -248,14 +268,16 @@ const st = StyleSheet.create({
   clockHead: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   clockBig: { fontFamily: font.display, fontSize: type.big.size, letterSpacing: type.big.tracking },
   big: { fontFamily: font.display, fontSize: type.hero.size - 6, lineHeight: type.hero.line - 4, letterSpacing: type.hero.tracking, marginTop: space.xs },
-  monthRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', borderTopWidth: 1, marginTop: space.m, paddingTop: space.m },
+  monthRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.s, alignItems: 'baseline', justifyContent: 'space-between', borderTopWidth: 1, marginTop: space.m, paddingTop: space.m },
   monthLabel: { fontFamily: font.text, fontSize: type.body.size - 1 },
   monthNum: { fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
   small: { fontFamily: font.text, fontSize: type.small.size, lineHeight: type.small.line },
+  payday: { borderTopWidth: 1, marginTop: space.s, paddingTop: space.s },
+  verdictTight: { fontFamily: font.textBold, fontSize: type.body.size, lineHeight: type.body.line },
   verdict: { fontFamily: font.textBold, fontSize: type.body.size - 1, lineHeight: type.body.line, marginTop: space.s },
   weekNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   weekText: { fontFamily: font.textBold, fontSize: type.body.size },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.s },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs, marginTop: space.s },
   key: { width: 8, height: 8, borderRadius: 2, marginStart: space.xs },
   chart: { height: size.chart + 4, flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1 },
   col: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
@@ -265,7 +287,7 @@ const st = StyleSheet.create({
   letter: { flex: 1, textAlign: 'center', fontFamily: font.textBold, fontSize: type.small.size },
   dayRow: { borderTopWidth: 1 },
   dayHead: { flexDirection: 'row', alignItems: 'center', minHeight: size.tap + 10, gap: space.s },
-  dayName: { width: 58, fontFamily: font.textHeavy, fontSize: type.label.size },
+  dayName: { minWidth: 62, flexShrink: 0, fontFamily: font.textHeavy, fontSize: type.label.size },
   dayTimes: { fontFamily: font.text, fontSize: type.label.size + 1 },
   dayMoney: { fontFamily: font.textHeavy, fontSize: type.body.size },
   editEnd: { flexDirection: 'row', justifyContent: 'space-between' },

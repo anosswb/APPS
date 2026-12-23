@@ -10,7 +10,7 @@ import { useFonts } from 'expo-font';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { todayKey } from './src/core/dates';
 import { Day, markDay } from './src/core/days';
@@ -26,9 +26,10 @@ import { SELLS_PLUS } from './src/money/plus';
 import { schedule } from './src/notify';
 import { load, save, Saved } from './src/store';
 import { updateWidget } from './src/widget/sync';
-import { font, size, space, themes, type } from './src/theme/tokens';
+import { font, size, space, themes, type, fontLimit } from './src/theme/tokens';
 import { ThemeProvider } from './src/theme/useTheme';
 import { Icon, IconName } from './src/ui/Icon';
+import { Text } from './src/ui/Text';
 
 type Tab = 'today' | 'calendar' | 'myDay' | 'pay';
 const TABS: [Tab, IconName][] = [['today', 'home'], ['calendar', 'calendar'], ['myDay', 'day'], ['pay', 'pay']];
@@ -105,7 +106,7 @@ function Shell() {
               <Pressable key={id} onPress={() => setTab(id)} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} accessibilityLabel={t.tabs[id]}
                 style={[st.tab, tab === id && { backgroundColor: c.dark ? 'rgba(255,255,255,0.12)' : 'rgba(14,16,19,0.07)' }]}>
                 <Icon name={icon} color={tab === id ? c.text : c.muted} />
-                <Text style={[st.tabText, { color: tab === id ? c.text : c.muted }]}>{t.tabs[id]}</Text>
+                <Text maxFontSizeMultiplier={fontLimit.tight} numberOfLines={1} style={[st.tabText, { color: tab === id ? c.text : c.muted }]}>{t.tabs[id]}</Text>
               </Pressable>
             ))}
           </View>

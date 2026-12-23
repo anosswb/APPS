@@ -2,18 +2,19 @@
 import * as IntentLauncher from 'expo-intent-launcher';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { addDays, weekday } from '../core/dates';
 import { clock, dayLine } from '../core/dayline';
 import { Day, dayOn, nextRest, nextWorkDay, workedInRow } from '../core/days';
 import { nowOf } from '../core/now';
 import { t } from '../i18n/en';
 import { planOf, Saved } from '../store';
-import { font, onSky, radius, size, skyStops, space, type } from '../theme/tokens';
+import { font, onSky, radius, size, skyStops, space, type, fontLimit } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { ask } from '../notify';
 import { Caps, Glass, GlassButton, GlassPill, Link } from '../ui/Bits';
 import { DayCell } from '../ui/DayCell';
+import { Text } from '../ui/Text';
 
 export function Today({ data, today, now, top, onCycle, onChange }: { data: Saved; today: string; now: Date; top: number; onCycle: (key: string) => void; onChange: (next: Saved) => void }) {
   const c = useTheme();
@@ -81,7 +82,7 @@ export function Today({ data, today, now, top, onCycle, onChange }: { data: Save
       <ScrollView bounces={false} contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.l, paddingHorizontal: space.m, paddingBottom: size.navSpace, gap: space.m }}>
         <View style={st.head}>
           <View style={{ flex: 1 }}>
-            <Text style={st.title}>{t.today.title}</Text>
+            <Text maxFontSizeMultiplier={fontLimit.display} style={st.title}>{t.today.title}</Text>
             <Text style={st.date}>{dateOf(today)}</Text>
           </View>
           <GlassButton icon={c.dark ? 'sun' : 'moon'} label={c.dark ? t.today.toLight : t.today.toDark} onPress={() => onChange({ ...data, look: c.dark ? 'light' : 'dark' })} />
@@ -90,7 +91,7 @@ export function Today({ data, today, now, top, onCycle, onChange }: { data: Save
         <Glass style={{ gap: space.m, backgroundColor: c.cardOnSky }}>
           <Caps>{t.today.nextRest}</Caps>
           <View>
-            <Text style={[st.big, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{big}</Text>
+            <Text maxFontSizeMultiplier={fontLimit.display} style={[st.big, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{big}</Text>
             {when !== '' && <Text style={[st.when, { color: c.green }]}>{when}</Text>}
             {sub !== '' && <Text style={[st.sub, { color: c.textSoft }]}>{sub}</Text>}
           </View>
@@ -150,9 +151,9 @@ const st = StyleSheet.create({
   nowRight: { fontFamily: font.text, fontSize: type.label.size + 1 },
   track: { height: size.bar, borderRadius: size.bar / 2, overflow: 'hidden' },
   fill: { height: size.bar, borderRadius: size.bar / 2 },
-  weekHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.s },
+  weekHead: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.s },
   weekTitle: { fontFamily: font.textBold, fontSize: type.label.size + 1 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
   legendText: { fontFamily: font.text, fontSize: type.small.size, marginEnd: space.xs },
   dot: { width: size.dot, height: size.dot, borderRadius: size.dot / 2 },
   restDot: { width: size.dot * 2.6 },

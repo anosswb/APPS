@@ -1,6 +1,7 @@
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(), setItem: jest.fn(() => Promise.resolve()) }));
 import { payByRules } from '../payrules';
-import { FRESH, FRESH_PAY, migrate, payPlan, periodAround, planOf, rulesOf, Saved } from '../../store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { FRESH, FRESH_PAY, load, migrate, paydayFrom, payPlan, periodAround, planOf, rulesOf, save, Saved } from '../../store';
 
 const base: Saved = { ...FRESH, shift: { start: 7 * 60, end: 19 * 60 }, book: { '2026-11-16': { kind: 'work', start: 6 * 60, end: 18 * 60 }, '2026-11-17': { kind: 'rest' } } };
 
@@ -66,5 +67,56 @@ describe('night hours', () => {
   test('a window that does not cross midnight (2 PM – 10 PM) also works', () => {
     const r = payByRules(one(12 * 60, 20 * 60), night(14 * 60, 22 * 60), o, '2026-11-16', '2026-11-16');
     expect(r.lines).toEqual([{ percent: 0, hours: 2, names: [] }, { percent: 20, hours: 6, names: ['Night'] }]);
+  });
+});
+
+describe('payday', () => {
+  const two = { ...FRESH_PAY, periodWeeks: 2 as const, periodStart: '2026-12-06', paydayAfter: 6 };
+
+  test('not told yet: no payday is made up', () => {
+    expect(paydayFrom(FRESH_PAY, '2026-12-16')).toBeNull();
+  });
+
+  test('counts down to the Friday after the period', () => {
+    expect(paydayFrom(two, '2026-12-16')).toEqual({ day: '2026-12-25', inDays: 9, start: '2026-12-06', end: '2026-12-19' });
+  });
+
+  test('right after a period ends, the next payday is still for the period that just ended', () => {
+    expect(paydayFrom(two, '2026-12-22')).toEqual({ day: '2026-12-25', inDays: 3, start: '2026-12-06', end: '2026-12-19' });
+    expect(paydayFrom(two, '2026-12-25')?.inDays).toBe(0);
+    expect(paydayFrom(two, '2026-12-26')).toMatchObject({ day: '2027-01-08', start: '2026-12-20' });
+  });
+});
+
+describe('loading and saving', () => {
+  test('anything that is not our data starts fresh', () => {
+    for (const raw of [null, 7, 'x', {}, { v: 99 }]) expect(migrate(raw)).toEqual(FRESH);
+  });
+
+  test('data saved before payday existed keeps its numbers', () => {
+    const m = migrate({ v: 1, pay: { rate: 30, periodWeeks: 2 } });
+    expect(m.pay).toMatchObject({ rate: 30, periodWeeks: 2, paydayAfter: 0 });
+  });
+
+  test('someone with marked days is not sent through the first pages again', () => {
+    expect(migrate({ v: 1, book: { '2026-11-16': { kind: 'rest' } } }).welcomed).toBe(true);
+    expect(migrate({ v: 1, book: {} }).welcomed).toBe(false);
+  });
+
+  test('what is saved is what is loaded', async () => {
+    let disk: string | null = null;
+    jest.mocked(AsyncStorage.setItem).mockImplementation(async (_k, v) => { disk = v; });
+    jest.mocked(AsyncStorage.getItem).mockImplementation(async () => disk);
+    expect(await load()).toEqual(FRESH);
+    save(base);
+    expect(await load()).toEqual(migrate(base));
+  });
+
+  test('a damaged file does not crash the app', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.mocked(AsyncStorage.getItem).mockResolvedValue('{not json');
+    expect(await load()).toEqual(FRESH);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

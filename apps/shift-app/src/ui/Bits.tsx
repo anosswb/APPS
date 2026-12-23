@@ -4,12 +4,13 @@
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { clock } from '../core/dayline';
 import { t } from '../i18n/en';
-import { font, radius, size, space, type } from '../theme/tokens';
+import { font, radius, size, space, type, fontLimit } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { Icon, IconName } from './Icon';
+import { Text, TextInput } from './Text';
 
 /** The light on the top of a glass piece. */
 function Shine({ r, on }: { r: number; on?: boolean }) {
@@ -48,8 +49,10 @@ export function GlassPill({ icon, label, right, onPress, tone = 'green', solid }
     return (
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={right ? `${label} ${right}` : label}
         style={({ pressed }) => [st.pill, { backgroundColor: c.primary, borderColor: c.primary, justifyContent: 'center', paddingStart: space.l, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
-        <Text style={[st.solidText, { color: c.onPrimary }]} numberOfLines={1}>{label}</Text>
-        {right && <Text style={[st.pillRight, { color: c.onPrimary, opacity: 0.7 }]}>{right}</Text>}
+        <View style={st.solidWords}>
+          <Text style={[st.solidText, { color: c.onPrimary }]}>{label}</Text>
+          {right && <Text style={[st.pillRight, { color: c.onPrimary, opacity: 0.7 }]}>{right}</Text>}
+        </View>
       </Pressable>
     );
   }
@@ -58,8 +61,10 @@ export function GlassPill({ icon, label, right, onPress, tone = 'green', solid }
       style={({ pressed }) => [st.pill, { backgroundColor: c.glass.fill, borderColor: c.glass.edge, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
       <Shine r={radius.pill} />
       <View style={[st.dot, { backgroundColor: dot }]}><Icon name={icon} color={tone === 'plain' ? c.text : '#FFFFFF'} s={size.icon} /></View>
-      <Text style={[st.pillText, { color: c.text }]} numberOfLines={1}>{label}</Text>
-      {right && <Text style={[st.pillRight, { color: c.textSoft }]}>{right}</Text>}
+      <View style={st.pillWords}>
+        <Text style={[st.pillText, { color: c.text }]}>{label}</Text>
+        {right && <Text style={[st.pillRight, { color: c.textSoft }]}>{right}</Text>}
+      </View>
     </Pressable>
   );
 }
@@ -130,7 +135,7 @@ export function TimeField({ label, value, onChange }: { label: string; value: nu
   useEffect(() => { if (parseTime(digits, pm) !== value) setDigits(digitsOf(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   const ampm = (p: boolean) => (
     <Pressable onPress={() => { const m = parseTime(digits, p); if (m !== null) onChange(m); }} accessibilityRole="button" accessibilityState={{ selected: pm === p }}
-      style={[st.ampm, pm === p && { backgroundColor: c.blue }]}><Text style={[st.ampmText, { color: pm === p ? '#FFFFFF' : c.textSoft }]}>{p ? 'PM' : 'AM'}</Text></Pressable>
+      style={[st.ampm, pm === p && { backgroundColor: c.blue }]}><Text maxFontSizeMultiplier={fontLimit.tight} style={[st.ampmText, { color: pm === p ? '#FFFFFF' : c.textSoft }]}>{p ? 'PM' : 'AM'}</Text></Pressable>
   );
   return (
     <View style={[st.row, { borderTopColor: c.line }]}>
@@ -156,18 +161,20 @@ const st = StyleSheet.create({
   glass: { borderRadius: radius.card, borderWidth: 1, padding: space.l },
   caps: { fontFamily: font.textHeavy, fontSize: type.caps.size, letterSpacing: type.caps.tracking },
   round: { borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  pill: { height: size.button + 8, borderRadius: radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingStart: 6, paddingEnd: space.l, overflow: 'hidden' },
+  pill: { minHeight: size.button + 8, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingStart: 6, paddingEnd: space.l, overflow: 'hidden' },
   dot: { width: size.button - 4, height: size.button - 4, borderRadius: (size.button - 4) / 2, alignItems: 'center', justifyContent: 'center' },
-  pillText: { flex: 1, fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
-  solidText: { flexShrink: 1, fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
+  solidWords: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, alignItems: 'baseline', justifyContent: 'center', columnGap: space.m },
+  pillWords: { flex: 1 },
+  pillText: { fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
+  solidText: { fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
   pillRight: { fontFamily: font.textBold, fontSize: type.body.size },
   seg: { flexDirection: 'row', borderRadius: radius.inner, borderWidth: 1, padding: 4 },
-  segBtn: { flex: 1, height: size.step, borderRadius: radius.inner - 4, alignItems: 'center', justifyContent: 'center' },
-  segText: { fontFamily: font.textBold, fontSize: type.label.size },
+  segBtn: { flex: 1, minHeight: size.step, paddingVertical: 4, borderRadius: radius.inner - 4, alignItems: 'center', justifyContent: 'center' },
+  segText: { textAlign: 'center', fontFamily: font.textBold, fontSize: type.label.size },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: size.tap + 12, borderTopWidth: 1, gap: space.s },
   label: { fontFamily: font.text, fontSize: type.body.size - 1, lineHeight: type.body.line },
   sub: { fontFamily: font.text, fontSize: type.small.size, lineHeight: type.small.line, marginTop: 2 },
-  box: { width: 116, height: size.step + 2, borderRadius: radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.m, gap: 4 },
+  box: { width: 116, minHeight: size.step + 2, borderRadius: radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.m, gap: 4 },
   affix: { fontFamily: font.textBold, fontSize: type.body.size },
   input: { flex: 1, minWidth: 0, width: '100%', fontFamily: font.textHeavy, fontSize: type.body.size + 1, textAlign: 'right', paddingVertical: 0 },
   ampmTrack: { flexDirection: 'row', borderRadius: radius.pill, borderWidth: 1, padding: 3 },
