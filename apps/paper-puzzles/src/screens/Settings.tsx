@@ -3,9 +3,10 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { APP_NAME, APP_VERSION } from '../config/app';
-import { AD_AFTER_PUZZLES, AD_MIN_GAP_MS, AD_QUIET_START_MS, MONEY_MODE } from '../config/money';
+import { AD_AFTER_PUZZLES, AD_MIN_GAP_MS, AD_QUIET_START_MS, LEGAL, MONEY_MODE } from '../config/money';
 import { ads } from '../money/ads';
 import { adMood } from '../money/mood';
+import { purchases } from '../money/purchases';
 import { puzzlesFinished } from '../money/rules';
 import { ReminderTime } from '../reminder/plan';
 import { reminders } from '../reminder/reminders';
@@ -27,7 +28,21 @@ type ReminderChoice = 'off' | ReminderTime;
 export function Settings({ onExit, onRules, onLicenses }: { onExit: () => void; onRules: () => void; onLicenses: () => void }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const { save, setTheme, setSoundOn, setHapticsOn, setStatsOn, setReminder } = useStore();
+  const { save, setTheme, setSoundOn, setHapticsOn, setStatsOn, setReminder, setFullEdition } = useStore();
+  const [restored, setRestored] = useState<boolean | null>(null);
+  const restore = async () => {
+    try {
+      const found = await purchases.restore();
+      if (found) setFullEdition(true);
+      setRestored(found);
+    } catch (error) {
+      console.warn('Restore error', error);
+      setRestored(false);
+    }
+  };
+  const open = (url: string) => {
+    Linking.openURL(url).catch((error) => console.warn('Could not open the link', error));
+  };
   /** the reminder is wanted but the phone itself does not allow notes */
   const [blocked, setBlocked] = useState(false);
   const reminderOn = save.reminder.on;
@@ -153,6 +168,19 @@ export function Settings({ onExit, onRules, onLicenses }: { onExit: () => void; 
           </>
         ) : null}
         {ads.needsPrivacyOptions() ? <Btn label={t.settings.adChoices} kind="outline" onPress={() => void ads.showPrivacyOptions()} style={styles.rules} /> : null}
+
+        {LEGAL.privacy ? <Btn label={t.settings.privacyPolicy} kind="outline" onPress={() => open(LEGAL.privacy)} style={styles.rules} /> : null}
+        {LEGAL.terms ? <Btn label={t.settings.termsOfUse} kind="outline" onPress={() => open(LEGAL.terms)} style={styles.about} /> : null}
+        {purchases.available() ? (
+          <>
+            <Btn label={t.full.restore} kind="outline" onPress={() => void restore()} style={styles.rules} />
+            {restored !== null ? (
+              <Type tone="muted" style={styles.about} accessibilityLiveRegion="polite">
+                {restored ? t.full.restored : t.full.nothingToRestore}
+              </Type>
+            ) : null}
+          </>
+        ) : null}
 
         <Type variant="label" tone="muted" style={styles.label}>
           {t.settings.credits}

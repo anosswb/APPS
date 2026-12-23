@@ -149,6 +149,8 @@ export const t = {
 
   settings: {
     title: 'Settings',
+    privacyPolicy: 'Privacy policy',
+    termsOfUse: 'Terms of use',
     look: 'Look',
     lookOptions: { system: 'Auto', light: 'Day', dark: 'Night' },
     sound: 'Sound',

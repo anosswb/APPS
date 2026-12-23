@@ -25,6 +25,17 @@ If the run shows a red cross: tap it, tap the red step, copy the last 30 lines a
 5. Tap the note: the app should open on today's puzzle.
 6. Tell me: did it come, how late, did it make a sound, and does the small red tent show beside it?
 
+## The store build (for the closed test)
+**Paper Pines store build (Google Play AAB)** makes the file you upload to Play Console. It needs your upload key, made once:
+1. Ask Claude for the upload key when the Play account exists, or make it on any computer with Java:
+   `keytool -genkeypair -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000` (one password for both questions).
+2. Turn the file into text: `base64 -w0 upload.jks > upload.txt`.
+3. GitHub › **Settings › Secrets and variables › Actions › New repository secret**: `PAPER_PINES_UPLOAD_KEYSTORE_B64` (the text) and `PAPER_PINES_UPLOAD_PASSWORD`.
+4. Keep `upload.jks` and the password somewhere safe. Never put them in the repo: it is public.
+5. **Actions** › **Paper Pines store build** › **Run workflow**. Download **paper-pines-store-aab** and upload the `.aab` in Play Console.
+
+Without the secrets the same workflow still runs, but the file is named `NOT-FOR-THE-STORE`.
+
 ## The other workflows
 **Paper Pines launch test (Android emulator)** builds the app, opens it on an emulator and fails if the app closes by itself or the front page is not on the screen. It prints the phone's crash log. It runs by itself on pull requests that change packages, `app.json` or the workflows, and can be started by hand. It exists because the first test app (14 Nov 2026) closed one second after opening: code shrinking had removed a part the ads library needs. Read its log with `gh run view <run id> --log`.
 
