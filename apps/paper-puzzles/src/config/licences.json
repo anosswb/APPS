@@ -85,6 +85,18 @@
    "copyright": "Copyright (c) Meta Platforms, Inc. and affiliates"
   },
   {
+   "name": "@revenuecat/purchases-js-hybrid-mappings",
+   "version": "22.2.0",
+   "licence": "MIT",
+   "copyright": "Copyright RevenueCat, Inc."
+  },
+  {
+   "name": "@revenuecat/purchases-typescript-internal",
+   "version": "22.2.0",
+   "licence": "MIT",
+   "copyright": "Copyright RevenueCat, Inc."
+  },
+  {
    "name": "@ungap/structured-clone",
    "version": "1.4.0",
    "licence": "ISC",
@@ -299,6 +311,12 @@
    "version": "17.4.0",
    "licence": "Apache-2.0",
    "copyright": "Copyright (c) 2021-present Invertase Limited"
+  },
+  {
+   "name": "react-native-purchases",
+   "version": "12.5.0",
+   "licence": "MIT",
+   "copyright": "Copyright (c) 2023 RevenueCat"
   },
   {
    "name": "react-native-safe-area-context",
