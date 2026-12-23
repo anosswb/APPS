@@ -70,10 +70,21 @@ Path: `CHEATSHEET.md` at the repo root. Anass said "choose the best app and star
 ## Phone tests so far (Anass, Android)
 Seen working on his phone: the app opens and does not close, touch and play ("I love it"), the new sounds, the ads (test ads). After the 14, 15, 16 and 17 Nov builds he reported what to change, and it was changed. On 23 Dec 2026: "all good", "I love it".
 
+## Done (23 Dec 2026): ready for the store accounts
+- **Small phones and large text:** every screen checked at 360 wide with 1.4x text in the web preview, and fixed. Sunday stays 10 x 10 (32-point squares).
+- **Store:** listing (`store/listing.md`), pictures (`docs/store-shots/`), help, privacy and terms pages (`store/web/`).
+- **iPhone purchases:** written (`src/money/purchases.ios.ts`), tested with a pretend library, switched off without a key.
+- **Release check:** microphone, overlay and storage permissions removed; ads capped at G; store builds hide the ad test panel; a store build workflow that makes the `.aab`. 111 tests green.
+- **Test APK:** https://github.com/anosswb/APPS/actions/runs/51458204303 (artifact `paper-pines-test-apk`, kept 14 days). Launch test on the emulator passed (run 51458211320).
+- **Store build:** ran with a throwaway key (run 51458208056). No microphone, overlay or storage permission in it. Unshrunk code is about 35 MB.
+
+
 ## Not checked
-- **On a real phone:** the daily reminder (does the note come, how late, does a tap open today's puzzle; steps in `docs/builds.md`) · the ink bottles and the foldable layout (built 21 Nov, no report on them) · TalkBack · the phone's largest font size · a real small phone (360 wide) · a real foldable or tablet.
-- **On iPhone:** nothing has run. No iPhone build has been made (needs the Apple account).
+- **On a real phone:** the daily reminder (does the note come, how late, does a tap open today's puzzle; steps in `docs/builds.md`) · the ink bottles and the foldable layout · TalkBack · large text (only imitated in a browser) · a real small phone · a real foldable or tablet.
+- **Signed store build:** the workflow has only run with a throwaway key. Play Console has never seen a file from it.
+- **On iPhone:** nothing has run. No iPhone build exists, and there is no iPhone build workflow yet (needs the Apple account).
 - **Name:** stores and US trademarks not checked.
+- **Store text:** not read by an American.
 - **Numbers:** the difficulty time limits and the challenge starting numbers are guesses until real players exist.
 
 ## Decided by Anass
@@ -81,19 +92,23 @@ Seen working on his phone: the app opens and does not close, touch and play ("I 
 - 13 Nov to 21 Nov 2026: the rest of his calls are in `DECISIONS.md`.
 
 ## Waiting for Anass
-1. **Google Play account** ($25 once). It starts the closed test: 12 testers for 14 days.
-2. Is "Paper Pines" the final name? (working title today)
-3. A support email address for the store page and the privacy page (a new one, not a private one).
-4. AdMob account and three IDs (steps in `docs/money.md`). Test ads until then.
-5. Optional: a free PostHog key, to count how many players come back (steps in `docs/numbers.md`).
-6. Later, for iPhone: Apple account ($99 a year).
+1. **Google Play account** ($25 once). It starts the closed test: 12 testers for 14 days in a row. Who are the 12?
+2. Is "Paper Pines" the final name?
+3. A new support email (not your private one) and the developer name to show on the pages.
+4. AdMob account and three IDs (`docs/money.md`). Test ads until then.
+5. Optional: a free PostHog key (`docs/numbers.md`).
+6. Later, for iPhone: Apple account ($99 a year) and RevenueCat.
 
-## Next (in order)
-1. Small phones and very large text on every screen; decide the 10 x 10 Sunday question.
-2. Store listing, screenshots, feature graphic, privacy and terms pages.
-3. iPhone purchase code behind `src/money/purchases.ts`, switched off.
-4. Release check and a new test APK.
-5. After the accounts exist: name check, host the two pages, real AdMob IDs, store forms, closed test.
+## Next (in order, after the Play account)
+1. Put the developer name and email in the three pages, put `store/web/` online, add the links to `LEGAL` in `src/config/money.ts`.
+2. Upload key, store build (`docs/builds.md`), Play Console forms (`docs/store.md`), closed test. **Create it as a Game, not an App:** Google's new code-size limit from 15 Feb 2027 is 10 MB for apps and 50 MB for games (`research/2026-12-23-play-product-requirements.md`), and ours is about 35 MB.
+3. Name check in the stores and the US trademark database.
+4. Real AdMob IDs before production.
+
+## Ideas, not started
+- Turn code shrinking (R8) back on with keep rules, tested by the launch test. It is off because it once crashed the app.
+- An iPhone build workflow.
+- Ink bottles: if the app is killed between Apple's charge and the save, the bottles are lost.
 
 ## Blocked
 - Paid store accounts (Anass decides when).
