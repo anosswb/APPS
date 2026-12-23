@@ -62,3 +62,9 @@ export async function withRetry<T>(
   await sleep(opts.waitMs ?? 2000);
   return run();
 }
+
+/** Walmart is one of the stores, its last read failed, and none of its prices are on screen. */
+export function walmartNotRead(stores: { key: string; name: string }[], state: Status | null, counts: Record<string, number>): boolean {
+  const w = stores.find((s) => s.key === 'walmart');
+  return !!w && (state === 'blocked' || state === 'error') && !counts[w.name];
+}

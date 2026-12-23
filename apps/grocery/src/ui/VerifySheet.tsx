@@ -1,7 +1,8 @@
 // Store check → "Verify": opens the store's search page visibly so the user can pass its robot check themselves, like any
 // visitor. The cookie the store sets is shared with the hidden reader (same app, same browser identity), so the next
 // background read can go through. Nothing is filled in or clicked for the user.
-import { Modal, Platform, Text, View } from 'react-native';
+import { Modal, Platform, View } from 'react-native';
+import { Text } from './Text';
 import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { readerUserAgent } from '../data/pageReader';

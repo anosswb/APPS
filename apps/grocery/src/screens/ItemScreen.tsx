@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text, useLargeText } from '../ui/Text';
 import { t } from '../i18n/en';
 import type { Deal, ItemResult } from '../logic/compare';
+import { storeKey } from '../logic/flipp';
 import { comparable } from '../logic/unit';
 import { displayItem, Saved } from '../state/storage';
 import type { DealsData } from '../state/useDeals';
 import { themed } from '../theme/theme';
-import { font, radius, size, space, type } from '../theme/tokens';
+import { font, fontCap, radius, size, space, type } from '../theme/tokens';
 import { Card, IconButton, Photo, ScreenHeader, StateCard, StoreBadge, ZipPill, Button } from '../ui/Bits';
 import { countWordFor, endDay, priceText, sizeText, unitText, whereText } from '../ui/format';
 import { Screen } from '../ui/Screen';
@@ -23,6 +25,8 @@ const useS = themed((c) => ({
   big: { fontFamily: font.black, fontSize: type.priceBig, color: c.accent },
   bigNote: { fontFamily: font.black, fontSize: type.price, color: c.accent },
   u: { alignItems: 'flex-end', flexShrink: 1 },
+  winStack: { flexDirection: 'column', alignItems: 'flex-start' },
+  left: { textAlign: 'left' },
   uTop: { fontFamily: font.bold, fontSize: 16, color: c.ink },
   uMute: { fontFamily: font.text, fontSize: type.small, color: c.mute, textAlign: 'right' },
   cmp: { marginTop: space.m - 2, paddingHorizontal: space.l - 2, paddingVertical: space.xs },
@@ -68,11 +72,13 @@ export interface ItemProps {
 export function ItemScreen({ query, saved, result, deals, offsetMin, onBack, onRemoveAsk, onZip }: ItemProps) {
   const s = useS();
   const bottom = useListBottom();
+  const large = useLargeText();
   const [sheet, setSheet] = useState<string | null>(null);
   const ranked = result ? rank(result) : [];
   const best = result?.best ?? null;
   const photoUri = best?.item.imageUrl ?? ranked.find((r) => r.deal.item.imageUrl)?.deal.item.imageUrl ?? null;
   const noDeal = result ? result.perStore.filter((x) => !x.deal) : [];
+  const notRead = (store: string): boolean => storeKey(store) === 'walmart' && (deals.walmart === 'blocked' || deals.walmart === 'error');
   const loading = deals.status === 'loading' || (!result && deals.status !== 'error');
   const bp = best ? priceText(best) : null;
   const kicker = best ? (result!.comparedBy === 'unit' ? t.item.cheapest(perWord(best, query)) : t.item.cheapest(t.item.byPrice)) : '';
@@ -99,7 +105,7 @@ export function ItemScreen({ query, saved, result, deals, offsetMin, onBack, onR
             <Skeleton height={260} />
           </View>
         ) : deals.status === 'error' ? (
-          <StateCard icon="alert" title={t.home.errorTitle} body={t.home.errorBody} action={<Button label={t.common.retry} onPress={deals.refresh} />} />
+          <StateCard icon="alert" title={deals.error === 'offline' ? t.fail.offline : t.home.errorTitle} body={deals.error === 'offline' ? t.home.errorBody : t.home.errorDownBody} action={<Button label={t.common.retry} onPress={deals.refresh} />} />
         ) : (
           <>
             {best && bp ? (
@@ -108,15 +114,15 @@ export function ItemScreen({ query, saved, result, deals, offsetMin, onBack, onR
                 accessibilityRole="button"
                 accessibilityLabel={t.item.openStore(best.item.merchant.trim(), bp.main)}
               >
-              <Card hot style={s.win}>
+              <Card hot style={[s.win, large && s.winStack]}>
                 <View style={{ flexShrink: 1 }}>
                   <Text style={s.k}>{kicker}</Text>
-                  <Text style={best.price.price !== null ? s.big : s.bigNote} numberOfLines={2}>{bp.main}</Text>
+                  <Text style={best.price.price !== null ? s.big : s.bigNote} numberOfLines={2} maxFontSizeMultiplier={fontCap.big}>{bp.main}</Text>
                 </View>
-                <View style={s.u}>
-                  <Text style={s.uTop} numberOfLines={1}>{[best.item.merchant.trim(), sizeText(best)].filter(Boolean).join(' · ')}</Text>
-                  {unitText(best, query) && result!.comparedBy === 'unit' ? <Text style={s.uMute}>{unitText(best, query)}</Text> : null}
-                  {best.ends.label ? <Text style={s.uMute}>{endDay(best.item.validTo, offsetMin) ? `ends ${endDay(best.item.validTo, offsetMin)}` : best.ends.label}</Text> : null}
+                <View style={large ? undefined : s.u}>
+                  <Text style={s.uTop} numberOfLines={large ? 3 : 1}>{[best.item.merchant.trim(), sizeText(best)].filter(Boolean).join(' · ')}</Text>
+                  {unitText(best, query) && result!.comparedBy === 'unit' ? <Text style={[s.uMute, large && s.left]}>{unitText(best, query)}</Text> : null}
+                  {best.ends.label ? <Text style={[s.uMute, large && s.left]}>{endDay(best.item.validTo, offsetMin) ? `ends ${endDay(best.item.validTo, offsetMin)}` : best.ends.label}</Text> : null}
                 </View>
               </Card>
               </Pressable>
@@ -142,8 +148,8 @@ export function ItemScreen({ query, saved, result, deals, offsetMin, onBack, onR
                     >
                       <StoreBadge name={deal.item.merchant} dia={size.badgeRow} on={best1} fontSize={type.small} />
                       <View style={s.mid}>
-                        <Text style={s.store} numberOfLines={1}>{deal.item.merchant.trim()}</Text>
-                        <Text style={s.det} numberOfLines={1}>{whereText(deal, false)}</Text>
+                        <Text style={s.store} numberOfLines={large ? 2 : 1}>{deal.item.merchant.trim()}</Text>
+                        <Text style={s.det} numberOfLines={large ? 3 : 1}>{whereText(deal, false)}</Text>
                       </View>
                       <View style={s.v}>
                         <Text style={[s.vMain, best1 && s.vBest]} numberOfLines={2}>{p.main}</Text>
@@ -158,12 +164,12 @@ export function ItemScreen({ query, saved, result, deals, offsetMin, onBack, onR
                     style={[s.cr, i < noDeal.length - 1 && s.crLine]}
                     onPress={() => setSheet(x.store)}
                     accessibilityRole="button"
-                    accessibilityLabel={t.item.openStoreNone(x.store)}
+                    accessibilityLabel={notRead(x.store) ? t.item.openStoreNotRead(x.store) : t.item.openStoreNone(x.store)}
                   >
                     <StoreBadge name={x.store} dia={size.badgeRow} fontSize={type.small} />
                     <View style={s.mid}>
                       <Text style={s.store} numberOfLines={1}>{x.store}</Text>
-                      <Text style={s.det}>{t.item.noDealStore}</Text>
+                      <Text style={s.det}>{notRead(x.store) ? t.item.notReadStore : t.item.noDealStore}</Text>
                     </View>
                     <Text style={s.vNone}>{'—'}</Text>
                   </Pressable>
@@ -179,6 +185,7 @@ export function ItemScreen({ query, saved, result, deals, offsetMin, onBack, onR
         store={sheet}
         deals={result?.perStore.find((x) => x.store.trim().toLowerCase() === sheet?.trim().toLowerCase())?.deals ?? []}
         query={query}
+        notRead={sheet !== null && notRead(sheet)}
         offsetMin={offsetMin}
         onClose={() => setSheet(null)}
       />

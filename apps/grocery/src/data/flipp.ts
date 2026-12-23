@@ -5,6 +5,7 @@ import { altForm, FlippItem, Flyer, mergeItems, parseFlyers, parseItems } from '
 import { FLIPP_TTL, isFresh, settle } from '../logic/cacheRules';
 import { batchIsFood, matchesSearch, matchItems } from '../logic/match';
 import { learnLogos } from '../state/logos';
+import { webSim } from '../state/sim';
 import { cacheKey, readCache, writeCache } from './cache';
 import { webFlyers, webItems, webSearchItems } from './fixtures';
 import { getText } from './http';
@@ -16,6 +17,16 @@ export const itemsUrl = (zip: string, query: string): string =>
 export const flyersUrl = (zip: string): string => `${BASE}/flyers?locale=en-us&postal_code=${encodeURIComponent(zip)}`;
 
 const isWeb = Platform.OS === 'web';
+
+/** Web demo of a bad moment (state/sim.ts); null everywhere else. */
+function simulated<T>(empty: T): Promise<Fetched<T>> | null {
+  const sim = webSim();
+  if (sim === 'offline') return Promise.resolve({ ok: false, error: 'offline' });
+  if (sim === 'down') return Promise.resolve({ ok: false, error: 'server' });
+  if (sim === 'loading') return new Promise(() => {});
+  if (sim === 'none') return Promise.resolve({ ok: true, data: empty, cached: false, at: Date.now() });
+  return null;
+}
 
 /** Cache first (fresh = 12 h), then the network; a failure keeps the last good answer. */
 async function cached<T>(key: string, force: boolean | undefined, load: () => Promise<{ ok: true; data: T } | { ok: false; error: FetchFail }>): Promise<Fetched<T>> {
@@ -58,6 +69,8 @@ async function loadItems(zip: string, q: string): Promise<{ ok: true; items: Fli
 /** Real food matches for one query (the noise filter runs before caching, so the cache stays small). */
 export async function fetchItems(zip: string, query: string, opts: { force?: boolean } = {}): Promise<Fetched<FlippItem[]>> {
   const q = query.trim().toLowerCase();
+  const sim = simulated<FlippItem[]>([]);
+  if (sim) return sim;
   const r: Fetched<FlippItem[]> = isWeb
     ? { ok: true, data: webItems(q), cached: false, at: Date.now() }
     : await cached(cacheKey('items3', zip, q), opts.force, async () => {
@@ -71,6 +84,8 @@ export async function fetchItems(zip: string, query: string, opts: { force?: boo
 /** Search tab: every word of the query must be in the name; non-food items are allowed. All stores (the screen filters). */
 export async function fetchSearchItems(zip: string, query: string, opts: { force?: boolean } = {}): Promise<Fetched<FlippItem[]>> {
   const q = query.trim().toLowerCase();
+  const sim = simulated<FlippItem[]>([]);
+  if (sim) return sim;
   const r: Fetched<FlippItem[]> = isWeb
     ? { ok: true, data: webSearchItems(q), cached: false, at: Date.now() }
     : await cached(cacheKey('search2', zip, q), opts.force, async () => {
@@ -84,6 +99,8 @@ export async function fetchSearchItems(zip: string, query: string, opts: { force
 }
 
 export async function fetchFlyers(zip: string, opts: { force?: boolean } = {}): Promise<Fetched<Flyer[]>> {
+  const sim = simulated<Flyer[]>([]);
+  if (sim) return sim;
   const r: Fetched<Flyer[]> = isWeb
     ? { ok: true, data: webFlyers(), cached: false, at: Date.now() }
     : await cached(cacheKey('flyers2', zip, ''), opts.force, async () => {

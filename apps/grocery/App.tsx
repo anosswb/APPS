@@ -8,6 +8,7 @@ import { useFonts } from 'expo-font';
 import { t } from './src/i18n/en';
 import { compareList } from './src/logic/compare';
 import { deviceOffset } from './src/logic/price';
+import { appNow } from './src/state/sim';
 import { DealsScreen } from './src/screens/DealsScreen';
 import { GuideScreen } from './src/screens/GuideScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -98,7 +99,7 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
       search.submit(demo.query ?? 'eggs');
     }
   }, [demo, setupDone, search]);
-  const now = useMemo(() => new Date(), [deals.results]); // eslint-disable-line react-hooks/exhaustive-deps
+  const now = useMemo(() => appNow(), [deals.results]); // eslint-disable-line react-hooks/exhaustive-deps
   const offsetMin = deviceOffset(now);
   const comparison = useMemo(
     () => compareList({ queries: saved.items, results: deals.results, stores: saved.stores, now, offsetMin }),

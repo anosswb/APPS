@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/en';
 import { themed, useTheme } from '../theme/theme';
-import { font, motion, radius, size, space, type } from '../theme/tokens';
+import { font, fontCap, motion, radius, size, space, type } from '../theme/tokens';
 import { Button, Card, StoreBadge } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
 import { useReduceMotion } from '../ui/useReduceMotion';
@@ -13,11 +14,13 @@ const useS = themed((c) => ({
   top: { flexDirection: 'row', justifyContent: 'flex-end', minHeight: size.tap, alignItems: 'center' },
   skip: { minHeight: size.tap, minWidth: size.tap, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.m },
   skipText: { fontFamily: font.bold, fontSize: type.body, color: c.mute },
-  page: { flex: 1, justifyContent: 'center', gap: space.xxl },
+  flex: { flex: 1 },
+  grow: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.m },
+  page: { gap: space.xxl },
   art: { padding: space.l, gap: space.m, minHeight: 190, justifyContent: 'center' },
   title: { fontFamily: font.title, fontSize: type.h1, color: c.ink, letterSpacing: -0.3, paddingBottom: space.m, borderBottomWidth: size.border, borderBottomColor: c.line },
   body: { fontFamily: font.text, fontSize: type.itemName, lineHeight: 25, color: c.mute },
-  dots: { flexDirection: 'row', gap: space.s, justifyContent: 'center', marginBottom: space.l },
+  dots: { flexDirection: 'row', gap: space.s, justifyContent: 'center', marginVertical: space.m },
   dot: { width: size.dot, height: size.dot, borderRadius: radius.pill, backgroundColor: c.line },
   dotOn: { backgroundColor: c.accent, width: size.dot * 3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: size.tap },
@@ -60,7 +63,7 @@ function Art({ page }: { page: number }) {
   return (
     <Card style={s.art} hot>
       <Text style={s.mute}>{t.item.cheapest(t.item.perEgg)}</Text>
-      <Text style={s.big}>$0.10</Text>
+      <Text style={s.big} maxFontSizeMultiplier={fontCap.big}>$0.10</Text>
       <Text style={s.line}>18 ct · $1.77</Text>
     </Card>
   );
@@ -93,16 +96,18 @@ export function GuideScreen({ onDone }: { onDone: () => void }) {
           </Pressable>
         ) : null}
       </View>
+      <ScrollView style={s.flex} contentContainerStyle={s.grow} showsVerticalScrollIndicator={false}>
       <Animated.View
         style={[s.page, { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [motion.slide, 0] }) }] }]}
         accessibilityLabel={t.guide.pageOf(page + 1, t.guide.pages.length)}
       >
         <Art page={page} />
         <View style={{ gap: space.m }}>
-          <Text style={s.title} accessibilityRole="header">{p.title}</Text>
+          <Text style={s.title} accessibilityRole="header" maxFontSizeMultiplier={fontCap.big}>{p.title}</Text>
           <Text style={s.body}>{p.body}</Text>
         </View>
       </Animated.View>
+      </ScrollView>
       <View style={s.dots}>
         {t.guide.pages.map((_, i) => (
           <View key={i} style={[s.dot, i === page && s.dotOn]} />

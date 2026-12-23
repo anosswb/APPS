@@ -1,11 +1,13 @@
-import { ScrollView, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ScrollView, Pressable, RefreshControl, View } from 'react-native';
+import { Text, useLargeText } from '../ui/Text';
 import { t } from '../i18n/en';
 import type { Deal, ListComparison } from '../logic/compare';
+import { ageLabel, walmartNotRead } from '../logic/cacheRules';
 import { formatMoney } from '../logic/price';
 import { displayItem, Saved } from '../state/storage';
 import type { DealsData } from '../state/useDeals';
 import { themed } from '../theme/theme';
-import { font, radius, size, space, type } from '../theme/tokens';
+import { font, fontCap, radius, size, space, type } from '../theme/tokens';
 import { Button, Card, Photo, Pill, ScreenHeader, SectionHeader, StateCard, StoreBadge, ZipPill } from '../ui/Bits';
 import { endDay, priceText, whereText } from '../ui/format';
 import { Screen } from '../ui/Screen';
@@ -19,9 +21,11 @@ const useS = themed((c) => ({
   big: { fontFamily: font.title, fontSize: type.hero + 6, color: c.winInk, flexShrink: 1, letterSpacing: -0.8 },
   cnt: { fontFamily: font.black, fontSize: type.count + 6, color: c.winInk, textAlign: 'right', letterSpacing: -1 },
   cntSub: { fontFamily: font.medium, fontSize: type.small, color: c.winSub, textAlign: 'right' },
-  chips: { flexDirection: 'row', gap: space.s, marginTop: space.m + 2 },
+  heroStack: { flexDirection: 'column', alignItems: 'flex-start' },
+  left: { textAlign: 'left' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2, marginTop: space.m + 2 },
   chip: {
-    flex: 1, borderWidth: size.border, borderColor: c.card, borderRadius: radius.card - 8, paddingTop: space.s, paddingBottom: 7,
+    flexGrow: 1, paddingHorizontal: space.xs, borderWidth: size.border, borderColor: c.card, borderRadius: radius.card - 8, paddingTop: space.s, paddingBottom: 7,
     alignItems: 'center', backgroundColor: c.card, minHeight: size.tap,
   },
   chipOn: { borderColor: c.ink },
@@ -34,6 +38,7 @@ const useS = themed((c) => ({
   filterText: { fontFamily: font.bold, fontSize: type.body, color: c.ink, flexShrink: 1 },
   filterClear: { fontFamily: font.bold, fontSize: type.body, color: c.accent },
   item: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: 10, marginBottom: space.s },
+  stack: { flexDirection: 'column', alignItems: 'flex-start', gap: space.s, padding: space.l },
   mid: { flex: 1, minWidth: 0 },
   name: { fontFamily: font.title, fontSize: type.itemName, color: c.ink },
   where: { fontFamily: font.text, fontSize: type.small, color: c.mute, marginTop: 2 },
@@ -64,6 +69,7 @@ export interface HomeProps {
 
 function ItemCard({ q, deal, onOpen, onRemoveAsk }: { q: string; deal: Deal; onOpen: () => void; onRemoveAsk: () => void }) {
   const s = useS();
+  const large = useLargeText();
   const p = priceText(deal);
   const old = deal.price.original !== null && deal.price.price !== null && deal.price.original > deal.price.price ? deal.price.original : null;
   return (
@@ -77,13 +83,13 @@ function ItemCard({ q, deal, onOpen, onRemoveAsk }: { q: string; deal: Deal; onO
       accessibilityActions={[{ name: 'delete', label: t.common.remove }]}
       onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onRemoveAsk()}
     >
-      <Card style={s.item}>
-        <Photo uri={deal.item.imageUrl} width={size.tileSmall} height={size.tileSmall} round={radius.tile} />
-        <View style={s.mid}>
-          <Text style={s.name} numberOfLines={1}>{displayItem(q)}</Text>
-          <Text style={s.where} numberOfLines={1}>{whereText(deal, true)}</Text>
+      <Card style={[s.item, large && s.stack]}>
+        {large ? null : <Photo uri={deal.item.imageUrl} width={size.tileSmall} height={size.tileSmall} round={radius.tile} />}
+        <View style={large ? undefined : s.mid}>
+          <Text style={s.name} numberOfLines={2}>{displayItem(q)}</Text>
+          <Text style={s.where} numberOfLines={large ? 3 : 1}>{whereText(deal, true)}</Text>
         </View>
-        <View style={s.pr}>
+        <View style={large ? undefined : s.pr}>
           <Text style={s.price}>{p.main}</Text>
           {old !== null ? <Text style={s.old}>{formatMoney(old)}</Text> : p.sub ? <Text style={s.sub}>{p.sub}</Text> : null}
           <Pill label={deal.ends.label.toUpperCase()} hot={deal.ends.today} />
@@ -96,6 +102,7 @@ function ItemCard({ q, deal, onOpen, onRemoveAsk }: { q: string; deal: Deal; onO
 export function HomeScreen({ saved, deals, comparison, now, offsetMin, onOpenItem, onRemoveAsk, onAdd, onZip, storeFilter, onStoreFilter }: HomeProps) {
   const s = useS();
   const bottom = useListBottom();
+  const large = useLargeText();
   const n = saved.items.length;
   const filterStore = storeFilter ? saved.stores.find((x) => x.key === storeFilter) ?? null : null;
   // With a store picked, each item shows that store's own best deal (and "no deal" when it has none).
@@ -106,6 +113,8 @@ export function HomeScreen({ saved, deals, comparison, now, offsetMin, onOpenIte
   const withDeal = view.filter((i) => i.deal);
   const without = view.filter((i) => !i.deal);
   const best = comparison.bestStore;
+  // Walmart is read from its website: when that fails, say it, never "no deal".
+  const walmartDown = walmartNotRead(saved.stores, deals.walmart, comparison.counts);
 
   const ends = withDeal.map((i) => i.deal!.item.validTo).filter((x): x is string => !!x).sort();
   const until = ends.length ? endDay(ends[ends.length - 1], offsetMin) : null;
@@ -145,8 +154,8 @@ export function HomeScreen({ saved, deals, comparison, now, offsetMin, onOpenIte
     body = (
       <StateCard
         icon="alert"
-        title={t.home.errorTitle}
-        body={t.home.errorBody}
+        title={deals.error === 'offline' ? t.fail.offline : t.home.errorTitle}
+        body={deals.error === 'offline' ? t.home.errorBody : t.home.errorDownBody}
         action={
           <View style={{ alignSelf: 'stretch' }}>
             <Button label={t.common.retry} onPress={deals.refresh} />
@@ -159,11 +168,11 @@ export function HomeScreen({ saved, deals, comparison, now, offsetMin, onOpenIte
       <>
         <Card style={s.hero}>
           <Text style={s.k}>{t.home.bestKicker}</Text>
-          <View style={s.heroRow}>
-            <Text style={s.big} numberOfLines={1}>{best ? best.store : t.home.noBest}</Text>
+          <View style={[s.heroRow, large && s.heroStack]}>
+            <Text style={s.big} numberOfLines={large ? 2 : 1} maxFontSizeMultiplier={fontCap.big}>{best ? best.store : t.home.noBest}</Text>
             <View>
-              <Text style={s.cnt}>{best ? best.count : 0}</Text>
-              <Text style={s.cntSub}>{t.home.onSaleOf(best ? best.count : 0, n)}</Text>
+              <Text style={[s.cnt, large && s.left]} maxFontSizeMultiplier={fontCap.big}>{best ? best.count : 0}</Text>
+              <Text style={[s.cntSub, large && s.left]}>{t.home.onSaleOf(best ? best.count : 0, n)}</Text>
             </View>
           </View>
           <View style={s.chips}>
@@ -171,8 +180,8 @@ export function HomeScreen({ saved, deals, comparison, now, offsetMin, onOpenIte
               const cnt = comparison.counts[st.name] ?? 0;
               const on = storeFilter === st.key;
               const star = !storeFilter && best?.store === st.name;
-              const walmartOff = st.key === 'walmart' && deals.walmart !== 'ok' && cnt === 0;
-              const subText = walmartOff ? t.home.chipPrices : t.home.chipDeals(cnt);
+              const walmartOff = st.key === 'walmart' && walmartDown;
+              const subText = walmartOff ? t.home.notRead : t.home.chipDeals(cnt);
               return (
                 <Pressable
                   key={st.key}
@@ -220,7 +229,7 @@ export function HomeScreen({ saved, deals, comparison, now, offsetMin, onOpenIte
                 accessibilityActions={[{ name: 'delete', label: t.common.remove }]}
                 onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onRemoveAsk(i.query)}
               >
-                <Card style={s.none}>
+                <Card style={[s.none, large && s.stack]}>
                   <Text style={s.noneName}>{displayItem(i.query)}</Text>
                   <Text style={s.noneText}>{t.common.noDeal}</Text>
                 </Card>
@@ -228,6 +237,8 @@ export function HomeScreen({ saved, deals, comparison, now, offsetMin, onOpenIte
             ))}
           </>
         ) : null}
+        {walmartDown ? <Text style={s.note}>{t.home.walmartDown}</Text> : null}
+        {deals.staleAt ? <Text style={s.note}>{t.search.adsOld(ageLabel(deals.staleAt, Date.now()))}</Text> : null}
         {deals.failed.length > 0 ? (
           <View style={{ marginTop: space.m, gap: space.s }}>
             <Text style={s.note}>{t.home.partial}</Text>
