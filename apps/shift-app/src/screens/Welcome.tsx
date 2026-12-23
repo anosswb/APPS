@@ -1,12 +1,13 @@
 /** The first open: one page that says what the app does, then gets out of the way. */
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { t } from '../i18n/en';
-import { font, onSky, size, skyStops, space, type } from '../theme/tokens';
+import { font, onSky, size, skyStops, space, type, fontLimit } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { Glass, GlassPill } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
+import { Text } from '../ui/Text';
 
 export function Welcome({ top, bottom, onStart }: { top: number; bottom: number; onStart: () => void }) {
   const c = useTheme();
@@ -16,7 +17,7 @@ export function Welcome({ top, bottom, onStart }: { top: number; bottom: number;
       <LinearGradient colors={[s[0], s[1], s[2], c.dark ? 'rgba(10,15,21,0)' : 'rgba(226,232,240,0)']} locations={[...skyStops]} style={[st.sky, { height: size.sky + top }]} />
       <ScrollView contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.xl, paddingHorizontal: space.m, paddingBottom: space.l, gap: space.m }}>
         <View style={{ paddingHorizontal: space.s, gap: space.s, marginBottom: space.s }}>
-          <Text style={st.title}>{t.welcome.title}</Text>
+          <Text maxFontSizeMultiplier={fontLimit.display} style={st.title}>{t.welcome.title}</Text>
           <Text style={st.sub}>{t.welcome.sub}</Text>
         </View>
         <Glass style={{ gap: space.l, backgroundColor: c.cardOnSky }}>

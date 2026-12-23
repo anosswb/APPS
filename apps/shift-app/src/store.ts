@@ -1,7 +1,8 @@
 /** What the app saves on the phone. One key, with a version number so later builds can upgrade old data. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DayBook, Plan } from './core/days';
-import { addDays } from './core/dates';
+import { addDays, dayNumber } from './core/dates';
+import { nextPayday, periodOf } from './core/pay';
 import { DEFAULT_HABITS, Habits } from './core/dayline';
 import { PayRule } from './core/payrules';
 
@@ -57,11 +58,13 @@ export interface PayNumbers {
   /** pay period length in weeks, and the first Sunday of one period (to line up two-week periods) */
   periodWeeks: 1 | 2;
   periodStart: string;
+  /** payday comes this many days after the period ends; 0 = not told yet */
+  paydayAfter: number;
 }
 
 export const FRESH_PAY: PayNumbers = {
   rate: 0, weekHours: 40, weekPercent: 0, dayHours: 8, dayPercent: 50, sundayPercent: 0,
-  saturdayPercent: 0, nightPercent: 0, nightFrom: 22 * 60, nightTo: 6 * 60, holidayPercent: 0, periodWeeks: 1, periodStart: '2026-01-04',
+  saturdayPercent: 0, nightPercent: 0, nightFrom: 22 * 60, nightTo: 6 * 60, holidayPercent: 0, periodWeeks: 1, periodStart: '2026-01-04', paydayAfter: 0,
 };
 
 /** The worker's numbers as rules for src/core/payrules. Names are shown on the Pay tab. */
@@ -139,14 +142,17 @@ export function payPlan(d: Saved, today: string, planned: boolean): Plan {
   return { book };
 }
 
-/** Sunday of the week that holds `key`, moved by whole weeks. */
-export const weekStartOf = (key: string, weekdayOfKey: number, weeks = 0) => addDays(key, -weekdayOfKey + weeks * 7);
+const setupOf = (p: PayNumbers) => ({ length: (p.periodWeeks * 7) as 7 | 14, anchor: p.periodStart, paydayAfter: p.paydayAfter, weekStarts: 0, rate: p.rate });
 
 /** The pay period that holds `key`: its first and last day. Periods start on a Sunday. */
 export function periodAround(p: PayNumbers, key: string): { start: string; end: string } {
-  const n = (k: string) => Math.round(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) / 86400000);
-  const len = p.periodWeeks * 7;
-  const off = ((((n(key) - n(p.periodStart)) % len) + len) % len);
-  const start = addDays(key, -off);
-  return { start, end: addDays(start, len - 1) };
+  const { start, end } = periodOf(setupOf(p), key);
+  return { start, end };
+}
+
+/** The next payday on or after `key`, with the period it pays. Null until the worker says when payday is. */
+export function paydayFrom(p: PayNumbers, key: string): { day: string; inDays: number; start: string; end: string } | null {
+  if (p.paydayAfter <= 0) return null;
+  const day = nextPayday(setupOf(p), key);
+  return { day, inDays: dayNumber(day) - dayNumber(key), ...periodAround(p, addDays(day, -p.paydayAfter)) };
 }

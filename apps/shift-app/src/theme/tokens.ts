@@ -102,6 +102,9 @@ export const font = {
   textHeavy: 'InstrumentSans_700Bold',
 } as const;
 
+/** How far the phone's font size may grow our text. `tight` is for grids, tabs and boxes of a set size. */
+export const fontLimit = { text: 1.4, display: 1.15, tight: 1.15 } as const;
+
 export const type = {
   hero: { size: 48, line: 52, tracking: -1.6 },
   title: { size: 28, line: 32, tracking: -0.6 },

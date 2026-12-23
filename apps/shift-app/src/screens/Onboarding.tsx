@@ -1,14 +1,15 @@
 /** First open, after the welcome page: four one-tap questions, the usual start time, then a short "here is your setup". */
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { clock } from '../core/dayline';
 import { t } from '../i18n/en';
 import { Saved } from '../store';
-import { font, onSky, radius, size, skyStops, space, type } from '../theme/tokens';
+import { font, onSky, radius, size, skyStops, space, type, fontLimit } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { Caps, Glass, GlassPill, Link, TimeField } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
+import { Text } from '../ui/Text';
 
 type Answers = Saved['profile'];
 
@@ -36,7 +37,7 @@ export function Quiz({ data, top, bottom, onDone }: { data: Saved; top: number; 
       <ScrollView contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.xl, paddingHorizontal: space.m, paddingBottom: space.l, gap: space.m }}>
         <View style={st.bar}>{Array.from({ length: total }, (_, i) => <View key={i} style={[st.seg, { backgroundColor: i <= step ? onSky.text : 'rgba(255,255,255,0.28)' }]} />)}</View>
         <Text style={st.count}>{t.quiz.step(step + 1, total)}</Text>
-        <Text style={st.q}>{q ? q.q : t.quiz.start}</Text>
+        <Text maxFontSizeMultiplier={fontLimit.display} style={st.q}>{q ? q.q : t.quiz.start}</Text>
         <View style={{ gap: space.s }}>
           {q ? q.options.map(([id, label]) => {
             const val = q.id === 'hours' ? Number(id) : id;
@@ -71,7 +72,7 @@ export function Result({ data, top, bottom, onNext }: { data: Saved; top: number
     <View style={{ flex: 1 }}>
       <Sky top={top} />
       <ScrollView contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.xl, paddingHorizontal: space.m, paddingBottom: space.l, gap: space.m }}>
-        <Text style={[st.q, { paddingHorizontal: space.s }]}>{t.result.title}</Text>
+        <Text maxFontSizeMultiplier={fontLimit.display} style={[st.q, { paddingHorizontal: space.s }]}>{t.result.title}</Text>
         <Glass style={{ gap: space.m }}>
           <Text style={[st.body, { color: c.text }]}>{first}</Text>
           <Text style={[st.body, { color: c.textSoft }]}>{t.result.shift(clock(data.shift.start).text, clock(data.shift.end).text)}</Text>

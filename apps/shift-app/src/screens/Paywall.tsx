@@ -4,13 +4,14 @@
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { t } from '../i18n/en';
 import { PURCHASES_LIVE } from '../money/plus';
-import { font, onSky, radius, size, skyStops, space, type } from '../theme/tokens';
+import { font, onSky, radius, size, skyStops, space, type, fontLimit } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { Glass, GlassPill, Link } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
+import { Text } from '../ui/Text';
 
 export function Paywall({ top, bottom, onBuy, onLater, laterLabel }: { top: number; bottom: number; onBuy: () => void; onLater: () => void; laterLabel?: string }) {
   const c = useTheme();
@@ -32,7 +33,7 @@ export function Paywall({ top, bottom, onBuy, onLater, laterLabel }: { top: numb
       <LinearGradient colors={[s[0], s[1], s[2], c.dark ? 'rgba(10,15,21,0)' : 'rgba(226,232,240,0)']} locations={[...skyStops]} style={[st.sky, { height: size.sky + top }]} />
       <ScrollView contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.xl, paddingHorizontal: space.m, paddingBottom: space.l, gap: space.m }}>
         <View style={{ paddingHorizontal: space.s, gap: space.xs }}>
-          <Text style={st.title}>{t.plus.title}</Text>
+          <Text maxFontSizeMultiplier={fontLimit.display} style={st.title}>{t.plus.title}</Text>
           <Text style={st.sub}>{t.plus.sub}</Text>
         </View>
         <Glass style={{ gap: space.l }}>
