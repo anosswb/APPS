@@ -55,6 +55,15 @@ PY
   sleep 2
 }
 
+# Taps the first button whose label ends with $1 (day cells: "Thursday 24, not known yet").
+tap_end() {
+  see "$1"
+  local label
+  label=$(grep -o "content-desc=\"[^\"]*$1\"" "$OUT/ui.xml" | head -1 | cut -d'"' -f2)
+  [ -n "$label" ] || fail "no button ends with '$1'"
+  tap "$label"
+}
+
 start() { adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
 
 # A slow emulator often shows "Pixel Launcher isn't responding" over the app. Hide such system boxes;
@@ -65,6 +74,7 @@ sleep 20
 
 echo "Installing $APK"
 adb install -r "$APK" || exit 1
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
 adb logcat -c
 
 start
@@ -80,6 +90,15 @@ tap "Continue"
 see "Continue free"; shot 3-plus
 tap "Continue free"
 see "NEXT REST"; shot 4-today
+# Two work days, then the two notes: the phone must end up with alarms scheduled for the app.
+tap_end ", not known yet"
+tap_end ", not known yet"
+adb shell input swipe 500 1800 500 500 300; sleep 2
+tap "Turn on"
+sleep 5
+ALARMS=$(adb shell dumpsys alarm | grep -c "$PKG")
+echo "==== alarm lines for the app: $ALARMS ===="
+[ "$ALARMS" -gt 0 ] || fail "no note was scheduled"
 tap "Calendar"; see "1 tap = work day"; sleep 5; shot 5-calendar
 tap "My day"; see "Wake up"; shot 6-my-day
 tap "Pay"; see "Clock in now"; sleep 5; shot 7-pay
@@ -100,6 +119,10 @@ tap "Pay"; see "Clock out now"; shot 11-small-pay
 alive || fail "the app died"
 
 adb logcat -d -v brief > "$OUT/logcat.txt"
+echo "==== ads, work manager, widget lines ===="
+grep -E "Ads *\(|/Ads |Banner did not load|WM-|WorkManager|MobileAds|NextRest|AndroidWidget" "$OUT/logcat.txt" | cut -c1-220 | head -30
+# Signs that shrinking removed something that is looked up by name.
+if grep -E "ClassNotFoundException|NoSuchMethodError|NoSuchFieldError|Failed to create an instance of|Missing class" "$OUT/logcat.txt" | grep -E "$PKG|androidx|expo|reactnative|com.google.android.gms" | cut -c1-260 | head -10 | grep .; then fail "something was removed by shrinking"; fi
 if grep -E "FATAL EXCEPTION" -A 3 "$OUT/logcat.txt" | grep -q "$PKG"; then fail "a crash is in the phone log"; fi
 if grep -q "ANR in $PKG" "$OUT/logcat.txt"; then fail "the app stopped responding"; fi
 echo "==== THE APP RUNS: first pages, four tabs, small screen with the largest text ===="
