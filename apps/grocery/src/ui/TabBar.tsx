@@ -1,8 +1,9 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/en';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, type } from '../theme/tokens';
+import { font, fontCap, radius, size, type } from '../theme/tokens';
 import { Icon, IconName } from './Icon';
 
 export type Tab = 'search' | 'deals' | 'compare' | 'stores';
@@ -54,7 +55,7 @@ export function TabBar({ tab, onTab, onAdd }: { tab: Tab; onTab: (t: Tab) => voi
               onPress={() => onTab(x.id)}
             >
               <Icon name={x.icon} size={size.icon} tint={on ? c.ink : c.dim} />
-              <Text style={[s.label, on && s.labelOn]}>{x.label}</Text>
+              <Text style={[s.label, on && s.labelOn]} numberOfLines={1} maxFontSizeMultiplier={fontCap.chrome}>{x.label}</Text>
             </Pressable>
           );
         })}

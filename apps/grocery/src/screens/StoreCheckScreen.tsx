@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { t } from '../i18n/en';
 import { PAGE_STORES, PageStore } from '../logic/pages';
 import { StoreCheckRow } from '../state/storage';

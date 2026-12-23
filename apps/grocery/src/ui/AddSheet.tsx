@@ -1,5 +1,6 @@
-import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Pressable, View } from 'react-native';
+import { Text, TextInput, TextInputRef } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/en';
 import { normalizeItem } from '../state/storage';
@@ -18,7 +19,7 @@ const useS = themed((c) => ({
   title: { fontFamily: font.title, fontSize: type.h2 + 3, color: c.ink },
   row: { flexDirection: 'row', gap: space.s, alignItems: 'center' },
   input: {
-    flex: 1, minHeight: 56, borderRadius: radius.chip, borderWidth: size.border, borderColor: c.line, backgroundColor: c.chip,
+    flex: 1, minWidth: 0, minHeight: 56, borderRadius: radius.chip, borderWidth: size.border, borderColor: c.line, backgroundColor: c.chip,
     paddingHorizontal: space.l, fontFamily: font.text, fontSize: type.itemName + 1, color: c.ink,
   },
   addBtn: { minWidth: 88 },
@@ -40,7 +41,7 @@ export function AddSheet({ visible, items, onAdd, onClose }: { visible: boolean;
   const bottom = useKeyboardOpen() ? 0 : inset;
   const [text, setText] = useState('');
   const [dupe, setDupe] = useState(false);
-  const ref = useRef<ComponentRef<typeof TextInput>>(null);
+  const ref = useRef<TextInputRef>(null);
   useEffect(() => {
     if (visible) {
       setText('');

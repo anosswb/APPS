@@ -8,6 +8,7 @@ import { Attempt, isBotPage, isFresh, settle, Status, WALMART_TTL, withRetry } f
 import { extractNextData, parseWalmartHtml, WalmartProduct } from '../logic/walmart';
 import { loadWalmartState, saveWalmartState } from '../state/storage';
 import { demoWalmartProducts } from './fixtures';
+import { webSim } from '../state/sim';
 import { cacheKey, readCache, writeCache } from './cache';
 import { getText } from './http';
 import { readPage } from './pageReader';
@@ -74,7 +75,11 @@ export async function fetchWalmart(query: string, opts: { force?: boolean } = {}
   if (Platform.OS === 'web') {
     // Demo mode (`?demo`) shows clearly labelled sample rows; plain web never tries.
     const demo = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('demo');
-    const rows = demo ? demoWalmartProducts(q) : [];
+    const sim = webSim();
+    if (sim === 'loading') return new Promise<WalmartResult>(() => {});
+    const rows = demo && (!sim || sim === 'down') ? demoWalmartProducts(q) : [];
+    if (sim === 'none') return { status: 'ok', items: [], at: null, stale: false, checkedAt: now };
+    if (sim === 'offline') return { status: 'error', items: [], at: null, stale: false, checkedAt: now };
     return { status: rows.length ? 'ok' : 'blocked', items: rows.map(asItem), at: rows.length ? now : null, stale: false, checkedAt: now };
   }
   const key = cacheKey('walmart', '-', q);

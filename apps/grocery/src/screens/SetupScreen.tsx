@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../ui/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchFlyers } from '../data/flipp';
 import { WALMART_NAME } from '../data/walmart';
 import { t } from '../i18n/en';
 import { groceryStores, sortStoresForSetup, Store } from '../logic/flipp';
 import { endsInfo } from '../logic/price';
+import { appNow } from '../state/sim';
 import { makeStore, MAX_STORES, SavedStore, toggleStore, validZip } from '../state/storage';
 import { themed, useTheme } from '../theme/theme';
 import { font, radius, size, space, type } from '../theme/tokens';
@@ -51,16 +53,16 @@ export function SetupScreen({ mode, initialZip, initialStores, onFinish, onCance
   const [zip, setZip] = useState(initialZip ?? '');
   const [step, setStep] = useState<'zip' | 'stores'>(mode === 'stores' && initialZip ? 'stores' : 'zip');
   const [picked, setPicked] = useState<SavedStore[]>(initialStores);
-  const [state, setState] = useState<{ status: 'loading' | 'ready' | 'error'; stores: Store[] }>({ status: 'loading', stores: [] });
+  const [state, setState] = useState<{ status: 'loading' | 'ready' | 'error'; stores: Store[]; offline?: boolean }>({ status: 'loading', stores: [] });
   const [full, setFull] = useState(false);
   const [tried, setTried] = useState(false);
-  const now = useMemo(() => new Date(), []);
+  const now = useMemo(() => appNow(), []);
 
   const load = useCallback(
     (force?: boolean) => {
       setState({ status: 'loading', stores: [] });
       fetchFlyers(zip, { force }).then((r) => {
-        if (!r.ok) return setState({ status: 'error', stores: [] });
+        if (!r.ok) return setState({ status: 'error', stores: [], offline: r.error === 'offline' });
         const live = groceryStores(r.data).filter((st) => !endsInfo(st.validTo, now).ended);
         setState({ status: 'ready', stores: live });
         // Changing the ZIP keeps the stores that also exist at the new ZIP.
@@ -113,7 +115,9 @@ export function SetupScreen({ mode, initialZip, initialStores, onFinish, onCance
             />
             {tried && !ok ? <Text style={s.zipBad}>{t.setup.zipBad}</Text> : null}
             <View style={{ flex: 1 }} />
+            <View style={{ paddingBottom: space.m }}>
             <Button label={t.setup.zipButton} onPress={() => (ok ? setStep('stores') : setTried(true))} disabled={!ok} />
+            </View>
           </View>
         </KeyboardAvoidingView>
       </Screen>
@@ -142,10 +146,10 @@ export function SetupScreen({ mode, initialZip, initialStores, onFinish, onCance
             <Text style={[s.note, { textAlign: 'center' }]}>{t.setup.storesLoading}</Text>
           </>
         ) : state.status === 'error' ? (
-          <StateCard icon="alert" title={t.fail.offline} body={t.setup.storesError} action={<Button label={t.common.retry} onPress={() => load(true)} />} />
+          <StateCard icon="alert" title={state.offline ? t.fail.offline : t.setup.storesErrorTitle} body={state.offline ? t.setup.storesError : t.setup.storesDown} action={<Button label={t.common.retry} onPress={() => load(true)} />} />
         ) : (
           <>
-            {state.stores.length === 0 ? <StateCard icon="alert" title={t.setup.storesNone} body="" /> : null}
+            {state.stores.length === 0 ? <StateCard icon="alert" title={t.setup.storesNone} body={t.setup.storesNoneBody} /> : null}
             {entries.map((st) => {
               const isW = st.key === 'walmart';
               const on = picked.some((x) => x.key === st.key);
@@ -174,7 +178,7 @@ export function SetupScreen({ mode, initialZip, initialStores, onFinish, onCance
       </ScrollView>
       <View style={[s.foot, { paddingBottom: insets.bottom ? 0 : space.m }]}>
         {full ? <Text style={s.max}>{t.setup.storesMax(MAX_STORES)}</Text> : null}
-        <Button label={mode === 'first' ? t.setup.start : t.setup.finish} onPress={() => onFinish(zip, picked)} disabled={picked.length === 0 || state.status !== 'ready'} />
+        <Button label={mode === 'first' ? t.setup.start : t.setup.finish} onPress={() => onFinish(zip, picked)} disabled={picked.length === 0 || state.status === 'loading'} />
       </View>
     </Screen>
   );

@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../ui/Text';
 import Constants from 'expo-constants';
 import { t } from '../i18n/en';
 import type { WalmartState } from '../state/storage';
