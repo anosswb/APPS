@@ -9,5 +9,5 @@ Full rules: `playbook/08-store-policies.md` at the repo root. This file holds wh
 - **Notification rules (both stores):** opt-in only, one a day, about the puzzle itself, never an ad or a sale. Keep it that way: Apple rule 4.5.4 forbids promotional notes without a separate consent.
 - **Look-alike risk (Apple, June 2026):** several Tents apps exist. Ours differs in look (newspaper), in promise (logic only, proven by tests), in hints (explained) and in money (pay once). Say this in the review notes and show it in the first screenshot.
 - **Fonts and code we use:** see `THIRD_PARTY.md`. All drawings are our own (`RIGHTS.md`).
-- **Drafts exist** in `store/` (listing, privacy, terms). Still to do: put the two pages on the web and their links in `src/config/money.ts`, a support email, real search-word research, screenshots.
+- **Store text** in `store/listing.md`, **pictures** in `docs/store-shots/`. **Web pages** (help, privacy, terms) in `store/web/`, made from the .md files. Still to do: developer name and support email in them, put them online, their links in `src/config/money.ts`.
 - **Android closed test:** not started (needs the Play account). 12 testers for 14 days.
