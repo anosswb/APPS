@@ -75,6 +75,8 @@ Seen working on his phone: the app opens and does not close, touch and play ("I 
 - **Store:** listing (`store/listing.md`), pictures (`docs/store-shots/`), help, privacy and terms pages (`store/web/`).
 - **iPhone purchases:** written (`src/money/purchases.ios.ts`), tested with a pretend library, switched off without a key.
 - **Release check:** microphone, overlay and storage permissions removed; ads capped at G; store builds hide the ad test panel; a store build workflow that makes the `.aab`. 111 tests green.
+- **Test APK:** https://github.com/anosswb/APPS/actions/runs/51458204303 (artifact `paper-pines-test-apk`, kept 14 days). Launch test on the emulator passed (run 51458211320).
+- **Store build:** ran with a throwaway key (run 51458208056). No microphone, overlay or storage permission in it. Unshrunk code is about 35 MB.
 
 
 ## Not checked
@@ -99,12 +101,12 @@ Seen working on his phone: the app opens and does not close, touch and play ("I 
 
 ## Next (in order, after the Play account)
 1. Put the developer name and email in the three pages, put `store/web/` online, add the links to `LEGAL` in `src/config/money.ts`.
-2. Upload key, store build (`docs/builds.md`), Play Console forms (`docs/store.md`), closed test.
+2. Upload key, store build (`docs/builds.md`), Play Console forms (`docs/store.md`), closed test. **Create it as a Game, not an App:** Google's new code-size limit from 15 Feb 2027 is 10 MB for apps and 50 MB for games (`research/2026-12-23-play-product-requirements.md`), and ours is about 35 MB.
 3. Name check in the stores and the US trademark database.
 4. Real AdMob IDs before production.
 
 ## Ideas, not started
-- Set `android:appCategory` / Play category to Game and check the code-size report before production: Google's new limit on unshrunk code is from 15 Feb 2027 (apps over 10 MB, games over 50 MB). Shrinking (R8) is off today because it once crashed the app.
+- Turn code shrinking (R8) back on with keep rules, tested by the launch test. It is off because it once crashed the app.
 - An iPhone build workflow.
 - Ink bottles: if the app is killed between Apple's charge and the save, the bottles are lost.
 
