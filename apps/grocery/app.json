@@ -5,14 +5,16 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#0C1712",
+    "backgroundColor": "#F6F5F2",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.anosswb.snag"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0C1712"
+        "backgroundColor": "#CFF5D9",
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.anosswb.snag",
@@ -23,7 +25,14 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0C1712"
+          "backgroundColor": "#F6F5F2",
+          "image": "./assets/splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#000000",
+            "image": "./assets/splash-dark.png"
+          }
         }
       ],
       [
@@ -35,6 +44,7 @@
           }
         }
       ]
-    ]
+    ],
+    "icon": "./assets/icon.png"
   }
 }
