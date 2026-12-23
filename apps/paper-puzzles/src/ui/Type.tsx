@@ -17,6 +17,11 @@ const STYLES: Record<Variant, TextStyle> = {
   number: { fontFamily: font.serifMedium, fontSize: size.body, lineHeight: size.body * 1.2 },
 };
 
+/** How far each kind of text may grow with the phone's text size. Big headings are already big. */
+const GROWTH: Record<Variant, number> = { masthead: 1.1, headline: 1.2, title: 1.25, body: 1.4, bodyItalic: 1.4, label: 1.4, number: 1.4 };
+/** The most that reading text grows. Layouts that must fit the screen use it to leave room. */
+export const MAX_TEXT_GROWTH = 1.4;
+
 interface Props extends TextProps {
   variant?: Variant;
   tone?: Tone;
@@ -25,5 +30,5 @@ interface Props extends TextProps {
 /** The only way text is put on screen. Four sizes, two families. */
 export function Type({ variant = 'body', tone = 'text', style, ...rest }: Props) {
   const { c } = useTheme();
-  return <RNText maxFontSizeMultiplier={1.4} {...rest} style={[STYLES[variant], { color: c[tone] }, style]} />;
+  return <RNText maxFontSizeMultiplier={GROWTH[variant]} {...rest} style={[STYLES[variant], { color: c[tone] }, style]} />;
 }

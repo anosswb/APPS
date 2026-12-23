@@ -35,7 +35,7 @@ export function LevelStrip({ level, relief }: { level: number; relief: number })
                 {n}
               </Type>
             </View>
-            <Type variant="label" tone={here ? 'text' : 'muted'} style={styles.size}>
+            <Type variant="label" tone={here ? 'text' : 'muted'} style={styles.size} maxFontSizeMultiplier={1.2}>
               {spec.boss ? t.home.big : `${spec.n}×${spec.n}`}
             </Type>
           </View>

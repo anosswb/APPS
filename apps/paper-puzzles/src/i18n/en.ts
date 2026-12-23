@@ -83,12 +83,12 @@ export const t = {
     look: 'Look again',
     week: 'This week',
     book: 'Free play · no clock, no ink limit',
-    bookTitle: (n: number) => `Puzzle No. ${n}`,
+    bookTitle: (n: number) => `Puzzle No.\u00a0${n}`,
     bookBlurb: (done: number) => (done === 0
         ? 'Your own pace, with hints when you want them. The first few teach you the game.'
         : `${done} solved. Just the puzzle and you, hints allowed. Every fifth one is a big one.`),
     open: 'Open',
-    play: (n: number) => `Play No. ${n}`,
+    play: (n: number) => `Play No.\u00a0${n}`,
     big: 'Big one',
     stripLabel: (n: number) => `You are on puzzle number ${n} of free play`,
     rules: 'How to play',
@@ -208,7 +208,7 @@ export const t = {
     next: 'Next puzzle',
     home: 'Back to the front page',
     seeYou: 'Come back tomorrow for a new one.',
-    keepGoing: (n: number) => `Keep going: Puzzle No. ${n}`,
+    keepGoing: (n: number) => `Keep going: Puzzle No.\u00a0${n}`,
     // the Hint button after a long pause with no mark
     hintNudge: 'Stuck? Hint',
     dailyDone: "That was today's puzzle. A new one comes tomorrow. Free play never runs out.",
@@ -233,14 +233,14 @@ export const t = {
     lead: 'The main game',
     second: 'Also on the clock',
     name: { race: 'Beat the clock', ink: 'One pot of ink' },
-    level: (n: number) => `No. ${n}`,
+    level: (n: number) => `No.\u00a0${n}`,
     deck: {
       ink: (tents: number, drops: number) =>
         `${tents} tents to pitch, ${drops} drops in the pot. Every tent costs a drop. Run dry and the page is lost.`,
       race: (time: string) => `Solve it before the clock runs out. You have ${time}.`,
     },
-    play: (n: number) => `Play No. ${n}`,
-    keepGoing: (n: number) => `Keep going: One pot of ink No. ${n}`,
+    play: (n: number) => `Play No.\u00a0${n}`,
+    keepGoing: (n: number) => `Keep going: One pot of ink No.\u00a0${n}`,
     run: (now: number, best: number) => (now > 0 ? `${now} ${now === 1 ? 'win' : 'wins'} in a row · best ${best}` : `Best run: ${best} in a row`),
     inkLeft: 'Ink',
     timeLeft: 'Clock',
@@ -250,8 +250,8 @@ export const t = {
     },
     kicker: 'Challenges',
     blurb: 'Two ways to test yourself. These can be lost, and you can always try again.',
-    open: { race: (n: number) => `Beat the clock · No. ${n}`, ink: (n: number) => `One pot of ink · No. ${n}` },
-    title: { race: (n: number) => `Beat the clock No. ${n}`, ink: (n: number) => `One pot of ink No. ${n}` },
+    open: { race: (n: number) => `Beat the clock · No.\u00a0${n}`, ink: (n: number) => `One pot of ink · No.\u00a0${n}` },
+    title: { race: (n: number) => `Beat the clock No.\u00a0${n}`, ink: (n: number) => `One pot of ink No.\u00a0${n}` },
     intro: {
       race: (time: string) => `Solve it before the clock runs out. You have ${time}. No hints here.`,
       ink: (drops: number, tents: number) =>
