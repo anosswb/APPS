@@ -4,8 +4,9 @@
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { t } from '../i18n/en';
+import { PRIVACY_URL, TERMS_URL } from '../links';
 import { PURCHASES_LIVE } from '../money/plus';
 import { font, onSky, radius, size, skyStops, space, type, fontLimit } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
@@ -17,6 +18,7 @@ export function Paywall({ top, bottom, onBuy, onLater, laterLabel }: { top: numb
   const c = useTheme();
   const [plan, setPlan] = useState<'yearly' | 'monthly'>('yearly');
   const s = c.sky.night;
+  const open = (url: string) => (url ? Linking.openURL(url) : Alert.alert(t.plus.title, t.plus.notPublished));
   const option = (id: 'yearly' | 'monthly', price: string, note?: string) => (
     <Pressable key={id} onPress={() => setPlan(id)} accessibilityRole="radio" accessibilityState={{ selected: plan === id }}
       style={[st.plan, { backgroundColor: plan === id ? c.raised : c.glass.fill, borderColor: plan === id ? c.blue : c.glass.edge }]}>
@@ -56,8 +58,8 @@ export function Paywall({ top, bottom, onBuy, onLater, laterLabel }: { top: numb
         <Text style={[st.small, { color: c.muted, textAlign: 'center' }]}>{t.plus.renews}</Text>
         <View style={st.links}>
           <Link label={t.plus.restore} muted onPress={() => {}} />
-          <Link label={t.plus.terms} muted onPress={() => {}} />
-          <Link label={t.plus.privacy} muted onPress={() => {}} />
+          <Link label={t.plus.terms} muted onPress={() => open(TERMS_URL)} />
+          <Link label={t.plus.privacy} muted onPress={() => open(PRIVACY_URL)} />
         </View>
       </ScrollView>
       <View style={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingHorizontal: space.m, paddingBottom: Math.max(bottom, space.m), paddingTop: space.s, gap: space.xs }}>
