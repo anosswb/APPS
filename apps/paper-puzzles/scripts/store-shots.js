@@ -181,7 +181,7 @@ async function compose(browser, html, width, height, file) {
     browser,
     `<div style="position:absolute;left:56px;top:0;bottom:0;width:540px;display:flex;flex-direction:column;justify-content:center;text-align:center">
        <div style="font:18px PPSans;letter-spacing:4px;text-transform:uppercase;color:${RED}">Tents and trees</div>
-       <div style="font:92px/1.1 PPSerif;letter-spacing:-1px;margin:6px 0 14px">Paper Pines</div>
+       <div style="font:80px/1.1 PPSerif;letter-spacing:-1px;margin:6px 0 14px">Paper Pines</div>
        <div style="border-top:5px solid ${INK};border-bottom:2px solid ${INK};height:13px"></div>
        <div style="font:32px PPItalic;margin-top:18px">One quiet logic puzzle a day</div>
      </div>
