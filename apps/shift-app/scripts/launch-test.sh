@@ -25,6 +25,9 @@ see() {
   for _ in $(seq 1 20); do
     dump
     grep -q -F "$1" "$OUT/ui.xml" && return 0
+    if grep -q "responding" "$OUT/ui.xml" && ! grep -q "Shift app isn" "$OUT/ui.xml"; then
+      adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+    fi
     alive || fail "the app died while waiting for '$1'"
     sleep 2
   done
@@ -53,6 +56,12 @@ PY
 }
 
 start() { adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
+
+# A slow emulator often shows "Pixel Launcher isn't responding" over the app. Hide such system boxes;
+# our own app not responding is still caught from the phone log at the end.
+adb shell settings put global hide_error_dialogs 1
+adb shell input keyevent KEYCODE_HOME
+sleep 20
 
 echo "Installing $APK"
 adb install -r "$APK" || exit 1
@@ -92,4 +101,5 @@ alive || fail "the app died"
 
 adb logcat -d -v brief > "$OUT/logcat.txt"
 if grep -E "FATAL EXCEPTION" -A 3 "$OUT/logcat.txt" | grep -q "$PKG"; then fail "a crash is in the phone log"; fi
+if grep -q "ANR in $PKG" "$OUT/logcat.txt"; then fail "the app stopped responding"; fi
 echo "==== THE APP RUNS: first pages, four tabs, small screen with the largest text ===="
