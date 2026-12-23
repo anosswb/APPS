@@ -48,6 +48,11 @@ tap_text() {
   local X=$(( (X1 + X2) / 2 )) Y=$(( (Y1 + Y2) / 2 ))
   adb shell input swipe $X $Y $X $Y 150
 }
+# Where things are, for reading a failure from the log: screen size, system bars, and each word's box.
+echo "==== screen and system bars ===="
+adb shell wm size; adb shell wm density
+adb shell dumpsys window 2>/dev/null | grep -E "type=(navigationBars|statusBars)" | head -6
+adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="[^"]\{1,60\}"[^>]*bounds="[^"]*"' | sed -E 's/ resource-id=.*bounds=/ /' | head -30
 # A fresh install opens the first-run guide: check it is there, then Skip and Start to reach the courts.
 if grep -q "Add everyone who is here" screen-text.txt; then
   echo "==== THE GUIDE IS ON THE SCREEN ===="
