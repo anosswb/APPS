@@ -5,6 +5,21 @@ set -u
 PKG=com.anosswb.dinkline
 APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
 echo "Installing $APK"
+# The size of the app's code (DEX). Google Play asks for shrinking above 10 MB.
+unzip -l "$APK" | awk '$4 ~ /^classes[0-9]*\.dex$/ { total += $1; n += 1 } END { printf "==== DEX: %d files, %.1f MB ====\n", n, total / 1000000 }'
+# Reads the screen into /sdcard/ui.xml. uiautomator fails while something on screen is still moving and keeps
+# the OLD file, so the file is removed first: a failed read is then empty, never an earlier screen.
+dump() {
+  local try OUT
+  for try in 1 2 3 4 5 6 7 8; do
+    adb shell rm -f /sdcard/ui.xml
+    OUT=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tr -d '\r')
+    case "$OUT" in *"dumped to"*) return 0 ;; esac
+    echo "screen read $try failed: $OUT"
+    sleep 2
+  done
+  return 1
+}
 adb install -r "$APK" || exit 1
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
@@ -19,7 +34,7 @@ grep -n -E "FATAL|AndroidRuntime|ReactNativeJS|SoLoader|UnsatisfiedLink|libc    
 echo "==== native crash report (empty when there was none) ===="
 grep -E "^F/|^A/|Abort message|JNI DETECTED|signal [0-9]+ \(SIG" logcat.txt | cut -c1-260 | head -120
 # What is written on the screen. The Courts screen ("OPEN PLAY") must be there, not a blank or an error screen.
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+dump || true
 adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="[^"]\{1,80\}"' | head -40 > screen-text.txt || true
 echo "==== words on the screen ===="
 cat screen-text.txt
@@ -32,7 +47,7 @@ fi
 tap_text() {
   local B=""
   for try in 1 2 3 4 5 6; do
-    adb shell uiautomator dump /sdcard/ui.xml 2>&1 | tail -1
+    dump
     B=$(adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o "text=\"$1[^\"]*\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
     [ -n "$B" ] && break
     sleep 2
@@ -48,29 +63,13 @@ tap_text() {
   local X=$(( (X1 + X2) / 2 )) Y=$(( (Y1 + Y2) / 2 ))
   adb shell input swipe $X $Y $X $Y 150
 }
-# Where things are, for reading a failure from the log: screen size, system bars, and each word's box.
-echo "==== screen and system bars ===="
-adb shell wm size; adb shell wm density
-adb shell dumpsys window 2>/dev/null | grep -m3 -E "type=navigationBars.*frame="
-adb shell dumpsys window 2>/dev/null | grep -m3 -E "NavigationBar0|mNavigationBar="
-echo "mainkeys=$(adb shell getprop qemu.hw.mainkeys)"
-adb shell dumpsys window windows | grep -E "Window #|mFrame=|frame=\[|mHasSurface" | head -60
-echo "---- input windows ----"
-adb shell dumpsys input | grep -E "name=.*(frame|touchableRegion)" | head -30
-echo "---- tap near the top of Next (y=576) ----"
-adb shell input swipe 160 576 160 576 150; sleep 3
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]\{1,60\}"' | head -12
-echo "---- tap Next in its middle again (y=599) ----"
-adb shell input swipe 160 599 160 599 150; sleep 3
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]\{1,60\}"' | head -12
-adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="[^"]\{1,60\}"[^>]*bounds="[^"]*"' | sed -E 's/ resource-id=.*bounds=/ /' | head -30
 # A fresh install opens the first-run guide: check it is there, then Skip and Start to reach the courts.
 if grep -q "Add everyone who is here" screen-text.txt; then
   echo "==== THE GUIDE IS ON THE SCREEN ===="
   # Walk through the pages like a person: tap Next until Start shows, then Start.
   STARTED=""
   for page in 1 2 3 4 5 6 7; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    dump || true
     if adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q 'text="Start'; then
       tap_text "Start" && STARTED=yes
       break
@@ -78,7 +77,7 @@ if grep -q "Add everyone who is here" screen-text.txt; then
     tap_text "Next" || true
     sleep 3
     # If the tap did not move the page, swipe left like a thumb would.
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    dump || true
     echo "---- page $page, words now ----"
     adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="[^"]\{1,60\}"' | head -12
     adb exec-out screencap -p > "guide-$page.png" || true
@@ -91,19 +90,22 @@ if grep -q "Add everyone who is here" screen-text.txt; then
   sleep 5
   # Still on the last page (the court setup)? Press Start again, up to 3 times.
   for again in 1 2 3; do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    dump || true
     adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q 'text="Set up your courts"' || break
     echo "---- still on the setup page, pressing Start again ($again) ----"
     tap_text "Start" || true
     sleep 4
   done
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  echo "==== app log about Start ===="
+  adb logcat -d -v brief | grep -E "ReactNativeJS|AndroidRuntime|Exception" | tail -30
+  adb shell dumpsys window | grep -m2 -E "mCurrentFocus|mFocusedApp"
+  dump || true
   adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="[^"]\{1,80\}"' | head -40 > screen-text.txt || true
   echo "==== words on the screen after the guide ===="
   cat screen-text.txt
   tap_text "Done" || true
   sleep 2
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  dump || true
 fi
 if ! grep -q -i "open play" screen-text.txt; then
   echo "==== THE APP IS OPEN BUT THE COURTS SCREEN IS NOT ON THE SCREEN ===="

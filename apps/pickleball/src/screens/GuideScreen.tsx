@@ -29,6 +29,7 @@ export function GuideScreen({ settings, onDone }: { settings: Settings; onDone: 
   const [setup, setSetup] = useState<Settings>(settings);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
+  useEffect(() => { console.log(`[guide] page ${page} mounted`); return () => console.log(`[guide] page ${page} effect ended`); }, [page]);
   const go = (i: number) => {
     setPage(i);
     scroller.current?.scrollTo({ x: i * width, animated: true });
@@ -71,7 +72,7 @@ export function GuideScreen({ settings, onDone }: { settings: Settings; onDone: 
         ))}
       </View>
       <View style={s.bottom}>
-        {page < PAGES - 1 ? <Button label={t.guide.next} kind="go" onPress={() => go(page + 1)} /> : <Button label={t.guide.start} kind="go" onPress={() => onDone(setup)} />}
+        {page < PAGES - 1 ? <Button label={t.guide.next} kind="go" onPress={() => go(page + 1)} /> : <Button label={t.guide.start} kind="go" onPress={() => { console.log(`[start] pressed page ${page}`); onDone(setup); console.log('[start] done'); }} />}
       </View>
     </View>
   );
