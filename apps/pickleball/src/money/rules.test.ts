@@ -1,4 +1,4 @@
-import { AD_GAP_MS, AD_MIN_GAME_MS, adAfterGame, courtsLocked, FREE_COURTS, ruleLocked } from './rules';
+import { AD_GAP_MS, AD_MIN_GAME_MS, adAfterGame, courtsLocked, FREE_COURTS, groupLocked, ruleLocked } from './rules';
 
 const MIN = 60_000;
 const game = (minutes: number, started = true) => ({ started, startedAt: 0, endedAt: minutes * MIN });
@@ -33,6 +33,13 @@ describe('iPhone unlock', () => {
     expect(courtsLocked('ios', true, true, 8)).toBe(false);
     expect(ruleLocked('ios', true, false, 'all-off')).toBe(false);
     expect(ruleLocked('ios', true, false, 'winners-split')).toBe(true);
+  });
+  it('one saved group is free, more is part of the unlock', () => {
+    expect(groupLocked('ios', true, false, 0)).toBe(false);
+    expect(groupLocked('ios', true, false, 1)).toBe(true);
+    expect(groupLocked('ios', true, true, 5)).toBe(false);
+    expect(groupLocked('ios', false, false, 5)).toBe(false);
+    expect(groupLocked('android', true, false, 5)).toBe(false);
   });
   it('Android never locks anything', () => {
     expect(courtsLocked('android', true, false, 8)).toBe(false);

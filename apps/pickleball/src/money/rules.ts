@@ -36,3 +36,10 @@ export function courtsLocked(platform: Platform, canSell: boolean, owned: boolea
 export function ruleLocked(platform: Platform, canSell: boolean, owned: boolean, rule: RotationRule): boolean {
   return platform === 'ios' && canSell && !owned && rule !== 'all-off';
 }
+
+/** Saving one group is free; several is part of the unlock (docs/money.md). Replacing a group is never locked. */
+export const FREE_GROUPS = 1;
+
+export function groupLocked(platform: Platform, canSell: boolean, owned: boolean, saved: number): boolean {
+  return platform === 'ios' && canSell && !owned && saved >= FREE_GROUPS;
+}

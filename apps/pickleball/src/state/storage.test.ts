@@ -62,6 +62,17 @@ describe('saved history', () => {
     expect(h.sessions).toHaveLength(1);
     expect(h.seen).toEqual(['host']);
   });
+  it('a version 1 history is upgraded with an empty group list, keeping its sessions', () => {
+    const old = { v: 1, sessions: [{ id: 'a', startedAt: 0, endedAt: 1, players: [], games: [] }], goals: [], seen: [] };
+    const out = parseHistory(JSON.stringify(old), 0);
+    expect(out.problem).toBeUndefined();
+    expect(out.history.sessions).toHaveLength(1);
+    expect(out.history.groups).toEqual([]);
+  });
+  it('saved groups are read back', () => {
+    const groups = [{ id: 'g1', name: 'Tuesday', names: ['Ana'] }];
+    expect(parseHistory(JSON.stringify({ v: 2, sessions: [], groups }), 0).history.groups).toEqual(groups);
+  });
   it('an older history without places and photos still loads', () => {
     const h = parseHistory(JSON.stringify({ v: 1, sessions: [], goals: [], seen: [] }), 0).history;
     expect(h.meta).toEqual({});

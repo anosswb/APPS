@@ -2,13 +2,15 @@
 // goals, awards already shown). Both versioned; old saves are upgraded by `migrate`, never dropped.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_GOALS, Goal } from '../logic/goals';
+import type { Group } from '../logic/groups';
 import type { SessionRecord } from '../logic/history';
 import { DEFAULT_SETTINGS, newSession, Session } from '../logic/session';
 
 const KEY = 'dinkline.session';
 const HISTORY_KEY = 'dinkline.history';
 export const SCHEMA = 3;
-export const HISTORY_SCHEMA = 1;
+/** 2: saved groups (23 Dec 2026). */
+export const HISTORY_SCHEMA = 2;
 
 export interface Prefs {
   haptics: boolean;
@@ -54,8 +56,10 @@ export interface History {
   meta: Record<string, PostMeta>;
   /** Places typed before, newest first, offered again. */
   places: string[];
+  /** Saved groups of regulars, newest first. */
+  groups: Group[];
 }
-export const emptyHistory = (now: number): History => ({ sessions: [], goals: DEFAULT_GOALS(now), seen: [], meta: {}, places: [] });
+export const emptyHistory = (now: number): History => ({ sessions: [], goals: DEFAULT_GOALS(now), seen: [], meta: {}, places: [], groups: [] });
 
 export const MAX_PLACE = 40;
 
@@ -111,7 +115,7 @@ export function parseHistory(raw: string | null, now: number): { history: Histor
   if (!raw) return { history: emptyHistory(now) };
   try {
     const data = JSON.parse(raw) as { v: number } & History;
-    if (data.v !== HISTORY_SCHEMA || !Array.isArray(data.sessions)) return { history: emptyHistory(now), problem: `unknown history version ${String(data.v)}` };
+    if ((data.v !== 1 && data.v !== HISTORY_SCHEMA) || !Array.isArray(data.sessions)) return { history: emptyHistory(now), problem: `unknown history version ${String(data.v)}` };
     return {
       history: {
         sessions: data.sessions,
@@ -119,6 +123,7 @@ export function parseHistory(raw: string | null, now: number): { history: Histor
         seen: Array.isArray(data.seen) ? data.seen : [],
         meta: data.meta && typeof data.meta === 'object' ? data.meta : {},
         places: Array.isArray(data.places) ? data.places : [],
+        groups: Array.isArray(data.groups) ? data.groups : [],
       },
     };
   } catch (e) {
