@@ -224,6 +224,7 @@ export const t = {
     restore: 'Restore purchases',
     terms: 'Terms',
     privacy: 'Privacy',
+    notPublished: 'This page is not published yet.',
     renews: 'Renews until you cancel in your App Store settings. Cancel any time.',
     locked: 'PLUS',
     lockedSub: 'Night, weekend and holiday pay, and the pay stub check, are in Plus.',
@@ -233,7 +234,7 @@ export const t = {
   },
   welcome: {
     title: 'Built for people who work shifts',
-    sub: 'No account. Nothing leaves your phone.',
+    sub: 'No account. Your shifts and pay stay on your phone.',
     points: [
       ['calendar', 'Mark your days', 'Tap a day: once for work, twice for rest. No fixed pattern needed.'],
       ['home', 'See when you rest', 'Today shows your next rest day and the time left in your shift.'],

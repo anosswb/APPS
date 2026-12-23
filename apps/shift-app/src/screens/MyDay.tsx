@@ -1,12 +1,13 @@
 /** My day: the 24 hours around a shift as one ring, then the times as plain lines, then the worker's own numbers. */
 import React, { useState } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { weekday } from '../core/dates';
 import { clock, dayLine, Habits } from '../core/dayline';
 import { dayOn, nextWorkDay, shiftMinutes, WorkDay } from '../core/days';
 import { t } from '../i18n/en';
+import { PRIVACY_URL, TERMS_URL } from '../links';
 import { FRESH, planOf, Saved } from '../store';
 import { font, radius, size, space, type, fontLimit } from '../theme/tokens';
 import { Look, useTheme } from '../theme/useTheme';
@@ -140,6 +141,8 @@ export function MyDay({ data, today, now, top, onChange }: { data: Saved; today:
           if (Platform.OS === 'web') return go();
           Alert.alert(t.myDay.eraseTitle, t.myDay.eraseBody, [{ text: t.myDay.cancel, style: 'cancel' }, { text: t.myDay.eraseYes, style: 'destructive', onPress: go }]);
         }} />
+        {PRIVACY_URL !== '' && <Link label={t.plus.privacy} muted onPress={() => Linking.openURL(PRIVACY_URL)} />}
+        {TERMS_URL !== '' && <Link label={t.plus.terms} muted onPress={() => Linking.openURL(TERMS_URL)} />}
       </Glass>
     </ScrollView>
   );
