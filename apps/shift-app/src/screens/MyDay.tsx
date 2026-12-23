@@ -88,7 +88,7 @@ export function MyDay({ data, today, now, top, onChange }: { data: Saved; today:
           </Svg>
           <View style={st.mid}>
             <Caps>{t.myDay.shift}</Caps>
-            <Text style={[st.midBig, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{`${short(line.clockIn)} – ${short(line.clockOut)}`}</Text>
+            <Text maxFontSizeMultiplier={1} style={[st.midBig, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{`${short(line.clockIn)} – ${short(line.clockOut)}`}</Text>
             <Text maxFontSizeMultiplier={fontLimit.tight} style={[st.midSmall, { color: c.muted }]}>{t.myDay.hours(Math.round(shiftMinutes(day) / 6) / 10)}</Text>
           </View>
         </View>
