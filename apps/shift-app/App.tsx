@@ -22,7 +22,8 @@ import { Today } from './src/screens/Today';
 import { Quiz, Result } from './src/screens/Onboarding';
 import { Paywall } from './src/screens/Paywall';
 import { Welcome } from './src/screens/Welcome';
-import { SELLS_PLUS } from './src/money/plus';
+import { PURCHASES_LIVE, SHOWS_PLUS } from './src/money/plus';
+import { entitled } from './src/money/purchases';
 import { schedule } from './src/notify';
 import { load, save, Saved } from './src/store';
 import { updateWidget } from './src/widget/sync';
@@ -51,6 +52,22 @@ function Shell() {
     return () => { clearInterval(id); sub.remove(); };
   }, []);
 
+  // A subscription can start or end outside the app: ask the store at start and once a day.
+  const loaded = data !== null;
+  const day = todayKey(now);
+  useEffect(() => {
+    if (!PURCHASES_LIVE || !loaded) return;
+    entitled().then((on) => {
+      if (on === null) return;
+      setData((d) => {
+        if (!d || d.plus === on) return d;
+        const next = { ...d, plus: on };
+        save(next);
+        return next;
+      });
+    });
+  }, [loaded, day]);
+
   // Notes and the home-screen widget follow the data, a moment after the last change.
   useEffect(() => {
     if (!data) return;
@@ -69,14 +86,14 @@ function Shell() {
     change({ ...data, book: markDay(data.book, key, next) });
   };
 
-  // First open: welcome, four questions, "here is your setup", then Plus on iPhone (with "Continue free"). Android goes straight in.
+  // First open: welcome, four questions, "here is your setup", then Plus when it is on sale (with "Continue free"). Otherwise straight in.
   if (!data.welcomed || showPlus) {
     const done = (next: Saved) => { setStage('welcome'); change({ ...next, welcomed: true }); };
     let page: React.ReactNode;
     if (showPlus) page = <Paywall top={insets.top} bottom={insets.bottom} onBuy={() => { change({ ...data, plus: true }); setShowPlus(false); }} onLater={() => setShowPlus(false)} laterLabel={t.plus.close} />;
     else if (stage === 'welcome') page = <Welcome top={insets.top} bottom={insets.bottom} onStart={() => setStage('quiz')} />;
     else if (stage === 'quiz') page = <Quiz data={data} top={insets.top} bottom={insets.bottom} onDone={(next) => { change(next); setStage('result'); }} />;
-    else if (stage === 'result') page = <Result data={data} top={insets.top} bottom={insets.bottom} onNext={() => (SELLS_PLUS ? setStage('paywall') : done(data))} />;
+    else if (stage === 'result') page = <Result data={data} top={insets.top} bottom={insets.bottom} onNext={() => (SHOWS_PLUS ? setStage('paywall') : done(data))} />;
     else page = <Paywall top={insets.top} bottom={insets.bottom} onBuy={() => done({ ...data, plus: true })} onLater={() => done(data)} />;
     return (
       <ThemeProvider theme={c}>

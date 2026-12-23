@@ -13,7 +13,7 @@ import { LogDay, PayNumbers, paydayFrom, payPlan, periodAround, rulesOf, Saved }
 import { font, size, space, type, fontLimit } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { AdSlot } from '../money/AdSlot';
-import { hasPlus, SELLS_PLUS } from '../money/plus';
+import { hasPlus, PLUS_PREVIEW, PURCHASES_LIVE } from '../money/plus';
 import { Caps, Field, Glass, GlassButton, GlassPill, Link, Segment, TimeField, Toggle } from '../ui/Bits';
 import { Text } from '../ui/Text';
 
@@ -255,7 +255,8 @@ export function Pay({ data, today, now, top, onChange, onPlus }: { data: Saved; 
           <Text style={[st.small, { color: c.textSoft }]}>{t.pay.paydayHelp}</Text>
         </View>
         <Text style={[st.small, { color: c.muted, marginTop: space.m }]}>{t.pay.note}</Text>
-        {SELLS_PLUS && data.plus && <Text style={[st.small, { color: c.green, marginTop: space.s }]}>{t.plus.have}</Text>}
+        {PURCHASES_LIVE && data.plus && <Text style={[st.small, { color: c.green, marginTop: space.s }]}>{t.plus.have}</Text>}
+        {PLUS_PREVIEW && <Link label={t.plus.see} onPress={onPlus} />}
       </Glass>
       <AdSlot />
     </ScrollView>
