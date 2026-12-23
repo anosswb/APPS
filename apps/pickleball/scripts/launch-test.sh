@@ -53,8 +53,15 @@ echo "==== screen and system bars ===="
 adb shell wm size; adb shell wm density
 adb shell dumpsys window 2>/dev/null | grep -m3 -E "type=navigationBars.*frame="
 adb shell dumpsys window 2>/dev/null | grep -m3 -E "NavigationBar0|mNavigationBar="
+echo "mainkeys=$(adb shell getprop qemu.hw.mainkeys)"
+adb shell dumpsys window windows | grep -E "Window #|mFrame=|frame=\[|mHasSurface" | head -60
+echo "---- input windows ----"
+adb shell dumpsys input | grep -E "name=.*(frame|touchableRegion)" | head -30
 echo "---- tap near the top of Next (y=576) ----"
 adb shell input swipe 160 576 160 576 150; sleep 3
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]\{1,60\}"' | head -12
+echo "---- tap Next in its middle again (y=599) ----"
+adb shell input swipe 160 599 160 599 150; sleep 3
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]\{1,60\}"' | head -12
 adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="[^"]\{1,60\}"[^>]*bounds="[^"]*"' | sed -E 's/ resource-id=.*bounds=/ /' | head -30
 # A fresh install opens the first-run guide: check it is there, then Skip and Start to reach the courts.
