@@ -29,9 +29,10 @@ Today the app shows **Google's test ads**. That is on purpose: tapping your own 
 ### To switch on the purchase (after the Apple account exists)
 1. App Store Connect › the app › **In-App Purchases › +** › **Non-Consumable** › product ID `full_edition` › price $4.99.
 2. revenuecat.com › new project › add the App Store app › **Entitlements › + › `full`** › attach the product › **Offerings › default** › one package with that product. Copy the public iOS key (`appl_…`).
-3. Claude adds `react-native-purchases` (excluded from Android), writes `src/money/purchases.ios.ts` against the interface in `purchases.ts`, and reads the key from `EXPO_PUBLIC_RC_IOS_KEY`.
+3. The code is written (`src/money/purchases.ios.ts`, tested with a pretend library; never run against Apple). Give the iOS build `EXPO_PUBLIC_RC_IOS_KEY=appl_…`. Without it, buying is off and nothing locks.
 4. Fill `LEGAL` in `src/config/money.ts` with the live Terms and Privacy pages.
-5. Test with a sandbox account: buy, delete the app, reinstall, Restore. Only then ship.
+5. The three products (`full_edition`, `ink_bottles_10`, `ink_bottles_30`) must all exist first: if the store does not offer all three, the app sells nothing and locks nothing.
+6. Test with a sandbox account: buy, delete the app, reinstall, Restore. Only then ship.
 
 ## Ink bottles (Anass, 21 Nov 2026) — built, buying switched OFF
 - Every player starts with **3 free bottles** (Android and iPhone). On a lost ink or clock puzzle, one bottle gives **3 more drops or 30 more seconds**, and the board stays as it is. Bottles have no limit per puzzle; videos still stop at 2. "Try again" stays free.
@@ -42,7 +43,7 @@ Today the app shows **Google's test ads**. That is on purpose: tapping your own 
 ### To switch on bottles (with the full edition, after the Apple account exists)
 1. App Store Connect › the app › **In-App Purchases › +** › **Consumable** › product ID `ink_bottles_10`, price $1.99. Again for `ink_bottles_30`, $4.99.
 2. RevenueCat › **Offerings** › add both products (no entitlement: they are consumables).
-3. Claude writes `bottlePrice` and `buyBottles` in `src/money/purchases.ios.ts` (same file as the full edition).
+3. The code is in the same file, ready.
 4. Sandbox test: buy, see the count go up, use a bottle, kill the app, reopen: the count is still right.
 
 ## Seeing the money screens without a phone
