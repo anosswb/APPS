@@ -1,35 +1,85 @@
-# Store listing draft — Dinkline (working title)
-Draft written 21 Nov 2026 by Claude. A native US English reader must check it before release (root rule). No claims about health, money or "official" rules. No other app or brand names.
+# Store listing — Dinkline (US English)
 
-## Name (30 characters max)
+Written 23 Dec 2026. Before release a native US English reader checks it (root rule). No claims about health,
+money or "official" rules. No other app or brand names. The name is not trademark-checked.
+The text and screenshots describe the app **with saved groups and "why you sat"** (pull request
+`pickleball/court-ready`): do not submit them before that is merged.
+
+## App Store (iPhone)
+**Name** (30 of 30)
+```
 Dinkline: Pickleball Open Play
+```
+**Subtitle** (27 of 30)
+```
+Paddle queue & score keeper
+```
+**Keywords** (no words from the name or subtitle, no spaces)
+```
+rotation,rack,court,line,waitlist,doubles,scoreboard,organizer,rally,sideout,club,dink,mixer,group
+```
 
-## Subtitle (iPhone, 30) / short description (Android, 80)
-- iPhone: Queue, courts and score
-- Android: Run pickleball open play from one phone: who's next, fair rotation, big score.
+## Google Play
+**Title** (30 of 30)
+```
+Dinkline: Pickleball Open Play
+```
+**Short description** (80 max)
+```
+Run pickleball open play from one phone: who's next, fair rotation, big score.
+```
 
-## Description
+## Long description (both stores, 4000 max)
+```
 Running open play shouldn't mean a whiteboard, a pile of paddles and "am I next?" every two minutes.
 
-Dinkline runs the line for you on one phone:
-- Add players as they arrive. Type a name, tap Return, next name.
-- When a court opens, the next four go on. Partners are mixed so the same pairs don't keep playing together.
-- Pick how people come off: all four off, winners stay, or winners split.
-- Keep score with big numbers you can read in the sun. Side-out or rally scoring, game to 11, 15 or 21. The app calls the score ("4-2-1") and tracks who serves.
-- Show the board: hold the phone up and everyone sees who's next.
-- Someone needs a break? Sit them out. They're back in line with one tap.
-- Made a mistake? Undo.
+Dinkline runs the line for you on one phone.
 
-No account. No sign-in. Everything stays on your phone. The screen stays on while you play.
+THE LINE
+• Add players as they arrive: type a name, tap Return, type the next.
+• The next four go on court. Partners are mixed so the same pairs don't keep playing together.
+• Choose who comes off: all four, winners stay, or winners split.
+• Tap a name to see why they are waiting.
+• Someone needs a break? Sit them out. One tap puts them back in line.
+• Made a mistake? Undo.
 
-## Keywords (iPhone, 100 characters, no spaces after commas)
-pickleball,open play,queue,rotation,paddle,stack,court,scorekeeper,score,round robin,dink,doubles
+SAVED GROUPS
+• Save your regulars. Next time, put the whole group in line and untick who is missing.
 
-## Screenshots (first three matter most)
-1. Courts screen with two painted courts and the line — caption: "Who's next? Everyone can see."
-2. Scorer at 6-4-2 — caption: "Big score. Right server. Every time."
-3. The board — caption: "Hold it up. No more 'am I next?'"
-4. Settings rotation rules — caption: "All off, winners stay or winners split."
+SCORE
+• Big numbers you can read from across the court.
+• Side-out or rally scoring, games to 11, 15 or 21.
+• Shows the score call and who is serving.
 
-## Not done yet
-Privacy policy page, terms, icon review, short video, iPhone screenshots sizes.
+SHOW THE BOARD
+• Hold up the phone and everyone sees who is next.
+
+AFTER YOU PLAY
+• Game lengths, top players and past sessions.
+• Add a group photo and share the day with your group.
+• Awards and goals for the person who runs the courts.
+
+No account. No sign-in. Your names and games stay on your phone. Dark and light looks, and the screen can
+stay on while you play.
+```
+Add this last line **on Google Play only**: `Free. A short ad can play after a game ends, never while you play or score.`
+
+When the iPhone unlock is switched on, add to the App Store text: `1 and 2 courts with all four off are free.
+Dinkline Full (one payment) opens up to 8 courts, the winners rules and more saved groups.`
+
+## Screenshots and captions
+Files: `docs/store-shots/ios/` (1320 × 2868, iPhone 6.9") and `docs/store-shots/play/` (1080 × 1920).
+Made from the app's web preview, so a real phone can differ a little (status bar, fonts). They show the two
+paid test fonts, which need app licences before release (`RIGHTS.md`).
+
+| # | File | Caption |
+|---|---|---|
+| 1 | `1-courts.png` | Two courts, one line, one phone |
+| 2 | `2-scorer.png` | Big score. Right server. |
+| 3 | `3-board.png` | Hold it up: who's next |
+| 4 | `4-players.png` | See why you're waiting |
+| 5 | `5-history.png` | Share the day with your group |
+
+## Still to do
+Put `privacy.md` and `terms.md` on a public web address, fill in the contact email, pick a category (Sports),
+answer the age rating and data forms (`docs/store.md`), check the name for trademarks.
