@@ -1,45 +1,103 @@
-# Store listing — Paper Pines (draft, 14 Nov 2026)
+# Store listing — Paper Pines (US English, 23 Dec 2026)
 
-**Not final.** Before use: check the name in both stores and the US trademark database, research the search words in the real US store search box, and have an American read every line.
+Ready to paste. Character counts were checked by script. Still to do before release: an American reads it once, and the name is checked in both stores and the US trademark database (not done).
 
-## App Store (iPhone)
-- **Name (30):** Paper Pines: Daily Logic Puzzle
-- **Subtitle (30):** One answer. Never a guess.
-- **Keyword field (100, to be researched):** `tents,trees,logic,puzzle,daily,brain,grid,nonogram,sudoku,paper,newspaper,calm,offline,no ads`
-- **Promotional text:** A quiet puzzle page for your phone. One new puzzle every day, a whole book of them after that, and hints that explain the thinking.
+No competitor names anywhere. No prices in titles or screenshots.
+
+## App Store (iPhone and iPad)
+- **Name** (28/30): Paper Pines: Tents and Trees
+- **Subtitle** (25/30): A calm daily logic puzzle
+- **Keywords** (98/100, words from the name and subtitle are not repeated): `brain,game,grid,camp,forest,deduction,riddle,mind,number,newspaper,relax,offline,clue,teaser,solve`
+- **Promotional text** (118/170): A quiet puzzle page for your phone. A new puzzle every day, a pot of ink to beat, and hints that explain the thinking.
+- **Category:** Games › Puzzle. Age rating: the lowest.
 
 ## Google Play
-- **Title (30):** Paper Pines: Daily Logic Puzzle
-- **Short description (80):** A calm tents-and-trees puzzle a day. One answer, no guessing, hints that explain.
+- **Title** (28/30): Paper Pines: Tents and Trees
+- **Short description** (79/80): A calm daily tents and trees puzzle. One answer, no guessing, hints that teach.
 
-## Description (both stores)
+## Long description — Google Play (1160/4000)
+```
 Paper Pines is a puzzle page for people who like to think in peace.
 
-Pitch one tent beside every tree. Tents never touch. The numbers tell you how many go in each row and column. That is all there is to learn, and there is always exactly one answer.
+Pitch one tent beside every tree. Tents never touch, not even at the corners. The numbers tell you how many tents go in each row and column. That is all there is to learn, and every puzzle has exactly one answer.
 
-WHAT MAKES IT DIFFERENT
-• Never a guess. Every puzzle can be solved by logic alone. We test this on every puzzle we make.
-• Hints that teach. Stuck? A hint shows the next step and tells you why it is true.
-• Nothing interrupts a puzzle. No pop-ups, no timers, no lives.
-• One puzzle for everyone, every day. Small on Monday, big on Sunday.
-• A whole book of puzzles that grow as you do, from 5 × 5 to 10 × 10.
-• Looks like the Sunday paper. Day and night versions.
-• Works offline. No account.
+WHAT IS ON THE PAGE
+• Today's puzzle. One a day, the same for everyone. Small on Monday, big on Sunday.
+• One pot of ink. Every tent you pitch uses a drop. Solve it before the pot runs dry.
+• Beat the clock. The same puzzle craft, against the time.
+• Free play. Numbered puzzles that grow as you do, with no clock and no ink limit.
+
+WHY IT FEELS DIFFERENT
+• Never a guess. Every puzzle can be solved by logic alone.
+• Hints that teach. In today's puzzle and free play, a hint shows the next step and says why it is true.
+• Nothing interrupts a puzzle. No pop-ups while you think, and no lives.
+• Looks like the Sunday paper, by day and by night.
+• No account. You can play offline.
 
 FAIR AND SIMPLE
-The daily puzzle, the last seven days, all hints and the first part of the book are free.
-[iPhone] One purchase unlocks everything else. No subscription, and no ads at all.
-[Android] Free with a few ads between puzzles, never during one.
+Paper Pines is free. It has ads between some puzzles, never during one. You can choose to watch a short video to open an older day or to get more ink or time. All hints are free.
+```
 
-## First three screenshots (captions)
-1. "One answer. Never a guess." — a half-solved grid
-2. "Hints that explain why" — the hint note under the grid
-3. "A new puzzle every day" — the front page, with the SOLVED stamp
+## Description — App Store, with purchases switched on (1239/4000)
+Use this only if the full edition and the ink bottles are live in the same version.
+```
+Paper Pines is a puzzle page for people who like to think in peace.
+
+Pitch one tent beside every tree. Tents never touch, not even at the corners. The numbers tell you how many tents go in each row and column. That is all there is to learn, and every puzzle has exactly one answer.
+
+WHAT IS ON THE PAGE
+• Today's puzzle. One a day, the same for everyone. Small on Monday, big on Sunday.
+• One pot of ink. Every tent you pitch uses a drop. Solve it before the pot runs dry.
+• Beat the clock. The same puzzle craft, against the time.
+• Free play. Numbered puzzles that grow as you do, with no clock and no ink limit.
+
+WHY IT FEELS DIFFERENT
+• Never a guess. Every puzzle can be solved by logic alone.
+• Hints that teach. In today's puzzle and free play, a hint shows the next step and says why it is true.
+• Nothing interrupts a puzzle. No pop-ups while you think, and no lives.
+• Looks like the Sunday paper, by day and by night.
+• No account. You can play offline.
+
+FAIR AND SIMPLE
+Today's puzzle, the last seven days, all hints and the first 30 puzzles of free play are free. One purchase, not a subscription, opens all of free play and every past puzzle. Ink bottles are an optional extra for the ink and clock puzzles. There are no ads.
+```
+
+## Description — App Store, with purchases still off (1032/4000)
+```
+Paper Pines is a puzzle page for people who like to think in peace.
+
+Pitch one tent beside every tree. Tents never touch, not even at the corners. The numbers tell you how many tents go in each row and column. That is all there is to learn, and every puzzle has exactly one answer.
+
+WHAT IS ON THE PAGE
+• Today's puzzle. One a day, the same for everyone. Small on Monday, big on Sunday.
+• One pot of ink. Every tent you pitch uses a drop. Solve it before the pot runs dry.
+• Beat the clock. The same puzzle craft, against the time.
+• Free play. Numbered puzzles that grow as you do, with no clock and no ink limit.
+
+WHY IT FEELS DIFFERENT
+• Never a guess. Every puzzle can be solved by logic alone.
+• Hints that teach. In today's puzzle and free play, a hint shows the next step and says why it is true.
+• Nothing interrupts a puzzle. No pop-ups while you think, and no lives.
+• Looks like the Sunday paper, by day and by night.
+• No account. You can play offline.
+
+FAIR AND SIMPLE
+Paper Pines is free, with no ads and no purchases.
+```
+
+## Screenshot captions (first 5, in order)
+1. One answer. Never a guess.
+2. Hints that explain why
+3. One pot of ink. Make it last.
+4. A new puzzle every day
+5. Stamped: solved
+
+The pictures are in `docs/store-shots/`.
 
 ## Review notes for Apple
-No login. The app works fully without a purchase. Notifications are optional, local only (no push), one a day at most, and asked for in the app before the system prompt. The full edition is a one-time non-consumable reached from the front page link "The full edition". Every puzzle is generated on the device and verified to have a single logical solution. The newspaper look, the hint explanations and all drawings and sounds are our own.
+No login. The app works fully without a purchase. Notifications are optional and local only (no push), at most one a day, and asked for in the app before the system prompt. Every puzzle is generated on the device and checked by a logic solver to have one answer that can be reached without guessing. What sets it apart from other tents puzzles: a newspaper look, hints that explain the step, and the ink and clock puzzles. The drawings and sounds are our own.
 
-## Open points
-- Name: only a web search was done.
-- Keywords: guesses until checked in the store search box.
-- The two fairness lines must match what each build really does.
+## Search words: what we know
+- 23 Dec 2026, US App Store search "tents and trees puzzle": one established app (4.55 stars, 549 ratings) and several new ones with almost no ratings. So the title carries "Tents and Trees".
+- "paper pines": no app with that name in the first 5 results.
+- The keyword field is a first guess. Change it after the first 30 days of real search numbers.
