@@ -56,7 +56,7 @@ Lines: Android `--banner 1.5` (careful) and `--banner 3` (good), `--rew 0 --inte
 | Domain for the privacy page | $0 to $15 a year |
 | Hidden cost | Time: store pages change, and each change breaks a reader that someone must fix |
 
-In the careful case the iPhone money barely covers Apple's fee. To make $1,000 a month from Android ads alone it would take about 1,100 to 6,000 new installs every day.
+In the careful case the iPhone money barely covers Apple's fee. To make $1,000 a month from Android ads alone it would take about 1,100 to 6,300 new installs every day.
 
 ## Checked against the rules
 - playbook/08: banner only, away from buttons; no ad that blocks or surprises; consent form before ads in Europe.
