@@ -54,3 +54,6 @@
 | 2026-11-21 | Bottles have no limit per puzzle; videos stay at 2 | A player who pays or saved bottles should be able to finish. Videos cost us nothing, so they keep a limit | Claude |
 | 2026-12-23 | The Sunday puzzle stays 10 x 10 on small phones. On screens under 400 wide it uses the side margins too: squares are 32 points at 360 wide (was 30) | Looked at it at 360 wide: the grid and numbers read clearly and a tap is well over the 24-point minimum. A 9 x 9 for small phones would give those players a different puzzle from everyone else and change the daily seed | Claude (Anass asked to decide it by looking) |
 | 2026-12-23 | With large phone text, big headings grow less than reading text, the board gives up some height, and the puzzle page scrolls when the words do not fit | At the largest size the words under an ink or clock puzzle were hidden behind the Undo bar with no way to reach them | Claude |
+| 2026-12-23 | Store title "Paper Pines: Tents and Trees" | The search people type is "tents and trees puzzle"; the old draft title was also over 30 characters | Claude |
+| 2026-12-23 | iPhone purchases use RevenueCat, and sell nothing unless the store offers all three products | A lock must never have no way through it | Claude (plan from `docs/money.md`) |
+| 2026-12-23 | Ads are capped at content rating G | The store rating is the lowest one | Claude |
