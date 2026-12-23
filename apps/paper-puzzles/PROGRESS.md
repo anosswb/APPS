@@ -67,28 +67,33 @@ Path: `CHEATSHEET.md` at the repo root. Anass said "choose the best app and star
 
 - **Ink bottles** built: 3 free, used on the lost screen, a shop page with 10 for $1.99 and 30 for $4.99 (iPhone, switched off until the Apple account). Save format version 10. 107 tests green. Seen in the browser with the pretend shop: lose, use 3 bottles, run out, "Get ink bottles", buy 30, back to the same board with 30 bottles.
 
-## Not checked (needs a real phone)
-**The reminder has never run on a phone.** The rules are tested and the code compiles against the real library, but no real note has been seen. Steps to try it: `docs/builds.md`. · 
-**The ads code has never run on a phone.** It compiles against the real library; the first test build will show if ads load and close properly. · 
-**The sounds: nobody has heard them yet.** Listen for: the pencil tick 20 times in a row (annoying?), the tent tap (hollow?), the stamp (does it sound like a stamp on a phone speaker?). · 
-Touch feel and drag on a real screen · haptics · the stamp animation on device · font loading speed · Android back button · small phones (360 dp) and very large text.
+## Phone tests so far (Anass, Android)
+Seen working on his phone: the app opens and does not close, touch and play ("I love it"), the new sounds, the ads (test ads). After the 14, 15, 16 and 17 Nov builds he reported what to change, and it was changed. On 23 Dec 2026: "all good", "I love it".
+
+## Not checked
+- **On a real phone:** the daily reminder (does the note come, how late, does a tap open today's puzzle; steps in `docs/builds.md`) · the ink bottles and the foldable layout (built 21 Nov, no report on them) · TalkBack · the phone's largest font size · a real small phone (360 wide) · a real foldable or tablet.
+- **On iPhone:** nothing has run. No iPhone build has been made (needs the Apple account).
+- **Name:** stores and US trademarks not checked.
+- **Numbers:** the difficulty time limits and the challenge starting numbers are guesses until real players exist.
 
 ## Decided by Anass
 - 13 Nov 2026: the newspaper look is approved (from screenshots).
+- 13 Nov to 21 Nov 2026: the rest of his calls are in `DECISIONS.md`.
 
 ## Waiting for Anass
-1. Get the test app on your phone (steps in `docs/builds.md`). Say what feels wrong: touch, sounds, ads, the reminder.
-2. Is the name "Paper Pines" OK as a working title?
+1. **Google Play account** ($25 once). It starts the closed test: 12 testers for 14 days.
+2. Is "Paper Pines" the final name? (working title today)
+3. A support email address for the store page and the privacy page (a new one, not a private one).
+4. AdMob account and three IDs (steps in `docs/money.md`). Test ads until then.
+5. Optional: a free PostHog key, to count how many players come back (steps in `docs/numbers.md`).
+6. Later, for iPhone: Apple account ($99 a year).
 
 ## Next (in order)
-1. Fixes from Anass's phone test (look, feel, sounds).
-2. Try TalkBack on the test phone; try the phone's largest font size (the app caps text growth at 1.4×, never tried).
-3. Decide if a 10 × 10 Sunday is too small on a small phone (30-point squares at 360 wide). If yes: make Sunday 9 × 9 on narrow screens.
-4. Turn the numbers on (PostHog key, steps in `docs/numbers.md`).
-5. Real AdMob IDs (steps in `docs/money.md`), after the test build shows test ads working.
-6. The iPhone purchase adapter (steps in `docs/money.md`), after the Apple account exists.
-7. Name check in the stores and trademark databases; privacy and terms pages; store listing.
-8. Android closed test (12 testers, 14 days) as soon as the Play account exists.
+1. Small phones and very large text on every screen; decide the 10 x 10 Sunday question.
+2. Store listing, screenshots, feature graphic, privacy and terms pages.
+3. iPhone purchase code behind `src/money/purchases.ts`, switched off.
+4. Release check and a new test APK.
+5. After the accounts exist: name check, host the two pages, real AdMob IDs, store forms, closed test.
 
 ## Blocked
 - Paid store accounts (Anass decides when).
