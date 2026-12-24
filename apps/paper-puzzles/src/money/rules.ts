@@ -5,6 +5,7 @@ import {
   AD_MIN_GAP_MS,
   AD_QUIET_START_MS,
   AD_WINS_IN_A_ROW,
+  BOTTLE_VIDEOS_A_DAY,
   FREE_ARCHIVE_DAYS,
   FREE_BOOK_PUZZLES,
   MoneyMode,
@@ -92,4 +93,9 @@ export function interstitialDue(mode: MoneyMode, finished: number, now: number, 
   if (finished < AD_AFTER_PUZZLES) return false;
   if (now - m.firstOpenAt < AD_QUIET_START_MS) return false;
   return now - m.lastAdAt >= AD_MIN_GAP_MS;
+}
+
+/** Android: may the front page offer a bottle for a video? Only when the player is running low. */
+export function bottleVideoOpen(mode: MoneyMode, bottles: number, videosToday: number): boolean {
+  return mode === 'ads' && bottles < 3 && videosToday < BOTTLE_VIDEOS_A_DAY;
 }

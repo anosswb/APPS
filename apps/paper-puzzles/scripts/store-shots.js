@@ -38,7 +38,7 @@ function partly(puzzle, keep) {
 const scatter = (i) => (i * 37 + 11) % 100 < 58;
 
 const daily = dailyPuzzle(TODAY);
-const ink = challengePuzzle('ink', 23);
+const ink = challengePuzzle('ink', 19);
 const inkMarks = partly(ink, scatter);
 const tents = ink.solution.filter(Boolean).length;
 const lastTent = daily.solution.lastIndexOf(true) >= 0 ? daily.solution.lastIndexOf(true) : daily.solution.lastIndexOf(1);
@@ -47,7 +47,10 @@ function save(extra) {
   const solved = {};
   for (const d of [1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23]) solved[`2026-12-${String(d).padStart(2, '0')}`] = { ms: 150000, hints: 0 };
   return {
-    schema: 10,
+    schema: 11,
+    tokens: 24,
+    run: { days: 6, last: '2026-12-23', forgiven: '' },
+    desk: { day: TODAY, done: { ink: 1, any: 1 }, paid: false, doubled: false, videos: 0 },
     settings: { theme: 'light', haptics: true, sound: false },
     book: { level: 14, relief: 0, solved: 13, fast: 0 },
     daily: solved,
@@ -56,15 +59,15 @@ function save(extra) {
     money: { fullEdition: false, unlockedDays: [], lastAdAt: 0, firstOpenAt: 1 },
     stats: { on: false, id: '0'.repeat(32) },
     reminder: { on: false, time: 'noon', asked: true },
-    challenge: { race: { level: 9, factor: 3 }, ink: { level: 23, slack: 4 } },
-    records: { best: {}, race: { streak: 0, best: 0 }, ink: { streak: 5, best: 11 } },
+    challenge: { race: { level: 9, factor: 3 }, ink: { level: 19, slack: 4 } },
+    records: { best: {}, race: { streak: 0, best: 0 }, ink: { streak: 3, best: 8 } },
     runs: {},
     bottles: 3,
     ...extra,
   };
 }
 
-const openDaily = (p) => p.getByRole('button', { name: /^(Start|Keep going)$/ }).first().click();
+const openDaily = (p) => p.getByText('The Thursday puzzle').first().click();
 const halfDone = { games: { [daily.id]: { marks: partly(daily, scatter), ms: 90000, hints: 0 } } };
 
 const SCENES = {
@@ -80,11 +83,12 @@ const SCENES = {
   ink: {
     caption: 'One pot of ink. Make it last.',
     save: {
-      runs: { ink: { level: 23, room: tents + 4, marks: inkMarks, ms: 60000, used: inkMarks.filter((m) => m === 2).length, extra: 0, continues: 0, failed: false, lossCounted: false } },
+      runs: { ink: { level: 19, room: tents + 4, marks: inkMarks, ms: 60000, used: inkMarks.filter((m) => m === 2).length, extra: 0, continues: 0, failed: false, lossCounted: false } },
     },
-    run: (p) => p.getByRole('button', { name: /Play No.\s23/ }).click(),
+    run: (p) => p.getByRole('button', { name: /Play No.\s19/ }).click(),
   },
-  calendar: { caption: 'A new puzzle every day', save: {}, run: (p) => p.getByRole('button', { name: 'Past puzzles' }).click() },
+  front: { caption: 'Win a puzzle. Draw a postcard.', save: {}, run: async () => {} },
+  album: { caption: 'Fill your album', save: { challenge: { race: { level: 9, factor: 3 }, ink: { level: 86, slack: 4 } } }, run: (p) => p.getByRole('button', { name: 'Album' }).click() },
   solved: {
     caption: 'Stamped: solved',
     // every square is filled but one tent, which is then pitched with two taps, as a player would
@@ -106,11 +110,12 @@ const SCENES = {
 };
 
 /** name: the picture's size in pixels, the room left for the caption and the margins, and the screen it shows */
+const PHONE = ['front', 'solve', 'ink', 'hint', 'album'];
 const SIZES = {
-  phone: { w: 1080, h: 1920, cap: 300, pad: 72, view: 390, scenes: Object.keys(SCENES) },
-  iphone: { w: 1290, h: 2796, cap: 400, pad: 86, view: 430, scenes: Object.keys(SCENES) },
-  foldable: { w: 1768, h: 2208, cap: 340, pad: 112, view: 712, scenes: ['solve', 'ink', 'solved'] },
-  ipad13: { w: 2064, h: 2752, cap: 400, pad: 128, view: 900, scenes: ['solve'] },
+  phone: { w: 1080, h: 1920, cap: 300, pad: 72, view: 390, scenes: PHONE },
+  iphone: { w: 1290, h: 2796, cap: 400, pad: 86, view: 430, scenes: PHONE },
+  foldable: { w: 1768, h: 2208, cap: 340, pad: 112, view: 712, scenes: ['front', 'solve', 'album'] },
+  ipad13: { w: 2064, h: 2752, cap: 400, pad: 128, view: 900, scenes: ['front'] },
 };
 
 async function appShot(browser, url, scene, size) {
@@ -156,12 +161,12 @@ async function compose(browser, html, width, height, file) {
   const browser = await chromium.launch();
   fs.mkdirSync(out, { recursive: true });
   let board = null;
-  for (const [device, size] of Object.entries(SIZES)) {
+  // the devices do not depend on each other, so they are made side by side
+  const make = async ([device, size]) => {
     let number = 0;
     for (const key of size.scenes) {
       const scene = SCENES[key];
       const shot = await appShot(browser, url, scene, size);
-      if (device === 'iphone' && key === 'solved') board = shot.board;
       const type = Math.round(Math.min(size.cap * 0.27, size.w * 0.062));
       await compose(
         browser,
@@ -175,7 +180,9 @@ async function compose(browser, html, width, height, file) {
         `${device}-${++number}-${key}.png`,
       );
     }
-  }
+  };
+  await Promise.all(Object.entries(SIZES).map(make));
+  board = (await appShot(browser, url, SCENES.solved, SIZES.iphone)).board;
   // Google Play feature graphic: the masthead of the paper, and a solved board from the app.
   await compose(
     browser,

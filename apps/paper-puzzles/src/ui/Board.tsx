@@ -7,6 +7,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { font, hairline } from '../theme/tokens';
 import { Grass, Tent, Tree } from './Glyphs';
 import { Type } from './Type';
+import { Pop } from './Pop';
 import { useScreenReader } from './useScreenReader';
 
 interface Props {
@@ -26,6 +27,8 @@ interface Props {
   overLines?: Line[];
   onStrokeStart?: (cell: number) => void;
   onStrokeMove?: (cell: number) => void;
+  /** a row or column number was tapped */
+  onLine?: (kind: 'row' | 'col', index: number) => void;
 }
 
 export function boardMetrics(n: number, width: number): { cell: number; edge: number } {
@@ -34,7 +37,7 @@ export function boardMetrics(n: number, width: number): { cell: number; edge: nu
 }
 
 /** The puzzle grid with its numbers. It only draws and reports touches; the screen decides what a touch means. */
-export function Board({ puzzle, marks, width, locked, focus, because, line, problems, overLines, onStrokeStart, onStrokeMove }: Props) {
+export function Board({ puzzle, marks, width, locked, focus, because, line, problems, overLines, onStrokeStart, onStrokeMove, onLine }: Props) {
   const { c } = useTheme();
   // With a screen reader on, every square is its own button and the drag layer is taken away.
   const reader = useScreenReader();
@@ -83,10 +86,13 @@ export function Board({ puzzle, marks, width, locked, focus, because, line, prob
     const over = !!overLines?.some((l) => l.kind === kind && l.index === index);
     const lit = line?.kind === kind && line.index === index;
     return (
-      <View
+      <Pressable
         key={`${kind}${index}`}
         accessible={reader}
+        accessibilityRole={reader && have === want ? 'button' : undefined}
         accessibilityLabel={reader ? t.game.lineCount(kind, index + 1, want, have) : undefined}
+        onPress={() => onLine?.(kind, index)}
+        disabled={locked}
         style={[
           styles.count,
           kind === 'row' ? { width: edge, height: cell } : { width: cell, height: edge },
@@ -100,7 +106,7 @@ export function Board({ puzzle, marks, width, locked, focus, because, line, prob
         >
           {want}
         </Type>
-      </View>
+      </Pressable>
     );
   };
 
@@ -141,7 +147,9 @@ export function Board({ puzzle, marks, width, locked, focus, because, line, prob
                     {puzzle.trees[i] ? (
                       <Tree size={glyph} color={c.pine} />
                     ) : mark === TENT ? (
-                      <Tent size={glyph} color={c.accent} paper={bg ?? c.surface} />
+                      <Pop>
+                        <Tent size={glyph} color={c.accent} paper={bg ?? c.surface} />
+                      </Pop>
                     ) : mark === GRASS ? (
                       <Grass size={glyph} color={c.muted} />
                     ) : null}

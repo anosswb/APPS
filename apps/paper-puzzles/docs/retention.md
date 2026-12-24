@@ -50,10 +50,27 @@ A hint is always free. It first checks for a mistake ("these tents touch"), then
    - **Stops by itself:** notes are planned one week ahead each time the app is opened. A player who stays away for a week hears nothing more. A puzzle page that keeps knocking gets deleted.
    - **A tap on the note opens today's puzzle** directly.
    - Rules in `src/reminder/plan.ts` (tested); phone code in `src/reminder/reminders.native.ts`.
-No streak counter that can be "lost".
 
 ## Numbers and events (planned; needs analytics, see PROGRESS)
 The one number: puzzles finished on day 1 (target 4+). Also: tutorial puzzles finished, day-1/7/30 return, hints per puzzle by grade, puzzles abandoned by Book number (to find bad puzzles), daily started and finished.
+
+## The hidden algorithm (24 Dec 2026) *(built, `src/game/flow.ts` and `next.ts`, tested)*
+Anass: "make a good hidden algorithm that keeps people playing". The player never sees it. It chooses the next puzzle and the room, only between attempts:
+| What it sees | What it does |
+|---|---|
+| Levels 1 to 3 | A big pot and a long clock, so the first wins come fast |
+| 2 losses in a row on a level | The next try is a gentler puzzle |
+| 3 or more | Gentler and one size smaller |
+| 5 wins in a row | The next puzzle is one step tougher |
+| 3 days away | A gentler puzzle and more room on the first one back |
+| Every win / loss | Room gets a little tighter / looser, near two wins in three (as before) |
+It never makes a loss on purpose, and it never looks at ads or money. All limits are guesses until real players exist (`challenge_end` now carries `ease`).
+
+## What pulls a player to the next level (24 Dec 2026) *(built)*
+- **Postcards** (`postcards.ts`, `ui/Postcard.tsx`): each won ink level draws one of ten layers; the rest shows in pencil. Twelve scenes, then new drawings. A finished card pays 5 tokens and goes in the album.
+- **Tokens:** 1 for a solve, +1 with no help, +1 for 9 x 9 and up. Spent only in ink and clock puzzles: 3 shows a tent, 5 gives 2 drops or 20 seconds. Never sold. Hints stay free in the daily puzzle and free play. A win with tokens moves on but does not tighten the room or add to the win run.
+- **Three assignments a day** pay one ink bottle. **Job titles** from Paperboy to Publisher, one bottle each.
+- **Days in a row,** with one missed day a week forgiven. No message ever says it was lost.
 
 ## The line we do not cross (checked)
 No lives, no timers on screen, no paid random rewards, no guilt texts, no ad over a puzzle, no difficulty raised to sell anything.

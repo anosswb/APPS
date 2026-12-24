@@ -1,10 +1,11 @@
-import { afterGame, AdMood, archiveLocked, bookLocked, bottleShopOpen, freshMood, goodMoment, interstitialDue, MoneyState, oldestFreeDay, puzzlesFinished } from '../rules';
+import {
+  bottleVideoOpen, afterGame, AdMood, archiveLocked, bookLocked, bottleShopOpen, freshMood, goodMoment, interstitialDue, MoneyState, oldestFreeDay, puzzlesFinished } from '../rules';
 
 const MIN = 60 * 1000;
 const base: MoneyState = { fullEdition: false, unlockedDays: [], lastAdAt: 0, firstOpenAt: 0 };
 const today = '2026-12-20';
 const play = (...results: boolean[]): AdMood => results.reduce(afterGame, freshMood());
-const happy = play(true, true, true);
+const happy = play(true, true, true, true, true);
 
 describe('past puzzles', () => {
   test('today and the six days before it are always open', () => {
@@ -59,15 +60,16 @@ describe('full-screen ads come only at a good moment', () => {
     expect(goodMoment(freshMood())).toBe(false);
     expect(goodMoment(play(true))).toBe(false);
     expect(goodMoment(play(true, true))).toBe(false);
-    expect(goodMoment(play(true, true, true))).toBe(true);
+    expect(goodMoment(play(true, true, true, true))).toBe(false);
+    expect(goodMoment(play(true, true, true, true, true))).toBe(true);
     expect(interstitialDue('ads', 20, late, base, play(true))).toBe(false);
   });
 
   test('never after a loss, nor on the first win after a loss', () => {
-    expect(goodMoment(play(true, true, false))).toBe(false);
-    expect(goodMoment(play(false, false, true))).toBe(false);
-    expect(goodMoment(play(false, false, true, true))).toBe(true);
-    expect(goodMoment(play(true, false, true, true))).toBe(true);
+    expect(goodMoment(play(true, true, true, true, false))).toBe(false);
+    expect(goodMoment(play(true, true, false, false, true))).toBe(false);
+    expect(goodMoment(play(true, false, false, true, true))).toBe(true);
+    expect(goodMoment(play(true, true, false, true, true))).toBe(true);
   });
 
   test('after an ad the count starts again', () => {
@@ -88,9 +90,9 @@ describe('full-screen ads', () => {
     expect(puzzlesFinished({ book: 1, ink: 5, race: 3 })).toBe(6);
   });
 
-  test('never before six puzzles are finished', () => {
-    expect(interstitialDue('ads', 5, late, base, happy)).toBe(false);
-    expect(interstitialDue('ads', 6, late, base, happy)).toBe(true);
+  test('never before twenty levels are finished (Anass, 24 Dec 2026)', () => {
+    expect(interstitialDue('ads', 19, late, base, happy)).toBe(false);
+    expect(interstitialDue('ads', 20, late, base, happy)).toBe(true);
   });
 
   test('never in the first ten minutes after the first opening', () => {
@@ -113,4 +115,11 @@ describe('ink bottle shop', () => {
     expect(bottleShopOpen('ads', true)).toBe(false);
     expect(bottleShopOpen('none', true)).toBe(false);
   });
+});
+
+test('a bottle for a video: Android only, when low, twice a day', () => {
+  expect(bottleVideoOpen('ads', 0, 0)).toBe(true);
+  expect(bottleVideoOpen('ads', 3, 0)).toBe(false);
+  expect(bottleVideoOpen('ads', 0, 2)).toBe(false);
+  expect(bottleVideoOpen('iap', 0, 0)).toBe(false);
 });

@@ -1,4 +1,5 @@
 /** What is kept on the phone, and how an old save is read safely after an update. */
+import { Desk, FREE_TOKENS, freshDesk, Run, TaskKind } from '../game/career';
 import { ChallengeKind, ChallengeRun, ChallengeSave, freshChallenges, INK, RACE } from '../game/challenge';
 import { freshRecords, Records } from '../game/records';
 import { FREE_BOTTLES } from '../config/money';
@@ -6,8 +7,8 @@ import { MoneyState } from '../money/rules';
 import { DEFAULT_REMINDER_TIME, REMINDER_HOURS, ReminderState } from '../reminder/plan';
 import { ThemeChoice } from '../theme/ThemeContext';
 
-/** 2: added settings.sound · 3: added money · 4: added stats · 5: added reminder · 6: book.fast, relief may be negative · 7: challenge · 8: records · 9: runs (challenges in progress) · 10: ink bottles */
-export const SCHEMA = 10;
+/** 2: added settings.sound · 3: added money · 4: added stats · 5: added reminder · 6: book.fast, relief may be negative · 7: challenge · 8: records · 9: runs (challenges in progress) · 10: ink bottles · 11: career (days in a row, assignments, tokens), losses per challenge level */
+export const SCHEMA = 11;
 
 export interface GameSave {
   marks: number[];
@@ -41,8 +42,14 @@ export interface Save {
   runs: Partial<Record<ChallengeKind, ChallengeRun>>;
   /** ink bottles the player holds: free ones at the start, more bought on iPhone */
   bottles: number;
+  /** won with every solved puzzle, spent on help in the challenges */
+  tokens: number;
   /** the daily note: off until the player says yes */
   reminder: ReminderState;
+  /** days in a row with a solved puzzle */
+  run: Run;
+  /** today's three assignments */
+  desk: Desk;
 }
 
 function randomId(): string {
@@ -66,6 +73,9 @@ export function freshSave(now: number = Date.now()): Save {
     records: freshRecords(),
     runs: {},
     bottles: FREE_BOTTLES,
+    tokens: FREE_TOKENS,
+    run: { days: 0, last: '', forgiven: '' },
+    desk: freshDesk(),
   };
 }
 
@@ -77,7 +87,7 @@ function isObject(x: unknown): x is Record<string, unknown> {
 export function migrate(raw: unknown, now: number = Date.now()): Save {
   const base = freshSave(now);
   if (!isObject(raw)) return base;
-  const out: Save = { ...base, settings: { ...base.settings }, book: { ...base.book }, money: { ...base.money, unlockedDays: [] }, stats: { ...base.stats }, reminder: { ...base.reminder }, challenge: { race: { ...base.challenge.race }, ink: { ...base.challenge.ink } }, records: freshRecords(), runs: {} };
+  const out: Save = { ...base, settings: { ...base.settings }, book: { ...base.book }, money: { ...base.money, unlockedDays: [] }, stats: { ...base.stats }, reminder: { ...base.reminder }, challenge: { race: { ...base.challenge.race }, ink: { ...base.challenge.ink } }, records: freshRecords(), runs: {}, run: { ...base.run }, desk: freshDesk() };
   if (isObject(raw.settings)) {
     const s = raw.settings;
     if (s.theme === 'system' || s.theme === 'light' || s.theme === 'dark') out.settings.theme = s.theme;
@@ -125,10 +135,12 @@ export function migrate(raw: unknown, now: number = Date.now()): Save {
     const { race, ink } = raw.challenge;
     if (isObject(race)) {
       if (typeof race.level === 'number' && race.level >= 1) out.challenge.race.level = Math.floor(race.level);
+      if (count(race.fails)) out.challenge.race.fails = Math.floor(race.fails);
       if (typeof race.factor === 'number' && Number.isFinite(race.factor)) out.challenge.race.factor = Math.min(RACE.max, Math.max(RACE.min, race.factor));
     }
     if (isObject(ink)) {
       if (typeof ink.level === 'number' && ink.level >= 1) out.challenge.ink.level = Math.floor(ink.level);
+      if (count(ink.fails)) out.challenge.ink.fails = Math.floor(ink.fails);
       if (typeof ink.slack === 'number' && Number.isFinite(ink.slack)) out.challenge.ink.slack = Math.min(INK.max, Math.max(INK.min, Math.round(ink.slack)));
     }
   }
@@ -155,6 +167,20 @@ export function migrate(raw: unknown, now: number = Date.now()): Save {
   }
   // A save from before bottles existed gets the free ones too.
   if (typeof raw.bottles === 'number' && Number.isFinite(raw.bottles) && raw.bottles >= 0) out.bottles = Math.min(9999, Math.floor(raw.bottles));
+  if (count(raw.tokens)) out.tokens = Math.min(99999, Math.floor(raw.tokens));
+  const day = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  if (isObject(raw.run) && count(raw.run.days) && day(raw.run.last)) {
+    out.run = { days: Math.floor(raw.run.days), last: raw.run.last, forgiven: day(raw.run.forgiven) ? raw.run.forgiven : '' };
+  }
+  if (isObject(raw.desk) && day(raw.desk.day) && isObject(raw.desk.done)) {
+    const d = raw.desk;
+    const done: Partial<Record<TaskKind, number>> = {};
+    for (const kind of ['daily', 'ink', 'race', 'free', 'clean', 'any'] as const) {
+      const n = (d.done as Record<string, unknown>)[kind];
+      if (count(n)) done[kind] = Math.floor(n);
+    }
+    out.desk = { day: raw.desk.day, done, paid: d.paid === true, doubled: d.doubled === true, videos: count(d.videos) ? Math.floor(d.videos) : 0 };
+  }
   out.schema = SCHEMA;
   return out;
 }
@@ -168,5 +194,5 @@ function readRun(raw: unknown): ChallengeRun | null {
   if (!count(level) || level < 1 || !count(room) || room <= 0 || !count(ms) || !count(used) || !count(extra) || !count(continues)) return null;
   if (!Array.isArray(marks) || marks.length > 400 || !marks.every((m) => m === 0 || m === 1 || m === 2)) return null;
   if (typeof failed !== 'boolean' || typeof lossCounted !== 'boolean') return null;
-  return { level: Math.floor(level), room, marks: marks as number[], ms, used: Math.floor(used), extra, continues: Math.floor(continues), failed, lossCounted };
+  return { level: Math.floor(level), ease: typeof raw.ease === 'number' && [-1, 0, 1, 2].includes(raw.ease) ? raw.ease : 0, room, marks: marks as number[], ms, used: Math.floor(used), extra, continues: Math.floor(continues), failed, lossCounted, tools: count(raw.tools) ? Math.floor(raw.tools) : 0 };
 }

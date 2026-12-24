@@ -108,10 +108,10 @@ describe('reading a save', () => {
     const fresh = freshSave(NOW).challenge;
     expect(migrate({ schema: 6, book: { level: 20, relief: -1, solved: 19, fast: 1 } }, NOW).challenge).toEqual(fresh);
     const s = freshSave(NOW);
-    s.challenge = { race: { level: 9, factor: 1.61 }, ink: { level: 4, slack: 2 } };
+    s.challenge = { race: { level: 9, fails: 2, factor: 1.61 }, ink: { level: 4, fails: 0, slack: 2 } };
     expect(migrate(JSON.parse(JSON.stringify(s)), NOW).challenge).toEqual(s.challenge);
     const broken = { challenge: { race: { level: 0, factor: 99 }, ink: { level: 3.7, slack: -4 } } };
-    expect(migrate(broken, NOW).challenge).toEqual({ race: { level: 1, factor: 4 }, ink: { level: 3, slack: 1 } });
+    expect(migrate(broken, NOW).challenge).toEqual({ race: { level: 1, fails: 0, factor: 4 }, ink: { level: 3, fails: 0, slack: 1 } });
   });
 
   test('a version 7 save gets empty bests; saved ones survive; broken ones are dropped', () => {
@@ -146,7 +146,7 @@ describe('reading a save', () => {
 });
 
 describe('a challenge in progress (version 9)', () => {
-  const run = { level: 4, room: 9, marks: [0, 2, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ms: 41000, used: 7, extra: 0, continues: 0, failed: false, lossCounted: false };
+  const run = { level: 4, ease: 1, room: 9, marks: [0, 2, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ms: 41000, used: 7, extra: 0, continues: 0, failed: false, lossCounted: false, tools: 2 };
 
   test('the ink used and the board survive a save and a reload', () => {
     const s = freshSave(NOW);
@@ -180,5 +180,34 @@ describe('ink bottles (version 10)', () => {
     expect(migrate({ ...s, bottles: 0 }, NOW).bottles).toBe(0);
     expect(migrate({ ...s, bottles: -5 }, NOW).bottles).toBe(3);
     expect(migrate({ ...s, bottles: 'lots' }, NOW).bottles).toBe(3);
+  });
+});
+
+describe('the career (version 11)', () => {
+  test('days in a row and today\'s assignments survive a reload', () => {
+    const s = freshSave(NOW);
+    s.tokens = 14;
+    s.run = { days: 6, last: '2026-12-23', forgiven: '2026-12-20' };
+    s.desk = { day: '2026-12-23', done: { daily: 1, any: 3 }, paid: true, doubled: false, videos: 1 };
+    const back = migrate(JSON.parse(JSON.stringify(s)), NOW);
+    expect(back.tokens).toBe(14);
+    expect(back.run).toEqual(s.run);
+    expect(back.desk).toEqual(s.desk);
+  });
+
+  test('an old save starts a fresh desk and keeps everything else', () => {
+    const { run, desk, tokens, ...rest } = freshSave(NOW);
+    const back = migrate(JSON.parse(JSON.stringify({ ...rest, schema: 10, bottles: 12, book: { level: 20, relief: 0, solved: 19, fast: 0 } })), NOW);
+    expect(back.run).toEqual(run);
+    expect(back.desk).toEqual(desk);
+    expect(back.tokens).toBe(tokens);
+    expect(back.bottles).toBe(12);
+    expect(back.book.solved).toBe(19);
+  });
+
+  test('broken values are ignored', () => {
+    const back = migrate({ run: { days: -3, last: 'soon' }, desk: { day: 'today', done: 5 } }, NOW);
+    expect(back.run.days).toBe(0);
+    expect(back.desk.day).toBe('');
   });
 });

@@ -13,16 +13,21 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MONEY_MODE } from './src/config/money';
 import { bookPuzzle } from './src/game/book';
 import { Month, monthOf } from './src/game/archive';
-import { ChallengeKind, challengePuzzle, inkDrops, raceLimitMs } from './src/game/challenge';
+import { ChallengeKind } from './src/game/challenge';
+import { totalSolved } from './src/game/career';
+import { nextChallenge } from './src/game/next';
 import { dailyPuzzle, dateKey, keyToDate } from './src/game/daily';
 import { t } from './src/i18n/en';
 import { ads } from './src/money/ads';
+import { CardWon } from './src/ui/CardWon';
+import { DeskNote } from './src/ui/DeskNote';
 import { purchases } from './src/money/purchases';
 import { adMood } from './src/money/mood';
 import { bookLocked, bottleShopOpen, interstitialDue, puzzlesFinished } from './src/money/rules';
 import { planReminders, shouldAsk } from './src/reminder/plan';
 import { ReminderAsk } from './src/reminder/ReminderAsk';
 import { reminders } from './src/reminder/reminders';
+import { Album } from './src/screens/Album';
 import { Archive } from './src/screens/Archive';
 import { FullEdition } from './src/screens/FullEdition';
 import { Game } from './src/screens/Game';
@@ -42,6 +47,7 @@ type Route =
   | { name: 'daily'; key: string; back?: Route }
   | { name: 'archive'; month: Month }
   | { name: 'settings' }
+  | { name: 'album' }
   | { name: 'licenses' }
   | { name: 'full'; back: Route }
   | { name: 'book'; level: number; relief: number }
@@ -164,12 +170,15 @@ function Screens() {
     else if (route.name === 'full') count('full_edition_view', { from: route.back.name === 'archive' ? 'calendar' : 'home' });
   }, [route.name]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A challenge is fixed when the attempt starts: which puzzle (the hidden algorithm, flow.ts) and how much room.
+  // A half-played attempt comes back exactly as it was.
+  const attempt = useMemo(() => (route.name === 'challenge' ? nextChallenge(save, route.kind, today) : null), [route]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const puzzle = useMemo(() => {
     if (route.name === 'daily') return dailyPuzzle(route.key);
     if (route.name === 'book') return bookPuzzle(route.level, route.relief);
-    if (route.name === 'challenge') return challengePuzzle(route.kind, route.level);
-    return null;
-  }, [route]);
+    return attempt?.puzzle ?? null;
+  }, [route, attempt]);
 
   const keep = useCallback(
     (game: GameSave) => {
@@ -178,21 +187,8 @@ function Screens() {
     [puzzle, store],
   );
 
-  // A challenge attempt left half-way is picked up again exactly as it was (same pot, same clock).
-  const challengeRun = useMemo(() => {
-    if (route.name !== 'challenge' || !puzzle) return undefined;
-    const run = save.runs[route.kind];
-    return run && run.level === route.level && run.marks.length === puzzle.n * puzzle.n ? run : undefined;
-  }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // A challenge: the clock or the pot is fixed when the attempt starts, from what the algorithm allows this player.
-  const challengeRoom = useMemo(() => {
-    if (route.name !== 'challenge' || !puzzle) return 0;
-    if (challengeRun) return challengeRun.room;
-    return route.kind === 'race'
-      ? raceLimitMs(puzzle.n, puzzle.grade, save.challenge.race.factor)
-      : inkDrops(puzzle.solution.filter(Boolean).length, save.challenge.ink.slack);
-  }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
+  const challengeRun = attempt?.run;
+  const challengeRoom = attempt?.room ?? 0;
 
   const openChallenge = useCallback(
     (kind: ChallengeKind, attempt = 0) => {
@@ -205,7 +201,7 @@ function Screens() {
     [save.challenge, save.seenRules, store],
   );
   useEffect(() => {
-    if (route.name === 'challenge' && puzzle) count('challenge_start', { kind: route.kind, level: route.level, size: puzzle.n, grade: puzzle.grade, room: route.kind === 'race' ? challengeRoom / 1000 : challengeRoom });
+    if (route.name === 'challenge' && puzzle) count('challenge_start', { kind: route.kind, level: route.level, size: puzzle.n, grade: puzzle.grade, room: route.kind === 'race' ? challengeRoom / 1000 : challengeRoom, ease: attempt?.ease });
   }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // "Keep playing" in a challenge: one optional video. If no video is ready the player keeps going anyway:
@@ -250,7 +246,23 @@ function Screens() {
     else setRoute({ name: 'book', level: save.book.level, relief: save.book.relief });
   }, [bookIsLocked, maybeAd, save.book.level, save.book.relief]);
 
-  const nextChallenge = useCallback(
+  // A video the player chose to watch. If none is ready they are not made to wait.
+  const watchFor = useCallback(async (from: 'double' | 'desk') => {
+    const result = await ads.showRewarded();
+    count('bottle_video', { from, result });
+    return result !== 'dismissed';
+  }, []);
+  // Puzzles solved when this page was opened: the solved page shows its pay only for a fresh solve.
+  const solvedAtOpen = useMemo(() => totalSolved(save), [route]); // eslint-disable-line react-hooks/exhaustive-deps
+  const deskNote = <DeskNote fresh={totalSolved(save) > solvedAtOpen} onVideo={MONEY_MODE === 'ads' ? () => watchFor('double') : undefined} />;
+
+  // Back to the front page after a won puzzle: the same ad rules as "Next". Never after the daily puzzle.
+  const doneHome = useCallback(async () => {
+    await maybeAd();
+    setRoute({ name: 'home' });
+  }, [maybeAd]);
+
+  const goNextChallenge = useCallback(
     async (kind: ChallengeKind) => {
       await maybeAd();
       openChallenge(kind);
@@ -271,6 +283,8 @@ function Screens() {
         onLicenses={() => setRoute({ name: 'licenses' })}
       />
     );
+  } else if (route.name === 'album') {
+    screen = <Album onExit={() => setRoute({ name: 'home' })} />;
   } else if (route.name === 'licenses') {
     screen = <Licenses onExit={() => setRoute({ name: 'settings' })} />;
   } else if (route.name === 'archive') {
@@ -295,9 +309,12 @@ function Screens() {
         alreadySolved={!!save.daily[route.key]}
         afterLine={route.key === today ? t.game.dailyDone : undefined}
         afterExtra={
-          route.key === today && (askResult || shouldAsk(save.reminder, reminders.available(), solvedToday)) ? (
-            <ReminderAsk result={askResult} time={save.reminder.time} onAnswer={(yes) => void answerReminder(yes)} />
-          ) : null
+          <>
+            {deskNote}
+            {route.key === today && (askResult || shouldAsk(save.reminder, reminders.available(), solvedToday)) ? (
+              <ReminderAsk result={askResult} time={save.reminder.time} onAnswer={(yes) => void answerReminder(yes)} />
+            ) : null}
+          </>
         }
         nextLabel={t.challenge.keepGoing(save.challenge.ink.level)}
         onNext={() => openChallenge('ink')}
@@ -322,6 +339,8 @@ function Screens() {
         initial={save.games[puzzle.id]}
         bestBefore={save.records.best[String(puzzle.n)]}
         showLegend={route.level <= 3}
+        afterExtra={deskNote}
+        onDone={() => void doneHome()}
         onKeep={keep}
         onSolved={(ms, hints) => {
           store.finishBook(puzzle.id, hints, ms);
@@ -343,12 +362,20 @@ function Screens() {
         puzzle={puzzle}
         title={t.challenge.title[kind](route.level)}
         challenge={{ kind, room: challengeRoom }}
+        reward={kind === 'ink' ? <CardWon level={route.level} width={280} /> : undefined}
+        afterExtra={deskNote}
+        onDone={() => void doneHome()}
         initial={challengeRun ? { marks: challengeRun.marks, ms: challengeRun.ms, hints: 0 } : undefined}
         resume={challengeRun}
         bottles={save.bottles}
         onBottle={() => store.changeBottles(-1)}
+        tokens={save.tokens}
+        onSpend={(n, what) => {
+          store.spendTokens(n);
+          count('token_spent', { kind, what });
+        }}
         onShop={bottleShopOpen(MONEY_MODE, canSell) ? () => setRoute({ name: 'full', back: route }) : undefined}
-        onKeepRun={(run) => store.keepRun(kind, run ? { ...run, level: route.level, room: challengeRoom } : null)}
+        onKeepRun={(run) => store.keepRun(kind, run ? { ...run, level: route.level, room: challengeRoom, ease: attempt?.ease ?? 0 } : null)}
         bestBefore={save.records.best[String(puzzle.n)]}
         afterLine={save.records[kind].streak >= 2 ? t.records.run(save.records[kind].streak, save.records[kind].best) : undefined}
         canContinue={MONEY_MODE === 'ads'}
@@ -356,17 +383,17 @@ function Screens() {
         onRetry={() => setRoute({ ...route, attempt: route.attempt + 1 })}
         onLost={(right, total, ms) => {
           adMood.game(false);
-          store.finishChallenge(kind, false, false);
+          store.finishChallenge(kind, false, false, puzzle.n);
           count('challenge_end', { kind, result: 'lost', level: route.level, size: puzzle.n, grade: puzzle.grade, seconds: ms / 1000, closeness: Math.round((right / total) * 100) });
         }}
         nextLabel={t.challenge.next[kind]}
         onKeep={() => {}}
         onSolved={(ms, _hints, helped) => {
           adMood.game(true);
-          store.finishChallenge(kind, true, helped, kind === 'race' ? { n: puzzle.n, ms } : undefined);
+          store.finishChallenge(kind, true, helped, puzzle.n, kind === 'race' ? ms : undefined);
           count('challenge_end', { kind, result: 'won', level: route.level, size: puzzle.n, grade: puzzle.grade, seconds: ms / 1000, closeness: 100, helped });
         }}
-        onNext={() => void nextChallenge(kind)}
+        onNext={() => void goNextChallenge(kind)}
         onExit={() => setRoute({ name: 'home' })}
         onRules={() => setRoute({ name: 'rules', back: route })}
       />
@@ -378,8 +405,10 @@ function Screens() {
         onDaily={() => setRoute({ name: 'daily', key: today })}
         onBook={openBook}
         onChallenge={openChallenge}
+        onBottleVideo={() => void watchFor('desk').then((ok) => ok && store.videoBottle('desk'))}
         onRules={() => setRoute({ name: 'rules', back: { name: 'home' } })}
         onArchive={() => setRoute({ name: 'archive', month: monthOf(today) })}
+        onAlbum={() => setRoute({ name: 'album' })}
         onSettings={() => setRoute({ name: 'settings' })}
         onFullEdition={canSell ? () => setRoute({ name: 'full', back: { name: 'home' } }) : undefined}
         bookIsLocked={bookIsLocked}

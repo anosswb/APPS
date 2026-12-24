@@ -5,8 +5,8 @@ import { TENT } from '../types';
 describe('challenge modes', () => {
   test('a new player starts with a lot of room', () => {
     const c = freshChallenges();
-    expect(c.race).toEqual({ level: 1, factor: RACE.start });
-    expect(c.ink).toEqual({ level: 1, slack: INK.start });
+    expect(c.race).toEqual({ level: 1, fails: 0, factor: RACE.start });
+    expect(c.ink).toEqual({ level: 1, fails: 0, slack: INK.start });
     const spec = challengeSpec(1);
     // first race: 5 x 5 gentle, two and a half minutes
     expect(raceLimitMs(spec.n, spec.grade, c.race.factor)).toBe(150000);
@@ -19,13 +19,13 @@ describe('challenge modes', () => {
     const lost = afterRace({ level: 3, factor: 2 }, false);
     expect(lost.level).toBe(3);
     expect(lost.factor).toBeCloseTo(2.4);
-    expect(afterInk({ level: 3, slack: 3 }, true)).toEqual({ level: 4, slack: 2 });
-    expect(afterInk({ level: 3, slack: 3 }, false)).toEqual({ level: 3, slack: 5 });
+    expect(afterInk({ level: 3, slack: 3 }, true)).toEqual({ level: 4, fails: 0, slack: 2 });
+    expect(afterInk({ level: 3, slack: 3 }, false)).toEqual({ level: 3, fails: 1, slack: 5 });
   });
 
   test('a win with extra time or ink moves on but does not tighten', () => {
-    expect(afterRace({ level: 3, factor: 2 }, true, true)).toEqual({ level: 4, factor: 2 });
-    expect(afterInk({ level: 3, slack: 3 }, true, true)).toEqual({ level: 4, slack: 3 });
+    expect(afterRace({ level: 3, factor: 2 }, true, true)).toEqual({ level: 4, fails: 0, factor: 2 });
+    expect(afterInk({ level: 3, slack: 3 }, true, true)).toEqual({ level: 4, fails: 0, slack: 3 });
   });
 
   test('the room never leaves its limits', () => {

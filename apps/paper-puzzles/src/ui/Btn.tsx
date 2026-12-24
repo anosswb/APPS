@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { useTheme } from '../theme/ThemeContext';
 import { hairline, radius, space, tapMin } from '../theme/tokens';
+import { Token } from './Glyphs';
 import { Type } from './Type';
 
 interface Props {
@@ -11,15 +12,19 @@ interface Props {
   kind?: 'ink' | 'outline' | 'quiet';
   disabled?: boolean;
   style?: ViewStyle;
+  /** price in tokens, shown with a coin after the label */
+  cost?: number;
+  /** read aloud instead of the label */
+  spoken?: string;
 }
 
 /** Ink = the one main action on a screen. Outline = second choice. Quiet = small tools. */
-export function Btn({ label, onPress, kind = 'ink', disabled, style }: Props) {
+export function Btn({ label, onPress, kind = 'ink', disabled, style, cost, spoken }: Props) {
   const { c } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken ?? label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -33,9 +38,15 @@ export function Btn({ label, onPress, kind = 'ink', disabled, style }: Props) {
         style,
       ]}
     >
-      <Type variant={kind === 'quiet' ? 'label' : 'number'} tone={kind === 'ink' ? 'onPrimary' : 'text'}>
+      <Type variant={kind === 'quiet' ? 'label' : 'number'} tone={kind === 'ink' ? 'onPrimary' : 'text'} style={styles.label}>
         {label}
       </Type>
+      {cost ? (
+        <View style={styles.cost}>
+          <Token size={13} color={c.accent} paper={c.bg} />
+          <Type variant="label">{`${cost}`}</Type>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -48,5 +59,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  label: { textAlign: 'center' },
+  cost: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   quiet: { paddingHorizontal: space.m, minHeight: tapMin },
 });
