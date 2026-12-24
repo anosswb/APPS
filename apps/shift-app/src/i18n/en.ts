@@ -99,7 +99,7 @@ export const t = {
     start: 'Starts',
     end: 'Ends',
     ownTimes: 'Times for this day only',
-    why: 'WHY IT IS OFF',
+    why: 'IT IS ALSO',
     tags: { vacation: 'Vacation', sick: 'Sick', holiday: 'Holiday' },
     tagLetter: { vacation: 'V', sick: 'S', holiday: 'H' },
     holidayPay: 'Paid holiday',
@@ -139,7 +139,7 @@ export const t = {
     other: 'Choose another',
     names: { D: 'Day', N: 'Night', S: 'Swing', X: '24 hours', O: 'Rest' },
     on: (name: string) => `Pattern on: ${name}`,
-    ownName: 'my own',
+    ownName: 'My own',
   },
   paint: { saved: 'Days marked', open: 'Mark days', title: 'Pick one, then tap or drag over the days', done: 'Done', empty: 'Your calendar is empty. Mark a few days, or fill it with a pattern.' },
   share: {

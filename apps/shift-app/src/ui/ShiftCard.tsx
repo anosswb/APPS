@@ -79,7 +79,7 @@ export function ShiftCard({ data, today, now, onChange, onDay }: { data: Saved; 
   const editor = typing !== null && (
     <View>
       <TimeField label={t.shift.startedAt} value={typing} onChange={setTyping} />
-      <View style={st.line}><Link label={t.pay.cancel} muted onPress={() => setTyping(null)} /><Link label={t.pay.save} onPress={() => clockIn(typing, shiftKey)} /></View>
+      <View style={st.line}><Link label={t.pay.cancel} muted onPress={() => setTyping(null)} /><Link label={t.pay.save} onPress={() => clockIn(typing, typing <= minutes ? today : shiftKey)} /></View>
     </View>
   );
 
@@ -157,7 +157,7 @@ export function ShiftCard({ data, today, now, onChange, onDay }: { data: Saved; 
       {editor || (free && (
         <>
           {started && <GlassPill icon="login" label={t.shift.useTime(clock(n.day.start).text)} onPress={() => clockIn(n.day.start, shiftKey)} />}
-          <GlassPill icon="login" tone={started ? 'plain' : 'green'} label={t.shift.inBtn} right={clock(minutes).text} onPress={() => clockIn(minutes)} />
+          {shiftKey === today && <GlassPill icon="login" tone={started ? 'plain' : 'green'} label={t.shift.inBtn} right={clock(minutes).text} onPress={() => clockIn(minutes)} />}
           <Link label={t.shift.earlier} muted onPress={() => setTyping(wrap(started ? n.day.start : minutes))} />
         </>
       ))}

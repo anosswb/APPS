@@ -2,12 +2,11 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { addDays, weekday } from '../core/dates';
-import { DEFAULT_TIMES } from '../core/days';
 import { Preset, PRESETS } from '../core/presets';
 import { anchorFor, patternDay, ShiftCode } from '../core/rotation';
 import { done, tick } from '../feel';
 import { t } from '../i18n/en';
-import { mainCode, planOf, Saved } from '../store';
+import { mainCode, planOf, Saved, timesFor } from '../store';
 import { font, radius, size, space, type } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { Caps, Chip, GlassPill, Link, TimeField } from '../ui/Bits';
@@ -37,14 +36,13 @@ export function PatternSheet({ data, today, onChange, onClose }: { data: Saved; 
   const [at, setAt] = useState(data.pattern ? patternDay(data.pattern, today) : 0);
   const main = cycle ? mainCode(cycle) : 'D';
   const codes = cycle ? ([...new Set(cycle)].filter((x) => x !== 'O') as Exclude<ShiftCode, 'O'>[]) : [];
-  const [times, setTimes] = useState<Partial<Record<ShiftCode, { start: number; end: number }>>>(() => Object.fromEntries(data.types.map((x) => [x.id, { start: x.start, end: x.end }])));
-  const timeOf = (x: ShiftCode) => times[x] ?? (x === main && data.pattern ? data.shift : DEFAULT_TIMES[x] ?? data.shift);
+  const [times, setTimes] = useState<Partial<Record<ShiftCode, { start: number; end: number }>>>(() => (data.pattern ? { ...Object.fromEntries(data.types.map((x) => [x.id, { start: x.start, end: x.end }])), [mainCode(data.pattern.cycle)]: data.shift } : {}));
+  const usualHours = ((data.shift.end - data.shift.start + 1440) % 1440 || 1440) / 60;
+  const timeOf = (x: ShiftCode) => times[x] ?? timesFor(data, cycle ?? [x], usualHours)[x] ?? data.shift;
 
   const pick = (p: Preset) => {
     tick(); setCycle(p.cycle); setId(p.id); setAt(0); setBuilding(false);
-    // Eight and ten hour patterns start at the usual time and end when their hours are done.
-    const m = mainCode(p.cycle);
-    if (p.hours < 12) setTimes({ ...times, [m]: { start: data.shift.start, end: (data.shift.start + p.hours * 60) % 1440 } });
+    setTimes(timesFor(data, p.cycle, p.hours));
   };
   const next = useMemo<Saved | null>(() => {
     if (!cycle || cycle.length === 0) return null;
@@ -60,7 +58,7 @@ export function PatternSheet({ data, today, onChange, onClose }: { data: Saved; 
       foot={next && cycle!.includes('O') ? <GlassPill solid icon="check" label={t.pattern.use} onPress={() => { done(); onChange(next, t.pattern.used); onClose(); }} /> : undefined}>
       {!cycle && !building && (
         <>
-          <Pressable onPress={() => { setBuilding(true); setCycle([]); setId('own'); }} accessibilityRole="button" style={[st.item, { borderColor: c.blue, backgroundColor: c.blueWash }]}>
+          <Pressable onPress={() => { setBuilding(true); setCycle([]); setTimes({}); setId('own'); }} accessibilityRole="button" style={[st.item, { borderColor: c.blue, backgroundColor: c.blueWash }]}>
             <Text style={[st.name, { color: c.text }]}>{t.pattern.own}</Text>
             <Text style={[st.about, { color: c.textSoft }]}>{t.pattern.ownSub}</Text>
           </Pressable>

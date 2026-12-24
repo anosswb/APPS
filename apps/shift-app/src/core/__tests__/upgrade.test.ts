@@ -1,6 +1,6 @@
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(), setItem: jest.fn(() => Promise.resolve()) }));
 import { goalOf, liveOf, openShifts, worthOf } from '../../earn';
-import { FRESH, FRESH_PAY, migrate, payPlan, planOf, markDays, Saved } from '../../store';
+import { FRESH, FRESH_PAY, migrate, payPlan, planOf, markDays, Saved, timesFor } from '../../store';
 import { addDays } from '../dates';
 import { dayOn, isNight, paidHours } from '../days';
 import { shiftsIcs, timesheetCsv } from '../files';
@@ -36,6 +36,17 @@ describe('patterns', () => {
     expect(migrate({ v: 1, pattern: { cycle: ['Z'], anchor: T, from: T } }).pattern).toBeNull();
     expect(migrate(JSON.parse(JSON.stringify(d))).pattern).toEqual(d.pattern);
   });
+});
+
+test('a chosen pattern starts from the times the worker already gave', () => {
+  const c = (id: string) => presetById(id)!;
+  const seven = { ...base, shift: { start: 420, end: 1140 } };
+  expect(timesFor(seven, c('4on4off-days').cycle, 12)).toEqual({ D: { start: 420, end: 1140 } });
+  expect(timesFor(seven, c('4x10').cycle, 10)).toEqual({ D: { start: 420, end: 1020 } });
+  expect(timesFor(seven, c('swing-3-week').cycle, 8)).toEqual({ D: { start: 420, end: 900 }, S: { start: 840, end: 1320 }, N: { start: 1320, end: 360 } });
+  expect(timesFor(seven, c('4on4off-nights').cycle, 12)).toEqual({ N: { start: 1080, end: 360 } });
+  expect(timesFor({ ...base, shift: { start: 1140, end: 420 } }, c('4on4off-nights').cycle, 12)).toEqual({ N: { start: 1140, end: 420 } });
+  expect(timesFor(seven, c('24-48').cycle, 24)).toEqual({ X: { start: 420, end: 420 } });
 });
 
 test('marking many days at once, with another shift too', () => {

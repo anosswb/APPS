@@ -1,6 +1,6 @@
 /** What the app saves on the phone. One key, with a version number so later builds can upgrade old data. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DayBook, dayOn, DEFAULT_TIMES, Plan, ShiftTimes, WorkDay } from './core/days';
+import { DayBook, dayOn, DEFAULT_TIMES, isNight, Plan, ShiftTimes, WorkDay } from './core/days';
 import { addDays, dayNumber } from './core/dates';
 import { nextPayday, periodOf } from './core/pay';
 import { DEFAULT_HABITS, Habits } from './core/dayline';
@@ -170,6 +170,22 @@ export function save(data: Saved): void {
 /** The shift codes of a pattern, the one that uses the usual shift first. */
 export function mainCode(cycle: ShiftCode[]): ShiftCode {
   return (['D', 'X', 'N', 'S'] as ShiftCode[]).find((c) => cycle.includes(c)) ?? 'D';
+}
+
+type Times = Partial<Record<ShiftCode, { start: number; end: number }>>;
+/** The times to start from when a pattern is chosen: the worker's own shifts where they fit, else the usual ones for that length. */
+export function timesFor(d: Saved, cycle: ShiftCode[], hours: number): Times {
+  const main = mainCode(cycle), out: Times = {};
+  const night = isNight({ kind: 'work', ...d.shift });
+  for (const c of new Set(cycle)) {
+    if (c === 'O') continue;
+    const own = d.types.find((x) => x.id === c);
+    const len = Math.round(hours * 60);
+    const fits = c === main && c !== 'X' && night === (c === 'N');
+    const start = fits ? d.shift.start : c === 'N' ? (hours <= 8 ? 22 * 60 : 18 * 60) : DEFAULT_TIMES[c]!.start;
+    out[c] = own && c !== main ? { start: own.start, end: own.end } : { start, end: (start + len) % 1440 };
+  }
+  return out;
 }
 
 /** The clock times behind a pattern: its main shift is the usual shift, the others come from "My shifts". */

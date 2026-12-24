@@ -25,7 +25,7 @@ export function Mark({ sign, tag }: { sign: Sign; tag?: Tag }) {
 
 export interface CellInfo { day: Day | null; tag?: Tag; note?: boolean; payday?: boolean; before?: boolean; after?: boolean }
 
-export function DayCell({ info, top, num, isToday, height, onPress, onHold, label }: { info: CellInfo; top?: string; num: number; isToday: boolean; height: number; onPress?: () => void; onHold?: () => void; label: string }) {
+export function DayCell({ info, top, num, isToday, height, onPress, label }: { info: CellInfo; top?: string; num: number; isToday: boolean; height: number; onPress?: () => void; label: string }) {
   const c = useTheme();
   const { day, tag, note, payday, before, after } = info;
   const sign = signOf(day);
@@ -44,8 +44,7 @@ export function DayCell({ info, top, num, isToday, height, onPress, onHold, labe
   const say = [label, kind, payday ? t.notes.paydayTitle : '', note ? t.day.note.toLowerCase() : ''].filter(Boolean).join(', ');
   if (!onPress) return <View style={[st.cell, { height }]} accessible accessibilityLabel={say}>{body}</View>;
   return (
-    <Pressable onPress={onPress} onLongPress={onHold} delayLongPress={320} accessibilityRole="button" accessibilityLabel={say}
-      accessibilityActions={onHold ? [{ name: 'longpress', label: t.day.note }] : undefined} onAccessibilityAction={onHold}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={say}
       style={({ pressed }) => [st.cell, { height, transform: [{ scale: pressed ? 0.92 : 1 }] }]}>{body}</Pressable>
   );
 }

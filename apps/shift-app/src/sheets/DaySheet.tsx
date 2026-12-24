@@ -76,12 +76,10 @@ export function DaySheet({ data, day: key, today, now, onChange, onClose }: { da
         </View>
       )}
 
-      {day?.kind !== 'work' && (
-        <View style={st.block}>
-          <Caps>{t.day.why}</Caps>
-          <View style={st.chips}>{TAGS.map((x) => <Chip key={x} label={t.day.tags[x]} on={data.tags[key] === x} onPress={() => setTag(x)} />)}</View>
-        </View>
-      )}
+      <View style={st.block}>
+        <Caps>{t.day.why}</Caps>
+        <View style={st.chips}>{TAGS.map((x) => <Chip key={x} label={t.day.tags[x]} on={data.tags[key] === x} onPress={() => setTag(x)} />)}</View>
+      </View>
 
       {(log || key <= today) && (
         <View>

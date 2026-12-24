@@ -99,7 +99,8 @@ function Shell() {
   if (!data) return <View style={[st.fill, { backgroundColor: c.bg }]} />;
   const today = todayKey(now);
   // `say` shows a short line with Undo: anything done with one tap can be taken back with one tap.
-  const change = (next: Saved, say?: string) => { if (say) setToast({ say, before: data }); setData(next); save(next); };
+  // Any later change drops the old Undo, so it can never take back more than it says.
+  const change = (next: Saved, say?: string) => { setToast(say ? { say, before: data } : null); setData(next); save(next); };
   // First open: welcome, four questions, "here is your setup", then Plus when it is on sale (with "Continue free"). Otherwise straight in.
   if (!data.welcomed || showPlus) {
     const done = (next: Saved) => { setStage('welcome'); change({ ...next, welcomed: true }); };
