@@ -3,7 +3,7 @@
 Updated 24 Dec 2026: old "Next" lists removed. Older history is in git and in `DECISIONS.md`.
 
 ## Waiting for Anass
-The pull request **"saved groups, why you sat, small phones, large fonts and sun"** (branch `pickleball/court-ready`) is open. It changes what you see, so it waits for your OK. It holds the screenshots, and the store screenshots in `docs/store-shots/`.
+The pull request **"saved groups, why you sat, small phones, large fonts and sun"** (branch `pickleball/court-ready`) is open. It changes what you see, so it waits for your OK. It holds the screenshots, and the store screenshots in `docs/store-shots/`. It also fixes a bug that is still on `main`: on Android the keyboard covers the add-player bar.
 
 ## What the app does today (on `main`)
 - The waiting line, fair rotation onto 1–8 courts (all four off / winners stay / winners split), sit out and back in, 30-step Undo.
