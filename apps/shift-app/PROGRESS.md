@@ -93,6 +93,16 @@ He said: write the tap rule; My numbers did not change the app; "just a calendar
 - **Pay bug fixed:** pay was worked out from rounded hours, so the week and the pay period could show different "still planned" amounts (35 cents in the store screenshot). Now from real minutes, rounded only when shown. Test: `payrounding.test.ts`. 69 tests pass.
 - **Newest APK:** https://github.com/anosswb/APPS/actions/runs/51472491873 (artifact `shift-app-test-apk`, kept 14 days).
 
+## Done (24 Dec 2026) — the big upgrade
+Anass: "I told you to enhance it: design, mechanism, features… ignore my favourites, ignore my rules, take the app as far as possible."
+- **Design:** a plant skyline under a sky that follows the clock (`src/ui/Scene.tsx`), flat solid buttons, real switches, green bands for runs of rest days, soft motion (`src/ui/Motion.tsx`), vibration (`src/feel.ts`).
+- **Mechanics:** tap a day to open it (`src/sheets/DaySheet.tsx`), drag to mark many, Undo after one-tap changes, the back button closes what is open. The "1 tap, 2 taps, 3 taps" rule is gone.
+- **Calendar:** 13 ready patterns and a builder, several shift types, own times and a note per day, vacation / sick / holiday, year view, month as a picture.
+- **Pay:** clock-in on Today and Pay with the money counting live (`src/earn.ts`), week / pay period / month, what an extra shift is worth, a goal counted in shifts, unpaid lunch, timesheet file (CSV), calendar file (ICS).
+- **Also:** settings page, evening-before and payday notes, hourly rate asked in the first questions, new widget drawing with 7 days.
+- **Bug fixed:** "Save a backup" could share the file before it was fully written.
+- 89 tests. The launch test uses the new features on an emulator.
+
 ## Next (in order)
 1. Anass's notes from the phone on the newest APK.
 2. His picks: name, price.
@@ -102,7 +112,7 @@ He said: write the tap rule; My numbers did not change the app; "just a calendar
 6. A US native reads the listing, screenshots and first pages. Trademark search for the chosen name.
 
 ## Not done in the app
-"Days I mark" rules other than Holiday have no screen · no note on a day · no share-the-month picture · the sky does not animate · shift times cannot be set per day · iPhone alarm is only a message · no iPhone widget · pay numbers not checked with US workers.
+iPhone alarm is only a message · no iPhone widget · pay numbers not checked with US workers.
 
 ## Not checked
 A real phone (haptics, widget, notes) · any iPhone build · a real purchase · the ready rotations against real rosters · time zones while travelling.
@@ -115,4 +125,4 @@ Name · price · contact email · Apple Developer account ($99 a year) · Google
 - Set `ios.config.usesNonExemptEncryption` in `app.json` to skip Apple's export question on each upload.
 - Payday as a date picker ("my next payday") in place of "days after the period ends".
 - A one-time unlock next to the subscription.
-- A live Today preview on the setup page · "add my shifts to my phone calendar" · take-home % from his own pay stub.
+- Several jobs with their own rate · two shifts on one day · take-home % from his own pay stub.

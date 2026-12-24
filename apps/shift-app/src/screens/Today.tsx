@@ -35,7 +35,9 @@ export function Today({ data, today, now, top, onChange, onDay, onSettings, onTa
   const date = (key: string) => `${t.daysShort[weekday(key)]}, ${t.monthsShort[Number(key.slice(5, 7)) - 1]} ${Number(key.slice(8))}`;
 
   let one: string, two: string, sub: string;
-  if (day?.kind === 'rest') {
+  // Called in on a rest day: once clocked in, today is work, and the sky counts to the next rest.
+  const calledIn = day?.kind === 'rest' && data.log[today]?.out === null;
+  if (day?.kind === 'rest' && !calledIn) {
     let n = 1, after = 0;
     while (n < 60 && dayOn(plan, addDays(today, -n))?.kind === 'rest') n++;
     while (after < 60 && dayOn(plan, addDays(today, after + 1))?.kind === 'rest') after++;
@@ -89,7 +91,7 @@ export function Today({ data, today, now, top, onChange, onDay, onSettings, onTa
                 <Text maxFontSizeMultiplier={fontLimit.display} style={st.giant} numberOfLines={1} adjustsFontSizeToFit>{one}</Text>
                 <Text maxFontSizeMultiplier={fontLimit.display} style={[st.giant, { color: onSky.rest }]} numberOfLines={1} adjustsFontSizeToFit>{two}</Text>
                 <Text style={st.sub}>{sub}</Text>
-                {rest && !rest.sure && day?.kind !== 'rest' && <Text style={st.sub}>{t.today.maybeSooner}</Text>}
+                {rest && !rest.sure && (day?.kind !== 'rest' || calledIn) && <Text style={st.sub}>{t.today.maybeSooner}</Text>}
               </View>
             </Rise>
           </View>

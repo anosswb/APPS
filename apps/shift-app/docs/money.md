@@ -4,8 +4,8 @@
 
 ## iPhone (purchases) — the road to the first $1,000
 - **Model:** free app + "Plus" subscription, monthly or yearly. No ads on iPhone.
-- **Plus (built):** night, Saturday, Sunday and holiday extra pay · pay stub check.
-- **Free forever:** calendar, rest days, My day, alarm, notes, clock in and out, pay with overtime, pay period and payday, backup.
+- **Plus (built):** night, Saturday, Sunday and holiday extra pay · pay stub check · what an extra shift is worth · a savings goal in shifts · timesheet file.
+- **Free forever:** calendar, patterns, shift types, year view, month picture, calendar file, My day, alarm, notes, clock in and out, live pay with overtime, pay period and payday, backup.
 - **Where the offer shows:** last page of the first open ("Continue free" under it, Anass's choice 15 Nov) and the locked card on Pay.
 - **State:** purchase code written, switched off. While off nothing is locked.
 
@@ -18,8 +18,8 @@
 
 ### Recommendation: **$3.99 a month and $19.99 a year** (Anass decides)
 - $3.99 a month is what Supershift asks. It is a normal price here.
-- $24.99 a year (today's placeholder) is high for two features from an app with no ratings. $19.99 stays above the cheap ones because pay features are about the worker's own money. That is my judgement, not a test.
-- No free trial at first: the free app is the trial, and the two Plus features are easy to understand. Revisit after 30 days.
+- $24.99 a year (today's placeholder) is high for an app with no ratings. $19.99 stays above the cheap ones because pay features are about the worker's own money. That is my judgement, not a test.
+- No free trial at first: the free app is the trial, and the Plus features are easy to understand. Revisit after 30 days.
 - A one-time unlock (around $29.99) is what many users like more. Not built; consider it if monthly sales are weak.
 - The code still shows $3.99 / $24.99. Once purchases are on, the app shows the store's own price.
 

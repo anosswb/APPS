@@ -21,7 +21,7 @@ export type Change = (next: Saved, say?: string) => void;
 const wrap = (m: number) => ((Math.round(m) % 1440) + 1440) % 1440;
 
 /** Counts by the quarter second, so the cents move. Alone in its own piece, so the rest of the page does not redraw. */
-function Counter({ data, clockOut }: { data: Saved; clockOut: number | null }) {
+function Counter({ data, clockOut }: { data: Saved; clockOut: number }) {
   const c = useTheme();
   const [now, setNow] = useState(() => new Date());
   const still = useStill(); // with reduced motion it steps every five seconds, it does not run
@@ -30,7 +30,7 @@ function Counter({ data, clockOut }: { data: Saved; clockOut: number | null }) {
   if (!l) return null;
   const worked = Math.floor(l.worked);
   const start = data.log[l.key].in;
-  const total = clockOut === null ? null : clockOut - start;
+  const total = clockOut - start;
   const more = l.perHour !== null && l.perHour > data.pay.rate + 0.005;
   return (
     <View style={{ gap: space.s }}>
@@ -48,7 +48,7 @@ function Counter({ data, clockOut }: { data: Saved; clockOut: number | null }) {
           <Text style={[st.small, { color: c.textSoft }]}>{t.shift.addRate}</Text>
         </View>
       )}
-      {total !== null && total > 0 && (
+      {total > 0 && (
         <>
           <Bar part={l.worked / total} color={c.blue} track={c.track} height={size.bar + 2} />
           <View style={st.line}>
@@ -85,8 +85,9 @@ export function ShiftCard({ data, today, now, onChange, onDay }: { data: Saved; 
 
   if (log && log.out === null) {
     const d = dayOn(plan, key);
-    let end = d?.kind === 'work' ? d.end : null;
-    if (end !== null && end <= log.in) end += 1440;
+    // On a day that was not planned as work, the bar runs for the length of the usual shift.
+    let end = d?.kind === 'work' ? d.end : log.in + ((data.shift.end - data.shift.start + 1440) % 1440 || 1440);
+    if (end <= log.in) end += 1440;
     return (
       <Glass style={st.card}>
         <View style={st.line}>
