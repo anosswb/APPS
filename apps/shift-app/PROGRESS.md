@@ -89,6 +89,7 @@ He said: write the tap rule; My numbers did not change the app; "just a calendar
 - iPhone purchase code (RevenueCat), switched off: `docs/purchases.md`. While off nothing is locked; test builds show the Plus page as a preview.
 - Emulator launch test (`shift-app-launch-test.yml`): passed, including 360 wide with the largest text. Its screenshots could not be opened from the cloud session (download host blocked), so only the words on screen were checked.
 - 65 tests pass.
+- **Google Play code rule (from 15 Feb 2027, `research/2026-12-23-play-product-requirements.md`):** code was 31.39 MB with shrinking off; R8 on with keep rules gives 9.82 MB. Emulator test passed: the app opens, the ads library starts, the work-day notes get scheduled. Not checked with shrinking on: the widget drawing on a home screen, backup and restore, the alarm button. Check these on the phone. Measure again after adding any library (the margin under 10 MB is small).
 
 ## Next (in order)
 1. Anass's notes from the phone on the newest APK.
