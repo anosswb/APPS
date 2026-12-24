@@ -71,7 +71,9 @@ export function Pay({ data, today, now, top, onChange, onPlus }: { data: Saved; 
   const setStub = (patch: Partial<{ hours: number; gross: number }>) => onChange({ ...data, stubs: { ...data.stubs, [per.start]: { hours: stub?.hours ?? 0, gross: stub?.gross ?? 0, ...patch } } });
   let verdict = t.pay.typeStub, good = false;
   if (stub && (stub.hours > 0 || stub.gross > 0)) {
-    const dh = r1(perRun.hours - stub.hours), dm = (perRun.gross ?? 0) - stub.gross;
+    const dh = r1(perRun.hours - stub.hours);
+    // compared in whole cents, the way both amounts are written
+    const dm = (Math.round((perRun.gross ?? 0) * 100) - Math.round(stub.gross * 100)) / 100;
     const ms = p.rate > 0 && stub.gross > 0 && Math.abs(dm) >= 0.01 ? ` (${money(dm)})` : '';
     if (Math.abs(dh) < 0.05 && (stub.gross === 0 || Math.abs(dm) < 0.01)) { verdict = t.pay.match; good = true; }
     else if (dh >= 0.05) verdict = t.pay.more(t.pay.hours(dh), ms);
