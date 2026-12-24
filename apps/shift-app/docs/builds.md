@@ -2,7 +2,7 @@
 
 Built by GitHub, for free, with no Expo account. A real installed app, signed for testing only (it can never go to Google Play).
 
-**Newest build (23 Dec 2026):** https://github.com/anosswb/APPS/actions/runs/51459828638 → artifact **shift-app-test-apk** (kept 14 days).
+**Newest build (24 Dec 2026, smaller code):** https://github.com/anosswb/APPS/actions/runs/51467331348 → artifact **shift-app-test-apk** (kept 14 days).
 
 ## Get the test app (about 15–20 minutes, most of it waiting)
 1. Open the repo on github.com and tap **Actions**.
@@ -21,6 +21,7 @@ If the run shows a red cross: tap it, tap the red step, copy the last 30 lines a
 5. **Widget:** press and hold your home screen → Widgets → Shift app → drag **Next rest** onto the screen.
 6. **Look:** My day → Look → Light, then Dark.
 7. **Big text:** phone Settings → Display → Font size → largest, then open every tab.
+8. **Backup:** My day → Save a backup, then Restore it. **Alarm:** Today → Set wake-up alarm opens your clock.
 
 ## What this build is not
 No real purchases and no real ads yet (test banner only). No iPhone widget.
