@@ -84,6 +84,7 @@ Seen working on his phone: the app opens and does not close, touch and play ("I 
 - New front page: one picture, one Play button. "Next" always on screen after a win. Tap a finished number to fill its line. Tents land with a small press.
 - Ads: none before 20 levels, then one per 5 games; two new optional videos for a bottle. Continue-by-video on an empty pot is the main button on Android when the player has no bottle.
 - Save format 11. 126 tests green. Seen in a browser at 360 and 390 wide, day and night, normal and large text. Store pictures and text redone.
+- **Test APK:** https://github.com/anosswb/APPS/actions/runs/51583487387 (artifact `paper-pines-test-apk`, until 7 Jan 2027). Launch test passed (run 51583490583).
 
 ## Not checked
 - **Everything from 24 Dec on a real phone:** speed of the postcard drawing, the tent animation, token prices (too cheap? too dear?), how it feels to lose twice.
