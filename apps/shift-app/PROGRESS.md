@@ -91,7 +91,6 @@ He said: write the tap rule; My numbers did not change the app; "just a calendar
 - 65 tests pass.
 - **Google Play code rule (from 15 Feb 2027, `research/2026-12-23-play-product-requirements.md`):** code was 31.39 MB with shrinking off; R8 on with keep rules gives 9.82 MB. Emulator test passed: the app opens, the ads library starts, the work-day notes get scheduled. Not checked with shrinking on: the widget drawing on a home screen, backup and restore, the alarm button. Check these on the phone. Measure again after adding any library (the margin under 10 MB is small).
 - **Pay bug fixed:** pay was worked out from rounded hours, so the week and the pay period could show different "still planned" amounts (35 cents in the store screenshot). Now from real minutes, rounded only when shown. Test: `payrounding.test.ts`. 69 tests pass.
-- **Newest APK:** https://github.com/anosswb/APPS/actions/runs/51472491873 (artifact `shift-app-test-apk`, kept 14 days).
 
 ## Done (24 Dec 2026) — the big upgrade
 Anass: "I told you to enhance it: design, mechanism, features… ignore my favourites, ignore my rules, take the app as far as possible."
@@ -101,7 +100,9 @@ Anass: "I told you to enhance it: design, mechanism, features… ignore my favou
 - **Pay:** clock-in on Today and Pay with the money counting live (`src/earn.ts`), week / pay period / month, what an extra shift is worth, a goal counted in shifts, unpaid lunch, timesheet file (CSV), calendar file (ICS).
 - **Also:** settings page, evening-before and payday notes, hourly rate asked in the first questions, new widget drawing with 7 days.
 - **Bug fixed:** "Save a backup" could share the file before it was fully written.
-- 89 tests. The launch test uses the new features on an emulator.
+- 90 tests, and 15 real-use checks in the browser. The launch test uses the new features on an emulator.
+- **Newest APK:** https://github.com/anosswb/APPS/actions/runs/51585595694 (artifact `shift-app-test-apk`, kept 14 days).
+- Not checked: a real phone (drag, vibration, sharing into WhatsApp, the new widget drawing), any iPhone build.
 
 ## Next (in order)
 1. Anass's notes from the phone on the newest APK.
