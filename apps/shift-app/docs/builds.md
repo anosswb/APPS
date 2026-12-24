@@ -2,7 +2,7 @@
 
 Built by GitHub, for free, with no Expo account. A real installed app, signed for testing only (it can never go to Google Play).
 
-**Newest build (24 Dec 2026, pay sums fixed, smaller code):** https://github.com/anosswb/APPS/actions/runs/51472491873 → artifact **shift-app-test-apk** (kept 14 days).
+**Newest build (24 Dec 2026, the big upgrade):** https://github.com/anosswb/APPS/actions/runs/51585595694 → artifact **shift-app-test-apk** (kept 14 days).
 
 ## Get the test app (about 15–20 minutes, most of it waiting)
 1. Open the repo on github.com and tap **Actions**.
