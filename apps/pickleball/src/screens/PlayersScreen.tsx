@@ -1,20 +1,39 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+// Everyone here today: the line with the wait in minutes, who is on court, who sits out. Tap a name for their card.
+import { useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { t } from '../i18n/en';
-import { checkIn, checkOut, moveUp, Player, removePlayer, Session } from '../logic/session';
-import { Heading, Label } from '../ui/Bits';
+import type { Group } from '../logic/groups';
+import { checkIn, fillCourts, Player, Session } from '../logic/session';
+import { waits } from '../logic/wait';
+import { whySitting } from '../logic/why';
+import { useNow } from '../state/useNow';
+import { themed } from '../theme/theme';
+import { font, radius, size, space, TAB_SPACE, textCap, touch } from '../theme/tokens';
+import { Heading } from '../ui/Bits';
 import { Glass } from '../ui/Glass';
+import { Groups } from '../ui/Groups';
 import { Header } from '../ui/Header';
-import { Icon } from '../ui/Icon';
-import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, space, TAB_SPACE } from '../theme/tokens';
+import { PlayerSheet } from '../ui/PlayerSheet';
+import { Text } from '../ui/Text';
+import { whyText } from '../ui/whyText';
 
 interface Props {
   session: Session;
   act: (change: (s: Session, now: number) => Session) => void;
+  groups: Group[];
+  setGroups: (change: (g: Group[]) => Group[]) => void;
 }
 
-export function PlayersScreen({ session, act }: Props) {
+export function PlayersScreen({ session, act, groups, setGroups }: Props) {
   const s = useS();
+  const now = useNow(15000);
+  const [open, setOpen] = useState<string | null>(null);
+  const wait = waits(session, now);
+  const why = (id: string) => {
+    const w = whySitting(session, id);
+    return w ? whyText(w, now) : '';
+  };
+  const saved = <Groups session={session} act={act} groups={groups} setGroups={setGroups} />;
   const all = Object.values(session.players);
   const waiting = session.queue.map((id) => session.players[id]).filter(Boolean);
   const playing = all.filter((p) => p.status === 'playing');
@@ -23,90 +42,84 @@ export function PlayersScreen({ session, act }: Props) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header title={t.players.title} sub={t.players.sub(all.length)} />
+      <Header title={t.players.title} sub={all.length ? `${t.players.sub(all.length)} · ${t.players.tapHint}` : t.players.sub(0)} />
       <ScrollView contentContainerStyle={s.scroll}>
         {all.length === 0 ? <Text style={s.empty}>{t.players.empty}</Text> : null}
-        {waiting.length ? <Heading title={t.players.waiting} /> : null}
+        {all.length === 0 && groups.length ? saved : null}
         {waiting.length ? (
-          <Glass style={s.group}>
-            {waiting.map((p, i) => (
-              <Row key={p.id} p={p} first={i === 0} meta={`${t.players.inLine(i + 1)} · ${t.players.games(p.games, p.wins)}`}>
-                {i > 0 ? (
-                  <Pressable onPress={() => act((s2) => moveUp(s2, p.id))} style={s.upBtn} accessibilityRole="button" accessibilityLabel={`${t.players.up}: ${p.name}`}>
-                    <Icon name="up" size={18} />
-                  </Pressable>
-                ) : null}
-                <Small label={t.players.sitOut} onPress={() => act((s2) => checkOut(s2, p.id))} />
-              </Row>
-            ))}
-          </Glass>
+          <>
+            <Heading title={t.players.waiting} />
+            <Glass style={s.group}>
+              {waiting.map((p, i) => (
+                <Row key={p.id} p={p} first={i === 0} pos={i + 1} line={why(p.id)} onPress={() => setOpen(p.id)}>
+                  {wait[p.id] !== undefined ? <Text style={[s.wait, i < 4 && s.waitNext]} maxFontSizeMultiplier={textCap.title}>{t.courts.mins(wait[p.id])}</Text> : null}
+                </Row>
+              ))}
+            </Glass>
+          </>
         ) : null}
 
-        {playing.length ? <Heading title={t.players.playing} /> : null}
         {playing.length ? (
-          <Glass style={s.group}>
-            {playing.map((p, i) => (
-              <Row key={p.id} p={p} first={i === 0} meta={`${t.players.onCourt(courtOf(p.id))} · ${t.players.games(p.games, p.wins)}`}>
-                {p.leaving ? <Small label={t.players.stay} onPress={() => act((s2, now) => checkIn(s2, p.id, now))} /> : <Small label={t.players.leave} onPress={() => act((s2) => checkOut(s2, p.id))} />}
-              </Row>
-            ))}
-          </Glass>
+          <>
+            <Heading title={t.players.playing} />
+            <Glass style={s.group}>
+              {playing.map((p, i) => (
+                <Row key={p.id} p={p} first={i === 0} line={`${t.players.onCourt(courtOf(p.id))} · ${t.players.games(p.games, p.wins)}`} onPress={() => setOpen(p.id)}>
+                  {p.leaving ? <Text style={s.wait} maxFontSizeMultiplier={textCap.title}>{t.players.leaving}</Text> : null}
+                </Row>
+              ))}
+            </Glass>
+          </>
         ) : null}
 
-        <Heading title={t.players.resting} />
-        {resting.length === 0 ? <Text style={s.help}>{t.players.emptyResting}</Text> : null}
+        {all.length ? <Heading title={t.players.resting} /> : null}
+        {all.length && resting.length === 0 ? <Text style={s.help}>{t.players.emptyResting}</Text> : null}
         {resting.length ? (
           <Glass style={s.group}>
             {resting.map((p, i) => (
-              <Row key={p.id} p={p} first={i === 0} meta={t.players.games(p.games, p.wins)} faded>
-                <Small label={t.players.remove} onPress={() => act((s2) => removePlayer(s2, p.id))} quiet />
-                <Small label={t.players.backIn} onPress={() => act((s2, now) => checkIn(s2, p.id, now))} strong />
+              <Row key={p.id} p={p} first={i === 0} line={t.players.games(p.games, p.wins)} faded onPress={() => setOpen(p.id)}>
+                <Pressable onPress={() => act((s2, at) => fillCourts(checkIn(s2, p.id, at), at))} accessibilityRole="button" accessibilityLabel={`${t.players.backIn}: ${p.name}`} style={({ pressed }) => [s.back, pressed && { opacity: 0.7 }]}>
+                  <Text style={s.backText} maxFontSizeMultiplier={textCap.title}>{t.players.backIn}</Text>
+                </Pressable>
               </Row>
             ))}
           </Glass>
         ) : null}
+        {all.length ? saved : null}
       </ScrollView>
+      <PlayerSheet session={session} id={open} wait={open ? wait[open] : undefined} now={now} act={act} onClose={() => setOpen(null)} />
     </View>
   );
 }
 
-function Row({ p, meta, children, faded, first }: { p: Player; meta: string; children: React.ReactNode; faded?: boolean; first: boolean }) {
+function Row({ p, pos, line, children, faded, first, onPress }: { p: Player; pos?: number; line: string; children?: React.ReactNode; faded?: boolean; first: boolean; onPress: () => void }) {
   const s = useS();
   return (
-    <View style={[s.row, !first && s.rowBorder]}>
-      <View style={{ flex: 1 }}>
-        <Text style={[s.name, faded && s.faded]} numberOfLines={1}>{p.name.toUpperCase()}</Text>
-        <Text style={s.meta} numberOfLines={1}>{meta}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t.player.open(p.name)} style={({ pressed }) => [s.row, !first && s.rowBorder, pressed && { opacity: 0.6 }]}>
+      {pos ? <Text style={s.pos} maxFontSizeMultiplier={textCap.tight}>{pos}</Text> : null}
+      <View style={s.info}>
+        <Text style={[s.name, faded && s.faded]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={textCap.title}>{p.name.toUpperCase()}</Text>
+        <Text style={s.line}>{line}</Text>
       </View>
       {children}
-    </View>
-  );
-}
-
-function Small({ label, onPress, strong, quiet }: { label: string; onPress: () => void; strong?: boolean; quiet?: boolean }) {
-  const s = useS();
-  const c = useTheme();
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.small, strong && s.smallStrong, quiet && s.smallQuiet, pressed && { opacity: 0.7 }]}>
-      <Text style={[s.smallText, strong && { color: c.accentText }, quiet && { color: c.stop }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const useS = themed((c) => ({
   scroll: { paddingHorizontal: space.l, paddingBottom: TAB_SPACE + space.xl },
-  label: { marginTop: space.l, marginBottom: space.s, marginLeft: 4 },
   empty: { fontFamily: font.body, fontSize: size.body, color: c.textSoft, marginTop: space.l },
   help: { fontFamily: font.body, fontSize: size.body, lineHeight: 22, color: c.mute, marginLeft: 4 },
   group: { paddingHorizontal: space.l },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 66, paddingVertical: space.s },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.m, minHeight: 70, paddingVertical: space.s },
   rowBorder: { borderTopWidth: 1, borderColor: c.hair },
-  name: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: size.name, color: c.text },
+  pos: { width: 26, fontFamily: font.figure, fontSize: 28, color: c.mute },
+  info: { flexGrow: 1, flexShrink: 1, flexBasis: 130 },
+  name: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: size.name, color: c.text },
   faded: { color: c.mute },
-  meta: { fontFamily: font.body, fontSize: 13, color: c.mute },
-  upBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.controlEdge },
-  small: { minHeight: 44, paddingHorizontal: space.m + 2, borderRadius: radius.pill, borderWidth: 1.5, borderColor: c.controlEdge, justifyContent: 'center' },
-  smallStrong: { backgroundColor: c.accent, borderColor: c.accent },
-  smallQuiet: { borderColor: 'transparent' },
-  smallText: { fontFamily: font.bodyBold, fontSize: size.small, color: c.text },
+  line: { fontFamily: font.body, fontSize: size.small, color: c.textSoft },
+  wait: { fontFamily: font.num, fontSize: size.body, color: c.textSoft },
+  waitNext: { color: c.text },
+  back: { minHeight: touch.min, justifyContent: 'center', paddingHorizontal: space.l, borderRadius: radius.pill, backgroundColor: c.accent },
+  backText: { fontFamily: font.bodyBold, fontSize: size.small + 1, color: c.accentText },
 }));

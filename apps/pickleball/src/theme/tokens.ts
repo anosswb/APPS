@@ -1,148 +1,153 @@
 // The one token file. Every colour, size, radius and duration in the app comes from here (docs/world.md).
 // Two palettes, dark and light (the light one doubles as "sun mode"), same keys. Court paint is the same in both.
 
-// Court paint in the Dark Athletic style (Anass, 22 Nov 2026): a night court. Dark grey court, white lines,
-// a black surround, one bright ball. The same in dark and light mode.
+// The signature (24 Dec 2026): every court has its own paint, like at real US venues, so "you're on the green one" is
+// enough. `paint` is the court, `kitchen` the non-volley zone, `out` the surround. White reads on all of them (4.5:1+).
+export interface Paint {
+  paint: string;
+  kitchen: string;
+  out: string;
+}
+export const COURT_PAINT: Paint[] = [
+  { paint: '#1F55D6', kitchen: '#3E78F5', out: '#153C9C' }, // 1 blue
+  { paint: '#1B7A4B', kitchen: '#2A9C64', out: '#125636' }, // 2 green
+  { paint: '#6A3CC7', kitchen: '#8759E3', out: '#4A2794' }, // 3 purple
+  { paint: '#BF4527', kitchen: '#DB6244', out: '#8C2F18' }, // 4 clay
+  { paint: '#0B7580', kitchen: '#17949F', out: '#07535B' }, // 5 teal
+  { paint: '#AE2D78', kitchen: '#CB4C95', out: '#7D1D55' }, // 6 pink
+  { paint: '#45566E', kitchen: '#5F728D', out: '#303D50' }, // 7 slate
+  { paint: '#8A5F0A', kitchen: '#A97A1E', out: '#644405' }, // 8 bronze
+];
+export const paintOf = (court: number): Paint => COURT_PAINT[((court % COURT_PAINT.length) + COURT_PAINT.length) % COURT_PAINT.length];
+
 const court = {
-  court: '#1C1C1E',
-  courtDeep: '#2C2C2E', // the half you are pressing
-  courtOut: '#0B0B0C',
-  kitchenFill: '#2A2A2D', // the non-volley zone, one step lighter
-  kitchen: 'rgba(255,255,255,0.75)',
-  net: '#000000',
+  line: '#FFFFFF',
+  onPaint: 'rgba(255,255,255,0.78)', // quiet text on a painted court
+  net: '#0B0D10',
   paint: '#FFFFFF',
-  ball: '#F8E84A', // spectrum yellow: fills only, always with dark ink on top
-  ballInk: '#000000',
+  ball: '#E3F23A', // optic yellow, the ball: fills only, always with ink on top
+  ballInk: '#0B0D10',
+  courtOut: '#0B0D10',
 };
 
-/** The spectral accent (design system 2026-11-22). Only small: a line, a ring, award moments. Never behind text. */
-export const spectrum = {
-  cyan: '#00D9FF',
-  blue: '#315BFF',
-  violet: '#873CFF',
-  magenta: '#FF35B8',
-  coral: '#FF5A55',
-  orange: '#FF9B32',
-  yellow: '#F8E84A',
-  green: '#43E58B',
-};
+/** Small colour moments (a new award, the confetti of a win): the courts' own paints and the ball. */
+export const spectrum = { blue: '#3E78F5', green: '#2FB573', purple: '#8759E3', clay: '#F0714F', yellow: '#E3F23A' };
 export const spectral = {
-  full: [spectrum.cyan, spectrum.blue, spectrum.violet, spectrum.magenta, spectrum.coral, spectrum.orange, spectrum.yellow, spectrum.green],
-  cool: [spectrum.cyan, spectrum.blue, spectrum.violet],
-  warm: [spectrum.orange, spectrum.coral, spectrum.magenta],
+  full: [spectrum.blue, spectrum.purple, spectrum.clay, spectrum.yellow, spectrum.green],
+  cool: [spectrum.blue, spectrum.green, spectrum.yellow],
 } as const;
 
-// Dark Athletic (Anass, 22 Nov 2026): pure black canvas, white type in three strengths, cards of 10% white,
-// white for every "selected" and every main button, colour only as a small spectral accent.
+// Dark: warm ink, so the painted courts glow. Everything that is not a court stays quiet; the ball's yellow is the one
+// colour that means "press here".
 export const dark = {
   mode: 'dark' as 'dark' | 'light',
   ...court,
-  bg: '#000000',
-  card: 'rgba(255,255,255,0.10)', // surface-glass
-  cardHi: 'rgba(255,255,255,0.14)', // surface-glass-strong
-  edge: 'rgba(255,255,255,0.14)', // card edge: each card stands apart from the black
-  edgeHi: 'rgba(255,255,255,0.20)',
+  bg: '#0B0D10',
+  card: '#171A1F',
+  cardHi: '#22262D',
+  edge: 'rgba(255,255,255,0.10)',
+  edgeHi: 'rgba(255,255,255,0.18)',
   text: '#FFFFFF',
-  textSoft: 'rgba(255,255,255,0.65)',
-  mute: 'rgba(255,255,255,0.45)',
+  textSoft: '#C3C8D0',
+  mute: '#98A0AB',
   hair: 'rgba(255,255,255,0.12)',
   hairHex: '#FFFFFF', // the same line colour for drawings that need a plain colour plus an opacity
-  hairOpacity: 0.12,
-  solid: '#FFFFFF', // selected surfaces and the main button
-  solidText: '#000000',
-  solidMute: 'rgba(0,0,0,0.55)',
-  accent: '#FFFFFF',
-  accentText: '#000000',
-  accentLine: '#FFFFFF',
+  hairOpacity: 0.14,
+  solid: '#FFFFFF', // selected surfaces
+  solidText: '#0B0D10',
+  solidMute: 'rgba(11,13,16,0.62)',
+  accent: '#E3F23A', // the main button
+  accentText: '#0B0D10',
+  accentLine: '#0B0D10',
   accentSoft: 'rgba(255,255,255,0.14)', // the active tab's pill
-  highlight: '#FFFFFF', // numbers that matter
-  live: spectrum.green,
-  on: spectrum.green, // switch track when on
-  stop: spectrum.coral,
-  scrim: 'rgba(0,0,0,0.72)',
-  sheet: '#1A1A1A', // surface-1
-  showcase: '#090909', // canvas-raised: the case behind the award badges, in both modes
-  bar: 'rgba(26,26,26,0.96)', // tab bar and banners
-  handle: '#242424', // surface-2: the taped paddle handle in the line
-  handleWrap: '#3A3A3C',
-  /** Buttons that are not white: a lighter fill and an edge over 3:1 on black (WCAG 1.4.11). */
-  control: 'rgba(255,255,255,0.16)',
-  controlEdge: 'rgba(255,255,255,0.55)',
-  /** The line under every title. */
-  titleLine: 'rgba(255,255,255,0.28)',
+  highlight: '#FFFFFF',
+  live: '#3DDC84',
+  on: '#2FB573',
+  stop: '#FF7A66',
+  scrim: 'rgba(0,0,0,0.70)',
+  sheet: '#171A1F',
+  showcase: '#0B0D10',
+  bar: 'rgba(30,34,40,0.97)',
+  handle: '#2B3038',
+  handleWrap: '#4A515C',
+  /** Buttons that are not the main one: a lighter fill and an edge over 3:1 (WCAG 1.4.11). */
+  control: '#262B32',
+  controlEdge: '#79818C',
+  titleLine: 'rgba(255,255,255,0.16)',
 };
 
 export type Palette = typeof dark;
 
-// Light ("sun mode"): the same system turned over. White cards on light grey, black for selected and main buttons.
+// Light ("sun mode"): chalky concrete and ink. The courts keep their paint.
 export const light: Palette = {
   mode: 'light',
   ...court,
-  bg: '#F2F2F4',
+  bg: '#EFEEE8',
   card: '#FFFFFF',
-  cardHi: '#FFFFFF',
-  edge: 'rgba(0,0,0,0.06)',
-  edgeHi: 'rgba(0,0,0,0.10)',
-  text: '#000000',
-  textSoft: 'rgba(0,0,0,0.70)',
-  mute: 'rgba(0,0,0,0.50)',
-  hair: 'rgba(0,0,0,0.08)',
-  hairHex: '#000000',
-  hairOpacity: 0.08,
-  solid: '#000000',
+  cardHi: '#F6F5F0',
+  edge: 'rgba(11,13,16,0.16)',
+  edgeHi: 'rgba(11,13,16,0.24)',
+  text: '#0B0D10',
+  textSoft: '#363B43',
+  mute: '#59606A',
+  hair: 'rgba(11,13,16,0.16)',
+  hairHex: '#0B0D10',
+  hairOpacity: 0.16,
+  solid: '#0B0D10',
   solidText: '#FFFFFF',
-  solidMute: 'rgba(255,255,255,0.6)',
-  accent: '#000000',
-  accentText: '#FFFFFF',
-  accentLine: '#000000',
-  accentSoft: 'rgba(0,0,0,0.08)',
-  highlight: '#000000',
-  live: '#1E9E4A',
-  on: '#000000',
-  stop: '#C8261C',
-  scrim: 'rgba(0,0,0,0.40)',
+  solidMute: 'rgba(255,255,255,0.72)',
+  accent: '#E3F23A',
+  accentText: '#0B0D10',
+  accentLine: '#0B0D10',
+  accentSoft: 'rgba(11,13,16,0.10)',
+  highlight: '#0B0D10',
+  live: '#137A36',
+  on: '#1B7A4B',
+  stop: '#B92A1C',
+  scrim: 'rgba(11,13,16,0.45)',
   sheet: '#FFFFFF',
-  showcase: '#090909',
-  bar: 'rgba(255,255,255,0.96)',
-  handle: '#1C1C1E',
-  handleWrap: '#3A3A3C',
+  showcase: '#0B0D10',
+  bar: 'rgba(255,255,255,0.97)',
+  handle: '#2B3038',
+  handleWrap: '#4A515C',
   control: '#FFFFFF',
-  controlEdge: 'rgba(0,0,0,0.45)',
-  titleLine: 'rgba(0,0,0,0.22)',
+  controlEdge: '#6C737D',
+  titleLine: 'rgba(11,13,16,0.24)',
 };
 
-// Fonts (Anass, 22 Nov 2026: "use those fonts"). Presicav and Neumatic Compressed are paid fonts, here only
-// for test builds. They must be licensed for apps before any store release (RIGHTS.md).
+// One display face does everything loud: Big Shoulders (SIL OFL, free to ship), made after Chicago's big street and
+// stadium lettering. Condensed, so real names fit; heavy, so they read like the back of a jersey. Inter for reading.
 export const font = {
-  /** Athletic display: the giant score and hero figures (Presicav Heavy). */
-  display: 'Presicav-Heavy',
-  /** Screen titles and section titles (Presicav Bold). */
-  heading: 'Presicav-Bold',
-  /** Key figures on cards: stats, scores on court cards (Presicav Bold). */
-  figure: 'Presicav-Bold',
-  /** Small data: clocks, score calls, units (Spline Sans Mono, SIL OFL). */
+  /** The giant score and hero figures. */
+  display: 'BigShoulders_900Black',
+  /** Screen and section titles. */
+  heading: 'BigShoulders_800ExtraBold',
+  /** Key figures: stats, scores in lists. */
+  figure: 'BigShoulders_800ExtraBold',
+  /** Clocks and score calls: digits that do not jump. */
   num: 'SplineSansMono_600SemiBold',
-  /** Big condensed uppercase labels, 20 and up (Neumatic Compressed Semi-Bold). Unreadable smaller. */
-  label: 'NeumaticCompressed-SemiBold',
-  /** Small uppercase labels and metadata like GAMES, LONGEST (Spline Sans Mono, SIL OFL). */
-  micro: 'SplineSansMono_500Medium',
-  /** Player names (Neumatic Compressed Bold). */
-  name: 'NeumaticCompressed-Bold',
+  /** Big uppercase labels, 20 and up. */
+  label: 'BigShoulders_700Bold',
+  /** Small uppercase labels like GAMES, LONGEST. */
+  micro: 'Inter_600SemiBold',
+  /** Player names. */
+  name: 'BigShoulders_800ExtraBold',
   body: 'Inter_500Medium',
   bodyBold: 'Inter_600SemiBold',
 } as const;
 
 export const size = {
-  hero: 25, // screen titles (wide heading font)
-  title: 19, // sheet titles
-  name: 26, // condensed names need more size than a normal face
+  hero: 42, // screen titles
+  title: 30, // sheet titles
+  name: 27, // condensed names need more size than a normal face
   nameSmall: 22,
   body: 16,
   small: 14,
-  label: 11.5,
-  scoreGiant: 124,
+  label: 12,
+  scoreGiant: 176,
+  scoreShort: 118,
   call: 34,
-  stat: 28,
+  stat: 42,
 } as const;
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 } as const;
@@ -160,11 +165,23 @@ export const celebrate = { burst: 1100, hold: 1700 } as const;
 
 export const motion = { quick: 140, slide: 220, courtIn: 560, ballFlight: 760, sweep: 900, nameStagger: 90, namesIn: 900, hotPulse: 650, livePulse: 1400, banner: 3600 } as const;
 
-/** Court tilt at rest: the court lies back a little, like seen from the stands. */
-export const courtTilt = 22;
+/**
+ * The largest size at which `text` fits `width` on one line. `em`: how wide a letter is on average (0.5 for the jersey
+ * face in capitals, 0.47 for its digits). Works the same on every phone and on the web.
+ */
+export function fitText(text: string, width: number, em: number, max: number): { fontSize: number; lineHeight: number } {
+  const fontSize = Math.min(max, width / Math.max(1, text.length * em));
+  return { fontSize, lineHeight: fontSize * 1.06 };
+}
 
-/** Glass on the court paint (drawn, not blurred: the same on every phone). */
-export const glass = { tint: 'rgba(0,0,0,0.72)', sweep: 0.32 } as const;
+/** The shine that sweeps over a court when four players walk on. */
+export const sweep = 0.32;
 
 /** Space the floating tab bar takes at the bottom of every tab. */
 export const TAB_SPACE = 104;
+
+/**
+ * How far text grows with the phone's font size setting (1 = not at all). Body text grows the most; big
+ * display text is already large, and text inside fixed shapes (the painted court, the tab bar) would be cut.
+ */
+export const textCap = { body: 1.6, title: 1.3, tight: 1.15, fixed: 1 } as const;

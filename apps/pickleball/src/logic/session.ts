@@ -1,5 +1,6 @@
 // The open-play session: players, the waiting line (the "stack"), the courts and the rotation rules.
 // Pure functions only: each takes a session and returns a new one. `now` is passed in so tests are exact.
+import { Ratings, sessionRating } from './ratings';
 import { DEFAULT_RULES, maxDeficit, ScoreRules, scoreFromRallies, Team } from './scoring';
 
 export type RotationRule = 'all-off' | 'winners-stay' | 'winners-split';
@@ -37,6 +38,10 @@ export interface Settings {
   /** Winners-stay: after this many wins in a row, everyone comes off. */
   maxWins: number;
   scoring: ScoreRules;
+  /** Timed games: a game ends after this many minutes, whatever the score. Null: play to the target. */
+  minutes: number | null;
+  /** How four players become two teams: mix the partners, or make the two sides as even as possible. */
+  teams: 'mix' | 'even';
 }
 
 export interface Result {
@@ -67,13 +72,18 @@ export interface Session {
   partners: Record<string, number>;
   results: Result[];
   settings: Settings;
+  /** How strong people are from past sessions (by name), for even teams. Filled in by the app; never shown. */
+  ratings?: Ratings;
   nextId: number;
 }
 
 export const MAX_COURTS = 8;
 export const MAX_NAME = 18;
 
-export const DEFAULT_SETTINGS: Settings = { courts: 2, rule: 'all-off', maxWins: 2, scoring: DEFAULT_RULES };
+export const DEFAULT_SETTINGS: Settings = { courts: 2, rule: 'all-off', maxWins: 2, scoring: DEFAULT_RULES, minutes: null, teams: 'mix' };
+
+/** Lengths offered for timed games. */
+export const GAME_MINUTES = [10, 12, 15, 20] as const;
 
 export function newSession(settings: Settings = DEFAULT_SETTINGS, now = 0): Session {
   return {
@@ -155,6 +165,41 @@ export function moveUp(s: Session, id: string): Session {
   return { ...s, queue: q };
 }
 
+/** Not ready for the next game (water, phone, shoes): one group of four goes ahead. Does nothing at the end of the line. */
+export function skipTurn(s: Session, id: string): Session {
+  const i = s.queue.indexOf(id);
+  if (i < 0 || i === s.queue.length - 1) return s;
+  const q = s.queue.filter((x) => x !== id);
+  q.splice(Math.min(i + 4, q.length), 0, id);
+  return { ...s, queue: q };
+}
+
+/** Straight to the front of the line (someone who was missed). */
+export function toFront(s: Session, id: string): Session {
+  return s.queue.indexOf(id) <= 0 ? s : { ...s, queue: [id, ...s.queue.filter((x) => x !== id)] };
+}
+
+/** Before the first rally: the two partners trade places, so the other one starts on the right. */
+export function swapPartners(s: Session, court: number, team: Team): Session {
+  const g = s.courts[court];
+  if (!g || g.rallies.length > 0) return s;
+  const courts = [...s.courts];
+  courts[court] = team === 'A' ? { ...g, teamA: [g.teamA[1], g.teamA[0]] } : { ...g, teamB: [g.teamB[1], g.teamB[0]] };
+  return { ...s, courts };
+}
+
+/** Time left in a timed game, in ms (below zero: over time). Null when games are not timed or it has not started. */
+export function timeLeft(g: Game | null, settings: Settings, now: number): number | null {
+  if (!g || !g.started || !settings.minutes) return null;
+  return g.startedAt + settings.minutes * 60_000 - now;
+}
+
+/** Who is ahead in a game on court; null when it is level. */
+export function leader(g: Game, rules: ScoreRules): Team | null {
+  const sc = scoreFromRallies(g.rallies, rules, g.firstServe);
+  return sc.a === sc.b ? null : sc.a > sc.b ? 'A' : 'B';
+}
+
 function patch(s: Session, id: string, change: Partial<Player>): Session {
   return { ...s, players: { ...s.players, [id]: { ...s.players[id], ...change } } };
 }
@@ -166,12 +211,20 @@ const SPLITS: [number, number, number, number][] = [
   [0, 3, 1, 2],
 ];
 
-/** Pick the split where the partners have played together the fewest times. Ties keep line order. */
-export function bestTeams(four: string[], partners: Record<string, number>): { teamA: [string, string]; teamB: [string, string] } {
+/** Even teams: one repeat with the same partner counts as much as this gap in strength between the two sides. */
+const REPEAT_COST = 40;
+
+/**
+ * Pick the split where the partners have played together the fewest times. Ties keep line order.
+ * With `strength` (even teams) the gap between the two sides counts too.
+ */
+export function bestTeams(four: string[], partners: Record<string, number>, strength?: (id: string) => number): { teamA: [string, string]; teamB: [string, string] } {
   let best = SPLITS[0];
   let bestCost = Infinity;
   for (const sp of SPLITS) {
-    const cost = (partners[pairKey(four[sp[0]], four[sp[1]])] ?? 0) + (partners[pairKey(four[sp[2]], four[sp[3]])] ?? 0);
+    const repeats = (partners[pairKey(four[sp[0]], four[sp[1]])] ?? 0) + (partners[pairKey(four[sp[2]], four[sp[3]])] ?? 0);
+    const gap = strength ? Math.abs(strength(four[sp[0]]) + strength(four[sp[1]]) - strength(four[sp[2]]) - strength(four[sp[3]])) / 2 : 0;
+    const cost = strength ? repeats * REPEAT_COST + gap : repeats;
     if (cost < bestCost) {
       bestCost = cost;
       best = sp;
@@ -196,7 +249,7 @@ export function fillCourts(s: Session, now: number): Session {
   for (let c = 0; c < next.courts.length; c++) {
     if (next.courts[c] || next.queue.length < 4) continue;
     const four = next.queue.slice(0, 4);
-    const { teamA, teamB } = bestTeams(four, next.partners);
+    const { teamA, teamB } = bestTeams(four, next.partners, next.settings.teams === 'even' ? sessionRating(next) : undefined);
     next = startGame(next, c, teamA, teamB, now, 0);
   }
   return next;
@@ -375,7 +428,7 @@ export function updateSettings(s: Session, change: Partial<Settings>, now: numbe
 
 /** Same players and settings, everyone back in line, no results. For "new session" with the same group. */
 export function restartSession(s: Session, now: number): Session {
-  let next = newSession(s.settings, now);
+  let next: Session = { ...newSession(s.settings, now), ratings: s.ratings };
   const names = [...s.queue, ...s.courts.flatMap((g) => (g ? [...g.teamA, ...g.teamB] : []))]
     .map((id) => s.players[id]?.name)
     .filter((n): n is string => !!n);

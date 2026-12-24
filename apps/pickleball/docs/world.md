@@ -14,6 +14,13 @@ Linda, 58, runs Tuesday-morning open play at a city park in Arizona. 14 people, 
 | C | Park Paint: court green everywhere, white paint, orange action | Readable, but white-on-green text is weaker than black-on-light outdoors, and it looks like a generic sports app. |
 Picked by Claude on 21 Nov 2026 while Anass slept, by the rule "readable in bright sun at arm's length". To switch: change `src/theme/tokens.ts` only.
 
+## v6: Painted Courts (24 Dec 2026, Anass: "ignore my favorites, ignore my rules, take the app as far as possible")
+- **The signature: every court has its own paint** (1 blue, 2 green, 3 purple, 4 clay, 5 teal, 6 pink, 7 slate, 8 bronze; `COURT_PAINT` in `src/theme/tokens.ts`). The court card, the scorer, the board, the win moment and the recap all wear it, so "you're on the green one" is enough. White reads on every paint.
+- **Jersey lettering:** Big Shoulders (SIL OFL, free to ship) for titles, names and scores. Inter for reading, Spline Sans Mono for clocks and calls. The two unlicensed fonts are out of the app.
+- **One action colour:** the ball's optic yellow means "press here" and "the ball". Nothing else is yellow. No rainbow lines, no gradients.
+- **Everyone stands where they stand:** the names on a court are in the players' real places, the ball sits by the server.
+- Dark: warm ink `#0B0D10`. Light (sun): chalky concrete `#EFEEE8` with ink. The courts look the same in both.
+
 ## v5: Dark Athletic (22 Nov 2026, Anass's design-system file)
 Black canvas, 10% white cards (radius 18), white type at 100 / 65 / 45%, white selected states and main buttons, a night court (dark grey, white lines, black net, yellow ball), spectral line only for small moments. Fonts: Presicav (titles, giant score, figures), Neumatic Compressed (names and big labels, uppercase, 20 pt and up), Spline Sans Mono (small data and labels), Inter (text). Presicav and Neumatic are paid and not licensed yet: test builds only (RIGHTS.md).
 

@@ -1,51 +1,48 @@
-// The signature: a game is drawn as a top-down night court (black surround, dark court, lighter kitchens,
-// white lines, a black net with posts) with the players' names painted on it. A live game gets a thin
-// spectral line under the court.
+// The signature: a game is a painted court seen from above, in that court's own colour, with the four names standing
+// where the players stand and the score painted on each side like a jersey number.
 // Two moments, each once per game, never when the phone asks for reduced motion:
-// 1. Four players go on court: the court swoops down into place, a glass shine sweeps across and the
-//    names pop in one by one (left top, left bottom, right top, right bottom).
-// 2. Start game: a serve flies over the net, the court gives a small bump and the live line opens
-//    out from the middle.
-// A game at game point gets a breathing yellow ring on its score tag.
+// 1. Four players go on court: the court swings up into place, a shine sweeps across, the names pop in one by one.
+// 2. Start game: a serve flies over the net and the court gives a small bump.
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { courtTilt, dark as color, font, glass, line, motion, size } from '../theme/tokens';
-import { Glass } from './Glass';
-import { Spectrum } from './Spectrum';
+import { dark as color, fitText, font, motion, paintOf, size, sweep, textCap } from '../theme/tokens';
+import { Text } from './Text';
 import { useReduceMotion } from './useReduceMotion';
 
 interface Props {
-  left: string[];
-  right: string[];
-  /** The score call, shown on the glass tag. */
-  call?: string;
-  /** A game in progress: the glass tag shows a live dot. */
-  live?: boolean;
+  /** Names on the left half, [top, bottom]. */
+  left: readonly string[];
+  right: readonly string[];
+  /** Court number from 0: picks the paint. */
+  court?: number;
+  /** Painted on each half when the game is scored. */
+  score?: [number, number];
+  /** Where the server stands: the ball sits by that name. */
+  serve?: { half: 'left' | 'right'; row: 0 | 1 };
   height?: number;
   dim?: boolean;
+  /** Draw the surround too (off when the court sits in a card of its own colour). */
+  framed?: boolean;
   /** The game id. A new id plays the opening once. */
   introKey?: string;
   /** Set when Start game is tapped. A new key plays the serve once. */
   startKey?: string;
-  /** One more point wins: the score tag breathes. */
-  hot?: boolean;
 }
 
 const native = Platform.OS !== 'web';
 const played = new Set<string>();
 const served = new Set<string>();
 
-export function CourtSurface({ left, right, call, live = false, height = 122, dim = false, introKey, startKey, hot = false }: Props) {
+export function CourtSurface({ left, right, court = 0, score, serve, height = 122, dim = false, framed = true, introKey, startKey }: Props) {
   const reduce = useReduceMotion();
+  const paint = paintOf(court);
   const fresh = !!introKey && !played.has(introKey);
   const land = useRef(new Animated.Value(fresh ? 0 : 1)).current;
   const ball = useRef(new Animated.Value(fresh ? 0 : 1)).current;
   const shine = useRef(new Animated.Value(fresh ? 0 : 1)).current;
   const names = useRef(new Animated.Value(fresh ? 0 : 1)).current;
-  const serve = !!startKey && !served.has(startKey);
-  const bump = useRef(new Animated.Value(serve ? 0 : 1)).current;
-  const open = useRef(new Animated.Value(serve || !live ? 0 : 1)).current;
+  const bump = useRef(new Animated.Value(!!startKey && !served.has(startKey) ? 0 : 1)).current;
   const [w, setW] = useState(0);
 
   useEffect(() => {
@@ -63,50 +60,29 @@ export function CourtSurface({ left, right, call, live = false, height = 122, di
         Animated.timing(names, { toValue: 1, duration: motion.namesIn, easing: Easing.linear, useNativeDriver: native }),
       ]),
     ]).start();
-  }, [introKey, reduce, land, shine, names]);
+  }, [introKey, reduce, land, ball, shine, names]);
 
   // The serve: when Start game is tapped.
   useEffect(() => {
     if (!startKey || served.has(startKey)) return;
     served.add(startKey);
     if (reduce) {
-      [ball, bump, open].forEach((v) => v.setValue(1));
+      [ball, bump].forEach((v) => v.setValue(1));
       return;
     }
-    [ball, bump, open].forEach((v) => v.setValue(0));
+    [ball, bump].forEach((v) => v.setValue(0));
     Animated.parallel([
       Animated.timing(ball, { toValue: 1, duration: motion.ballFlight, easing: Easing.inOut(Easing.quad), useNativeDriver: native }),
-      Animated.sequence([
-        Animated.delay(motion.ballFlight * 0.85),
-        Animated.spring(bump, { toValue: 1, damping: 7, stiffness: 260, useNativeDriver: native }),
-      ]),
-      Animated.timing(open, { toValue: 1, duration: motion.ballFlight + 200, easing: Easing.out(Easing.cubic), useNativeDriver: native }),
+      Animated.sequence([Animated.delay(motion.ballFlight * 0.85), Animated.spring(bump, { toValue: 1, damping: 7, stiffness: 260, useNativeDriver: native })]),
     ]).start();
-  }, [startKey, reduce, ball, bump, open]);
-
-  // Game point: the tag's ring breathes until the point is played.
-  const glow = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!hot || reduce) {
-      glow.setValue(hot ? 1 : 0);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: motion.hotPulse, easing: Easing.inOut(Easing.quad), useNativeDriver: native }),
-        Animated.timing(glow, { toValue: 0.25, duration: motion.hotPulse, easing: Easing.inOut(Easing.quad), useNativeDriver: native }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [hot, reduce, glow]);
+  }, [startKey, reduce, ball, bump]);
 
   const courtStyle = {
     opacity: land.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1] }),
     transform: [
       { perspective: 650 },
-      { rotateX: land.interpolate({ inputRange: [0, 1], outputRange: ['62deg', `${courtTilt}deg`] }) },
-      { scale: land.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+      { rotateX: land.interpolate({ inputRange: [0, 1], outputRange: ['58deg', '0deg'] }) },
+      { scale: Animated.multiply(land.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }), bump.interpolate({ inputRange: [0, 1], outputRange: [1.035, 1] })) },
     ],
   };
   /** Name k of 4 pops in its own slice of the names timeline: up, a little bigger, then settles. */
@@ -115,22 +91,16 @@ export function CourtSurface({ left, right, call, live = false, height = 122, di
     const p = names.interpolate({ inputRange: [0, a, a + 0.46, 1], outputRange: [0, 0, 1, 1], extrapolate: 'clamp' });
     return {
       opacity: p.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
-      transform: [
-        { translateY: p.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
-        { scale: p.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.6, 1.12, 1] }) },
-      ],
+      transform: [{ translateY: p.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }, { scale: p.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.6, 1.12, 1] }) }],
     };
   };
-  const bumpStyle = { transform: [{ scale: bump.interpolate({ inputRange: [0, 1], outputRange: [1.035, 1] }) }] };
-  const fromX = w * 0.16;
-  const toX = w * 0.8;
-  const ballX = ball.interpolate({ inputRange: [0, 1], outputRange: [fromX, toX] });
+  const ballX = ball.interpolate({ inputRange: [0, 1], outputRange: [w * 0.12, w * 0.84] });
   const ballStyle = {
     opacity: ball.interpolate({ inputRange: [0, 0.05, 0.85, 1], outputRange: [0, 1, 1, 0] }),
     transform: [
       { translateX: ballX },
       { translateY: ball.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -46, 0] }) },
-      { scale: ball.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.4, 1] }) },
+      { scale: ball.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.5, 1] }) },
     ],
   };
   const shadowStyle = {
@@ -141,133 +111,92 @@ export function CourtSurface({ left, right, call, live = false, height = 122, di
     opacity: shine.interpolate({ inputRange: [0, 0.1, 0.9, 1], outputRange: [0, 1, 1, 0] }),
     transform: [{ translateX: shine.interpolate({ inputRange: [0, 1], outputRange: [-120, w + 40] }) }, { rotate: '18deg' }],
   };
-  const mid = height / 2 + 4;
+  /** Room for a name on one half: the court without its two kitchens, the net and the lines. */
+  const room = (w - (framed ? 24 : 0) - 58) / 2 - 14;
+  const half = (which: 'left' | 'right') => {
+    const list = which === 'left' ? left : right;
+    const first = which === 'left' ? 0 : 2;
+    return (
+      <View style={s.half}>
+        {/* One word alone on a half: no line through it. */}
+        {list.length === 1 ? null : <View style={s.center} />}
+        {score ? (
+          <View style={s.scoreBox} pointerEvents="none">
+            <Text style={[s.score, { backgroundColor: paint.paint }]} maxFontSizeMultiplier={textCap.fixed}>{score[which === 'left' ? 0 : 1]}</Text>
+          </View>
+        ) : null}
+        <View style={s.names}>
+          {list.map((n, i) => (
+            <Animated.View key={`${n}-${i}`} style={[s.spot, score && (i === 0 ? s.spotTop : s.spotBottom), nameStyle(first + i)]}>
+              {serve?.half === which && serve.row === i ? <View style={[s.serveBall, i === 0 ? { marginTop: 8 } : { marginBottom: 8 }]} /> : null}
+              <Text maxFontSizeMultiplier={textCap.fixed} style={[s.name, w > 0 && fitText(n, room - (serve?.half === which && serve.row === i ? 20 : 0), 0.56, size.name + 2)]} numberOfLines={1}>
+                {n.toUpperCase()}
+              </Text>
+            </Animated.View>
+          ))}
+        </View>
+      </View>
+    );
+  };
 
   return (
-    <View style={[s.out, dim && s.dim]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      <Animated.View style={bumpStyle}>
-      <Animated.View style={[s.court, { height }, courtStyle]}>
-        <Half names={left} nameStyle={nameStyle} first={0} />
-        <View style={[s.kitchen, s.kitchenL]} />
+    <View style={[framed && [s.frame, { backgroundColor: paint.out }], dim && s.dim]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <Animated.View style={[s.court, { height, backgroundColor: paint.paint }, courtStyle]}>
+        {half('left')}
+        <View style={[s.kitchen, s.kitchenL, { backgroundColor: paint.kitchen }]} />
         <View style={s.netWrap}>
-          <View style={s.post} />
           <View style={s.net} />
-          <View style={s.post} />
         </View>
-        <View style={[s.kitchen, s.kitchenR]} />
-        <Half names={right} nameStyle={nameStyle} first={2} />
-        {w > 0 ? (
+        <View style={[s.kitchen, s.kitchenR, { backgroundColor: paint.kitchen }]} />
+        {half('right')}
+        {w > 0 && introKey ? (
           <View pointerEvents="none" style={s.clip}>
-          <Animated.View pointerEvents="none" style={[s.shine, { height: height + 60 }, shineStyle]}>
-            <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 10 10">
-              <Defs>
-                <LinearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
-                  <Stop offset="0" stopColor={color.paint} stopOpacity={0} />
-                  <Stop offset="0.5" stopColor={color.paint} stopOpacity={glass.sweep} />
-                  <Stop offset="1" stopColor={color.paint} stopOpacity={0} />
-                </LinearGradient>
-              </Defs>
-              <Rect x="0" y="0" width="10" height="10" fill="url(#sweep)" />
-            </Svg>
-          </Animated.View>
+            <Animated.View style={[s.shine, { height: height + 60 }, shineStyle]}>
+              <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 10 10">
+                <Defs>
+                  <LinearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+                    <Stop offset="0" stopColor={color.paint} stopOpacity={0} />
+                    <Stop offset="0.5" stopColor={color.paint} stopOpacity={sweep} />
+                    <Stop offset="1" stopColor={color.paint} stopOpacity={0} />
+                  </LinearGradient>
+                </Defs>
+                <Rect x="0" y="0" width="10" height="10" fill="url(#sweep)" />
+              </Svg>
+            </Animated.View>
           </View>
         ) : null}
       </Animated.View>
-      </Animated.View>
-      {w > 0 ? (
+      {w > 0 && startKey ? (
         <>
-          <Animated.View pointerEvents="none" style={[s.ballShadow, { top: mid + 12 }, shadowStyle]} />
-          <Animated.View pointerEvents="none" style={[s.ball, { top: mid }, ballStyle]} />
+          <Animated.View pointerEvents="none" style={[s.ballShadow, { top: height / 2 + 14 }, shadowStyle]} />
+          <Animated.View pointerEvents="none" style={[s.ball, { top: height / 2 }, ballStyle]} />
         </>
       ) : null}
-      {live ? (
-        <Animated.View style={[s.liveLine, { transform: [{ scaleX: startKey ? open : 1 }] }]}>
-          <Spectrum height={2} />
-        </Animated.View>
-      ) : null}
-      {call || live ? (
-        <View style={s.tag}>
-        {hot ? <Animated.View pointerEvents="none" style={[s.hotRing, { opacity: glow, transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.06] }) }] }]} /> : null}
-        <Glass style={s.tagGlass} radius={14} tint={glass.tint}>
-          <View style={s.tagRow}>
-            {live ? <LiveDot /> : null}
-            <Text style={s.call}>{call ?? 'LIVE'}</Text>
-          </View>
-        </Glass>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-function Half({ names, nameStyle, first }: { names: string[]; nameStyle: (k: number) => object; first: number }) {
-  return (
-    <View style={s.half}>
-      <View style={s.center} />
-      <View style={s.names}>
-        {names.map((n, i) => (
-          <Animated.Text key={`${n}-${i}`} style={[s.name, nameStyle(first + i)]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-            {n.toUpperCase()}
-          </Animated.Text>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-/** A small dot with a ring that breathes out, like a "live" light on a scoreboard. */
-function LiveDot() {
-  const reduce = useReduceMotion();
-  const ring = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduce) return;
-    const loop = Animated.loop(Animated.timing(ring, { toValue: 1, duration: motion.livePulse, easing: Easing.out(Easing.quad), useNativeDriver: native }));
-    loop.start();
-    return () => loop.stop();
-  }, [reduce, ring]);
-  return (
-    <View style={s.dotBox}>
-      {!reduce ? (
-        <Animated.View
-          style={[
-            s.dotRing,
-            {
-              opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] }),
-              transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [1, 2.4] }) }],
-            },
-          ]}
-        />
-      ) : null}
-      <View style={s.dot} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  out: { backgroundColor: color.courtOut, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14 },
-  liveLine: { position: 'absolute', left: 14, right: 14, bottom: 3 },
-  dim: { opacity: 0.4 },
-  court: { flexDirection: 'row', alignItems: 'stretch', backgroundColor: color.court, borderWidth: line.court, borderColor: color.paint, overflow: 'visible' },
-  half: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  names: { alignItems: 'center' },
-  center: { position: 'absolute', left: 0, right: 0, top: '50%', height: 2, backgroundColor: color.kitchen },
-  name: { fontFamily: font.name, textTransform: 'uppercase', fontSize: size.name, lineHeight: size.name + 4, color: color.paint, letterSpacing: 3 },
-  kitchen: { width: 24, backgroundColor: color.kitchenFill },
-  kitchenL: { borderLeftWidth: 2, borderColor: color.paint },
-  kitchenR: { borderRightWidth: 2, borderColor: color.paint },
-  netWrap: { width: 6, marginVertical: -16, alignItems: 'center' },
-  net: { flex: 1, width: 4, backgroundColor: color.net },
-  post: { width: 9, height: 9, borderRadius: 5, backgroundColor: color.net },
+  frame: { padding: 12, borderRadius: 16 },
+  dim: { opacity: 0.55 },
+  court: { flexDirection: 'row', alignItems: 'stretch', borderWidth: 2.5, borderColor: color.line },
+  half: { flex: 1 },
+  names: { flex: 1, paddingHorizontal: 4 },
+  center: { position: 'absolute', left: 0, right: 0, top: '50%', marginTop: -1, height: 2, backgroundColor: color.line },
+  scoreBox: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  score: { fontFamily: font.display, fontSize: 74, lineHeight: 74, color: color.line, paddingHorizontal: 10, includeFontPadding: false },
+  spot: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  spotTop: { alignItems: 'flex-start', paddingTop: 4 },
+  spotBottom: { alignItems: 'flex-end', paddingBottom: 4 },
+  serveBall: { width: 14, height: 14, borderRadius: 7, backgroundColor: color.ball },
+  name: { flexShrink: 1, fontFamily: font.name, textTransform: 'uppercase', fontSize: size.name, lineHeight: size.name + 4, color: color.line, letterSpacing: 0.6 },
+  kitchen: { width: 24 },
+  kitchenL: { borderLeftWidth: 2, borderColor: color.line },
+  kitchenR: { borderRightWidth: 2, borderColor: color.line },
+  netWrap: { width: 5, marginVertical: -9 },
+  net: { flex: 1, width: 5, borderRadius: 3, backgroundColor: color.net },
   clip: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' },
   shine: { position: 'absolute', top: -30, left: 0, width: 90 },
-  ball: { position: 'absolute', left: 0, width: 16, height: 16, marginLeft: -8, borderRadius: 8, backgroundColor: color.ball, borderWidth: 1.5, borderColor: color.ballInk },
-  ballShadow: { position: 'absolute', left: 0, width: 16, height: 6, marginLeft: -8, borderRadius: 4, backgroundColor: color.net },
-  tag: { position: 'absolute', right: 10, bottom: -14 },
-  tagGlass: { paddingHorizontal: 12, paddingVertical: 3 },
-  hotRing: { position: 'absolute', top: -4, left: -4, right: -4, bottom: -4, borderRadius: 18, borderWidth: 2.5, borderColor: color.ball },
-  tagRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  call: { fontFamily: font.num, fontSize: 16, color: color.paint, letterSpacing: 0.8 },
-  dotBox: { width: 10, height: 10, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.live },
-  dotRing: { position: 'absolute', width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: color.live },
+  ball: { position: 'absolute', left: 0, width: 18, height: 18, marginLeft: -9, borderRadius: 9, backgroundColor: color.ball, borderWidth: 1.5, borderColor: color.ballInk },
+  ballShadow: { position: 'absolute', left: 0, width: 18, height: 6, marginLeft: -9, borderRadius: 4, backgroundColor: color.net },
 });

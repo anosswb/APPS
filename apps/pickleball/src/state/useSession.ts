@@ -2,6 +2,7 @@
 // awards already shown), the phone prefs, and saving.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toRecord } from '../logic/history';
+import { ratingsFrom } from '../logic/ratings';
 import { newSession, Session } from '../logic/session';
 import { DEFAULT_PREFS, emptyHistory, History, load, Prefs, save, saveHistory } from './storage';
 
@@ -45,6 +46,13 @@ export function useSession() {
     const id = setTimeout(() => saveHistory(history), 400);
     return () => clearTimeout(id);
   }, [history, ready]);
+
+  // What past sessions say about each player's strength, for even teams. Not a change the host made: no Undo step.
+  useEffect(() => {
+    if (!ready) return;
+    const ratings = ratingsFrom(history.sessions.flatMap((r) => r.games));
+    setSession((s) => ({ ...s, ratings }));
+  }, [ready, history.sessions, session.id]);
 
   /** Apply a change. Changes that return the same session are ignored (nothing to undo). */
   const act = useCallback((change: (s: Session, now: number) => Session) => {

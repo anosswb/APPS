@@ -4,7 +4,7 @@ import { useTheme } from '../theme/theme';
 
 export type IconName =
   | 'plus' | 'undo' | 'gear' | 'people' | 'courts' | 'close' | 'up' | 'ball' | 'minus' | 'chart' | 'award'
-  | 'share' | 'speaker' | 'lock' | 'check' | 'chevron' | 'trash' | 'timer' | 'board' | 'camera' | 'image' | 'pin';
+  | 'share' | 'speaker' | 'lock' | 'check' | 'chevron' | 'trash' | 'timer' | 'board' | 'camera' | 'image' | 'pin' | 'swap' | 'paste' | 'rotate' | 'play';
 
 export function Icon({ name, size = 24, tint }: { name: IconName; size?: number; tint?: string }) {
   const c = useTheme();
@@ -88,6 +88,20 @@ export function Icon({ name, size = 24, tint }: { name: IconName; size?: number;
           <Circle cx={12} cy={9.8} r={2.4} {...p} />
         </>
       )}
+      {name === 'swap' && <Path d="M4 8.5h14M14.5 5L18 8.5 14.5 12M20 15.5H6M9.5 12L6 15.5 9.5 19" {...p} />}
+      {name === 'paste' && (
+        <>
+          <Rect x={5} y={4.5} width={14} height={16} rx={2.5} {...p} />
+          <Path d="M9 4.5V3h6v1.5M9 10.5h6M9 14.5h6" {...p} />
+        </>
+      )}
+      {name === 'rotate' && (
+        <>
+          <Rect x={3} y={9} width={18} height={11} rx={2} {...p} />
+          <Path d="M8 5.5a7 7 0 018 0M16 2.5v3h-3" {...p} />
+        </>
+      )}
+      {name === 'play' && <Path d="M8 5.5v13l10.5-6.5z" {...p} />}
       {name === 'ball' && (
         <>
           <Circle cx={12} cy={12} r={9} fill={c.ball} stroke={c.ballInk} strokeWidth={1.5} />

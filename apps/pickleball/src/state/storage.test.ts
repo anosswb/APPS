@@ -43,6 +43,15 @@ describe('saved data', () => {
     expect(out.problem).toBeUndefined();
     expect(out.session.courts[0]).toMatchObject({ started: true, startedAt: 100 });
   });
+  it('a version 3 save gets the new settings with their defaults and keeps its line', () => {
+    const old = JSON.parse(JSON.stringify(addPlayer(newSession(), 'Dana', 1)));
+    delete old.settings.minutes;
+    delete old.settings.teams;
+    const out = parseSaved(JSON.stringify({ v: 3, session: old, prefs: {} }));
+    expect(out.problem).toBeUndefined();
+    expect(out.session.settings).toMatchObject({ minutes: null, teams: 'mix', courts: 2 });
+    expect(out.session.queue).toHaveLength(1);
+  });
   it('broken text gives a fresh session and a reason', () => {
     const out = parseSaved('{oops');
     expect(out.session.queue).toEqual([]);

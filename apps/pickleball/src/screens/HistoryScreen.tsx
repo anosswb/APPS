@@ -1,7 +1,7 @@
 // History and numbers. Today's session as a post on top (photo, place, numbers, badges), then the numbers
 // for today / this week / all time, then older sessions as a feed of posts. Any post can be shared.
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { t } from '../i18n/en';
 import type { AwardId, AwardState } from '../logic/achievements';
@@ -14,10 +14,12 @@ import { Label, Section, Segments, Stat } from '../ui/Bits';
 import { Glass } from '../ui/Glass';
 import { Header } from '../ui/Header';
 import { Icon } from '../ui/Icon';
+import { Sheet } from '../ui/Sheet';
 import { PostCard } from '../ui/PostCard';
 import { shareCardImage } from '../ui/ShareCard';
 import { ThemeProvider, themed, useTheme } from '../theme/theme';
 import { dark, font, radius, size, space, TAB_SPACE } from '../theme/tokens';
+import { Text, TextInput } from '../ui/Text';
 
 interface Props {
   sessions: SessionRecord[];
@@ -26,6 +28,7 @@ interface Props {
   places: string[];
   setPlace: (sessionId: string, place: string) => void;
   setPhoto: (sessionId: string, uri: string | undefined) => void;
+  openRecap: (sessionId: string) => void;
 }
 
 /** Awards first earned during this session. */
@@ -36,7 +39,7 @@ export function sessionAwards(awards: Record<AwardId, AwardState>, r: SessionRec
   });
 }
 
-export function HistoryScreen({ sessions, awards, meta, places, setPlace, setPhoto }: Props) {
+export function HistoryScreen({ sessions, awards, meta, places, setPlace, setPhoto, openRecap }: Props) {
   const s = useS();
   const c = useTheme();
   const now = useNow(30000);
@@ -90,6 +93,7 @@ export function HistoryScreen({ sessions, awards, meta, places, setPlace, setPho
       awards={sessionAwards(awards, r)}
       onPhoto={() => setPhotoFor(r.id)}
       onPlace={() => setPlaceFor(r.id)}
+      onRecap={() => openRecap(r.id)}
       onShare={() => {
         setNote(t.history.sharing);
         setShareId(r.id);
@@ -173,10 +177,7 @@ export function HistoryScreen({ sessions, awards, meta, places, setPlace, setPho
         </View>
       </ScrollView>
 
-      <Modal visible={photoFor !== null} transparent animationType="slide" onRequestClose={() => setPhotoFor(null)}>
-        <Pressable style={s.scrimBottom} onPress={() => setPhotoFor(null)}>
-          <View style={s.sheet}>
-            <Text style={s.sheetTitle}>{t.posts.photoTitle}</Text>
+      <Sheet visible={photoFor !== null} onClose={() => setPhotoFor(null)} title={t.posts.photoTitle}>
             <Button label={t.posts.takePhoto} kind="go" onPress={() => choose('camera')} />
             <Button label={t.posts.fromGallery} onPress={() => choose('library')} />
             {photoFor && meta[photoFor]?.photo ? (
@@ -191,9 +192,7 @@ export function HistoryScreen({ sessions, awards, meta, places, setPlace, setPho
               />
             ) : null}
             <Text style={s.help}>{t.posts.photoPrivate}</Text>
-          </View>
-        </Pressable>
-      </Modal>
+      </Sheet>
 
       <PlaceSheet
         visible={placeFor !== null}
@@ -215,10 +214,7 @@ function PlaceSheet({ visible, initial, places, onClose, onSave }: { visible: bo
   const [text, setText] = useState(initial);
   useEffect(() => setText(initial), [initial, visible]);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={s.scrimBottom}>
-        <View style={s.sheet}>
-          <Text style={s.sheetTitle}>{t.posts.placeTitle}</Text>
+    <Sheet visible={visible} onClose={onClose} title={t.posts.placeTitle}>
           <TextInput value={text} onChangeText={setText} placeholder={t.posts.placeHint} placeholderTextColor={c.mute} style={s.input} autoFocus maxLength={MAX_PLACE} autoCapitalize="words" returnKeyType="done" onSubmitEditing={() => onSave(text)} accessibilityLabel={t.posts.placeTitle} />
           {places.length ? (
             <View style={s.places}>
@@ -234,9 +230,7 @@ function PlaceSheet({ visible, initial, places, onClose, onSave }: { visible: bo
             <Button label={t.awards.cancel} onPress={onClose} style={{ flex: 1 }} />
             <Button label={t.posts.save} kind="go" onPress={() => onSave(text)} style={{ flex: 1.4 }} />
           </View>
-        </View>
-      </View>
-    </Modal>
+    </Sheet>
   );
 }
 
@@ -251,7 +245,7 @@ function Bars({ minutes }: { minutes: number[] }) {
       {minutes.map((m, i) => {
         const bh = Math.max(6, (m / max) * (h - 8));
         const w = 100 / n;
-        return <Rect key={i} x={`${i * w + w * 0.28}%`} y={h - bh} width={`${w * 0.44}%`} height={bh} rx={6} fill={i === top ? c.accent : c.hairHex} fillOpacity={i === top ? 1 : c.mode === 'dark' ? 0.55 : 0.45} />;
+        return <Rect key={i} x={`${i * w + w * 0.28}%`} y={h - bh} width={`${w * 0.44}%`} height={bh} rx={6} fill={i === top ? (c.mode === 'dark' ? c.accent : c.text) : c.hairHex} fillOpacity={i === top ? 1 : c.mode === 'dark' ? 0.55 : 0.45} />;
       })}
     </Svg>
   );
@@ -264,7 +258,7 @@ function GameLine({ g, first }: { g: GameRecord; first: boolean }) {
     <View style={[s.line, !first && s.lineBorder]}>
       <View style={{ flex: 1 }}>
         <Text style={s.lineName} numberOfLines={1}>{g.winners.join(' & ').toUpperCase()}</Text>
-        <Text style={s.lineMeta} numberOfLines={1}>{t.history.gameMeta(g.court + 1, Math.round(duration(g) / 60000), g.endedAt, g.losers.join(' & '))}</Text>
+        <Text style={s.lineMeta} numberOfLines={2}>{t.history.gameMeta(g.court + 1, Math.round(duration(g) / 60000), g.endedAt, g.losers.join(' & '))}</Text>
       </View>
       <Text style={s.lineScore}>{scored ? `${g.score[0]}–${g.score[1]}` : t.history.won}</Text>
     </View>
@@ -284,17 +278,14 @@ const useS = themed((c) => ({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 60, paddingVertical: space.s },
   lineBorder: { borderTopWidth: 1, borderColor: c.hair },
   rank: { width: 24, fontFamily: font.num, fontSize: 21, color: c.mute },
-  lineName: { flex: 1, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: size.nameSmall, color: c.text },
+  lineName: { flex: 1, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: size.nameSmall, color: c.text },
   lineMeta: { fontFamily: font.body, fontSize: 13, color: c.mute, marginTop: 1 },
-  lineScore: { fontFamily: font.figure, fontSize: 20, color: c.text },
+  lineScore: { fontFamily: font.figure, fontSize: 31, color: c.text },
   record: { fontFamily: font.num, fontSize: 19, color: c.text },
   empty: { marginTop: space.m, padding: space.xl, alignItems: 'center', gap: space.s },
-  emptyTitle: { fontFamily: font.heading, fontSize: 16, color: c.text },
+  emptyTitle: { fontFamily: font.heading, fontSize: 25, color: c.text },
   emptyBody: { fontFamily: font.body, fontSize: size.body, lineHeight: 22, color: c.textSoft, textAlign: 'center' },
   offscreen: { position: 'absolute', left: -2000, top: 0, width: 360 },
-  scrimBottom: { flex: 1, backgroundColor: c.scrim, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: c.sheet, padding: space.l, paddingBottom: space.xxl + space.l, borderTopLeftRadius: 28, borderTopRightRadius: 28, gap: space.s },
-  sheetTitle: { fontFamily: font.heading, fontSize: size.title, color: c.text, marginBottom: space.xs },
   help: { fontFamily: font.body, fontSize: size.small, color: c.mute, textAlign: 'center', marginTop: space.xs },
   input: { minHeight: 56, borderRadius: radius.chip, borderWidth: 1.5, borderColor: c.controlEdge, paddingHorizontal: space.l, fontFamily: font.bodyBold, fontSize: size.body + 2, color: c.text },
   places: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
