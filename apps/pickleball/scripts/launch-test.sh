@@ -57,7 +57,8 @@ tap_text() {
     adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="[^"]\{1,80\}"' | head -30
     return 1
   fi
-  read X1 Y1 X2 Y2 <<<"$(echo "$B" | tr -d '[]' | tr ',' ' ')"
+  # "[x1,y1][x2,y2]": every non-digit becomes a space (deleting the brackets would glue y1 to x2).
+  read X1 Y1 X2 Y2 <<<"$(echo "$B" | tr -c '0-9\n' ' ')"
   echo "tap '$1' at $B"
   # A held press (150 ms) instead of a 0 ms tap: on the slow emulator React Native can miss a 0 ms tap.
   local X=$(( (X1 + X2) / 2 )) Y=$(( (Y1 + Y2) / 2 ))
@@ -109,14 +110,24 @@ if ! grep -q -i "open play" screen-text.txt; then
   exit 1
 fi
 echo "==== THE APP IS RUNNING AND SHOWS THE COURTS SCREEN ===="
-# Second step: open the Players tab (this starts the ads) and check the app is still alive 25 seconds later.
-BOUNDS=$(adb shell cat /sdcard/ui.xml 2>/dev/null | grep -o 'text="Players"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | head -1)
-if [ -z "$BOUNDS" ]; then
-  echo "==== COULD NOT FIND THE PLAYERS TAB ===="
-  exit 1
-fi
-read X1 Y1 X2 Y2 <<<"$(echo "$BOUNDS" | tr -d '[]' | tr ',' ' ')"
-adb shell input tap $(( (X1 + X2) / 2 )) $(( (Y1 + Y2) / 2 ))
+# Second step: play one game. The first game that ends is what starts the ads library (test ads).
+tap_text "Add players" || true
+sleep 2
+for name in Al Bo Cy Di; do
+  adb shell input text "$name"
+  adb shell input keyevent 66
+  sleep 1
+done
+tap_text "Done" || { echo "==== NO DONE BUTTON ===="; exit 1; }
+sleep 3
+tap_text "Start game" || { echo "==== NO START GAME BUTTON ===="; exit 1; }
+sleep 3
+tap_text "Game over" || { echo "==== NO GAME OVER BUTTON ===="; exit 1; }
+sleep 2
+tap_text "AL &amp;" || { echo "==== NO WINNER BUTTON ===="; exit 1; }
+sleep 30
+# Third step: open the Players tab and check the app is still alive 25 seconds later.
+tap_text "Players" || { echo "==== COULD NOT FIND THE PLAYERS TAB ===="; exit 1; }
 sleep 25
 PID2=$(adb shell pidof "$PKG" | tr -d '\r' || true)
 adb logcat -d -v brief > logcat2.txt
@@ -127,4 +138,9 @@ if [ -z "$PID2" ]; then
   echo "==== THE APP DIED AFTER OPENING PLAYERS ===="
   exit 1
 fi
-echo "==== PLAYERS TAB OPEN, APP STILL RUNNING ===="
+if ! grep -q "\[ads\] started" logcat2.txt; then
+  echo "==== THE ADS LIBRARY DID NOT START ===="
+  grep -E "ReactNativeJS|Ads" logcat2.txt | tail -30
+  exit 1
+fi
+echo "==== ADS STARTED, PLAYERS TAB OPEN, APP STILL RUNNING ===="
