@@ -8,7 +8,8 @@ import { DEFAULT_SETTINGS, newSession, Session } from '../logic/session';
 
 const KEY = 'dinkline.session';
 const HISTORY_KEY = 'dinkline.history';
-export const SCHEMA = 3;
+/** 4: timed games and even teams in the settings (older saves get the defaults). */
+export const SCHEMA = 4;
 /** 2: saved groups (23 Dec 2026). */
 export const HISTORY_SCHEMA = 2;
 
@@ -17,13 +18,15 @@ export interface Prefs {
   keepAwake: boolean;
   /** Say the next game out loud when a court opens. */
   voice: boolean;
+  /** Say the score out loud after each rally. */
+  callScore: boolean;
   /** The first-run guide was finished or skipped. */
   guideDone: boolean;
   /** Dark or light: Auto follows the phone (the default), or the host picks one (Anass, 22 Nov 2026). */
   look: LookChoice;
 }
 export type LookChoice = 'system' | 'dark' | 'light';
-export const DEFAULT_PREFS: Prefs = { haptics: true, keepAwake: true, voice: true, guideDone: false, look: 'system' };
+export const DEFAULT_PREFS: Prefs = { haptics: true, keepAwake: true, voice: true, callScore: false, guideDone: false, look: 'system' };
 
 /**
  * Fills in missing prefs. The old look keys (`theme`, `lookV`, from before 22 Nov 2026) are dropped:

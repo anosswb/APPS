@@ -9,12 +9,11 @@ import type { AwardId } from '../logic/achievements';
 import { clock, hoursMinutes, SessionRecord, sessionLength, stats } from '../logic/history';
 import type { PostMeta } from '../state/storage';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, space, textCap } from '../theme/tokens';
+import { COURT_PAINT, font, radius, size, space, textCap } from '../theme/tokens';
 import { BADGES } from './badges';
 import { CourtSurface } from './CourtSurface';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
-import { Spectrum } from './Spectrum';
 import { Text } from './Text';
 
 interface Props {
@@ -26,9 +25,10 @@ interface Props {
   onPhoto?: () => void;
   onPlace?: () => void;
   onShare?: () => void;
+  onRecap?: () => void;
 }
 
-export function PostCard({ record, meta, awards, forShare, onPhoto, onPlace, onShare }: Props) {
+export function PostCard({ record, meta, awards, forShare, onPhoto, onPlace, onShare, onRecap }: Props) {
   const s = useS();
   const st = stats(record.games);
   const top = st.table[0];
@@ -42,7 +42,7 @@ export function PostCard({ record, meta, awards, forShare, onPhoto, onPlace, onS
       ) : (
         <View style={[s.fill, s.art, forShare && s.artStory]}>
           <View style={s.artCourt}>
-            <CourtSurface left={top ? [top.name] : ['']} right={[t.posts.wins(top?.wins ?? 0)]} height={forShare ? 120 : 92} />
+            <CourtSurface left={top ? [top.name] : ['']} right={[t.posts.wins(top?.wins ?? 0)]} height={forShare ? 130 : 80} framed={false} />
           </View>
         </View>
       )}
@@ -72,7 +72,7 @@ export function PostCard({ record, meta, awards, forShare, onPhoto, onPlace, onS
       </View>
 
       <View style={[s.bottom, forShare && s.bottomStory]} pointerEvents="none">
-        {forShare ? <Spectrum height={3} style={s.storyLine} /> : null}
+        {forShare ? <View style={s.storyLine} /> : null}
         <Text maxFontSizeMultiplier={cap} style={[s.title, forShare && s.titleStory]} numberOfLines={1}>{t.posts.title(record.startedAt)}</Text>
         {meta?.place ? (
           <View style={s.placeRow}>
@@ -109,6 +109,12 @@ export function PostCard({ record, meta, awards, forShare, onPhoto, onPlace, onS
   return (
     <Glass style={s.card}>
       {picture}
+      {onRecap ? (
+        <Pressable onPress={onRecap} style={({ pressed }) => [s.recap, pressed && { opacity: 0.75 }]} accessibilityRole="button">
+          <Icon name="play" size={18} />
+          <Text style={s.recapText} maxFontSizeMultiplier={textCap.title}>{t.recap.open}</Text>
+        </Pressable>
+      ) : null}
       <View style={s.actions}>
         <Action icon={photo ? 'image' : 'camera'} label={photo ? t.posts.changePhoto : t.posts.addPhoto} onPress={onPhoto} />
         <Action icon="pin" label={meta?.place ? t.posts.changePlace : t.posts.addPlace} onPress={onPlace} />
@@ -151,33 +157,35 @@ const useS = themed((c) => ({
   brandStory: { fontSize: 14, letterSpacing: 1.6 },
   whenStory: { fontSize: 14 },
   bottomStory: { bottom: space.xxl + space.s },
-  storyLine: { marginBottom: space.m },
+  storyLine: { height: 4, width: 56, backgroundColor: c.ball, marginBottom: space.m },
   titleStory: { fontSize: 26, lineHeight: 30 },
   bigVStory: { fontSize: 22, lineHeight: 27 },
   badgeStory: { width: 46, height: 58 },
   fill: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
-  art: { backgroundColor: c.courtOut, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 92 },
+  art: { backgroundColor: COURT_PAINT[0].paint, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 66 },
   artCourt: { width: '100%', paddingHorizontal: space.l },
   topBar: { position: 'absolute', left: space.l, right: space.m, top: space.m, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  brand: { fontFamily: font.heading, fontSize: 11, letterSpacing: 1.0, color: W },
+  brand: { fontFamily: font.heading, fontSize: 17, letterSpacing: 1.0, color: W },
   when: { fontFamily: font.bodyBold, fontSize: 12, color: 'rgba(255,255,255,0.85)', marginTop: 1 },
   cameraBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: W },
   cameraText: { fontFamily: font.bodyBold, fontSize: 13, color: '#000000' },
   bottom: { position: 'absolute', left: space.l, right: space.l, bottom: space.l },
-  title: { fontFamily: font.heading, fontSize: 20, lineHeight: 22, color: W },
+  title: { fontFamily: font.heading, fontSize: 31, lineHeight: 34, color: W },
   placeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 1 },
   place: { fontFamily: font.bodyBold, fontSize: 14, color: W },
   statsRow: { flexDirection: 'row', marginTop: space.m, gap: space.s },
   big: { flex: 1 },
-  bigV: { fontFamily: font.figure, fontSize: 17, lineHeight: 21, color: W },
+  bigV: { fontFamily: font.figure, fontSize: 26, lineHeight: 33, color: W },
   bigL: { fontFamily: font.micro, fontSize: 11, letterSpacing: 1, color: 'rgba(255,255,255,0.78)' },
   topRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.s, marginTop: space.m, paddingTop: space.s, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   topLabel: { fontFamily: font.micro, fontSize: 11, letterSpacing: 1, color: 'rgba(255,255,255,0.78)' },
-  topName: { flex: 1, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 22, color: W },
+  topName: { flex: 1, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 22, color: W },
   topMeta: { fontFamily: font.num, fontSize: 17, color: W },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: space.s },
   badge: { width: 40, height: 50 },
   more: { fontFamily: font.bodyBold, fontSize: 14, color: W },
+  recap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, marginHorizontal: space.m, marginTop: 6, marginBottom: 4, borderRadius: radius.pill, borderWidth: 1.5, borderColor: c.controlEdge, backgroundColor: c.control },
+  recapText: { fontFamily: font.bodyBold, fontSize: size.body, color: c.text },
   actions: { flexDirection: 'row', gap: space.s, paddingHorizontal: space.m, paddingBottom: space.m, paddingTop: 6 },
   action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: radius.pill, borderWidth: 1, borderColor: c.controlEdge },
   actionStrong: { backgroundColor: c.accent, borderColor: c.accent },

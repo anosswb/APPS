@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { t } from '../i18n/en';
-import { clock } from '../logic/history';
+import { clock, SessionRecord } from '../logic/history';
 import { isGamePoint, scoreCall, scoreFromRallies, Team } from '../logic/scoring';
-import { addPlayer, beginGame, canOpenCourt, canRemoveCourt, cancelGame, checkIn, clearCourts, clearLine, newSession, counts, fillCourts, findByName, finishGame, gamesToWait, MAX_COURTS, RotationRule, Session, updateSettings } from '../logic/session';
-import { whySitting } from '../logic/why';
+import { missingFrom, addNames } from '../logic/groups';
+import { parseNames, suggest } from '../logic/names';
+import { waits } from '../logic/wait';
+import { AddList } from '../ui/AddList';
+import { courtView } from '../ui/courtView';
+import { PlayerSheet } from '../ui/PlayerSheet';
+import { addPlayer, beginGame, canOpenCourt, GAME_MINUTES, leader, timeLeft, canRemoveCourt, cancelGame, checkIn, clearCourts, clearLine, newSession, counts, fillCourts, findByName, finishGame, MAX_COURTS, RotationRule, Session, updateSettings } from '../logic/session';
 import { Sheet } from '../ui/Sheet';
 import { Text, TextInput } from '../ui/Text';
 import { useKeyboardUp } from '../ui/useKeyboardUp';
 import { useGate } from '../ui/UnlockGate';
-import { whyText } from '../ui/whyText';
-import { minutesSince, useNow } from '../state/useNow';
+import { useNow } from '../state/useNow';
 import { Button } from '../ui/Button';
 import { Chip, Heading, Label, Segments } from '../ui/Bits';
 import { CourtSurface } from '../ui/CourtSurface';
@@ -19,7 +23,7 @@ import { Header } from '../ui/Header';
 import { Icon } from '../ui/Icon';
 import { LineTag } from '../ui/LineTag';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, space, TAB_SPACE, textCap, touch } from '../theme/tokens';
+import { font, radius, size, space, TAB_SPACE, paintOf, textCap, touch } from '../theme/tokens';
 
 interface Props {
   session: Session;
@@ -34,12 +38,14 @@ interface Props {
   openPlayers: () => void;
   /** How many saved groups there are. */
   groups: number;
+  /** Past sessions, to offer the regulars while typing. */
+  past: SessionRecord[];
   /** Opened from the guide's Start button: go straight to adding names. */
   startAdding?: boolean;
   buzz: (kind: 'tap' | 'done') => void;
 }
 
-export function CourtsScreen({ session, act, undo, canUndo, closeSession, openScorer, openBoard, openGuide, openPlayers, groups, startAdding, buzz }: Props) {
+export function CourtsScreen({ session, act, undo, canUndo, closeSession, openScorer, openBoard, openGuide, openPlayers, groups, past, startAdding, buzz }: Props) {
   const s = useS();
   const c = useTheme();
   const now = useNow(1000);
@@ -57,10 +63,12 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
   const keyboardUp = useKeyboardUp();
   const gate = useGate();
   const moreLocked = gate.courts(session.courts.length + 1);
-  const sayWhy = (id: string) => {
-    const w = whySitting(session, id);
-    if (w) setToast(t.why.said(name(id), whyText(w, now)));
-  };
+  const [player, setPlayer] = useState<string | null>(null);
+  const [listing, setListing] = useState(false);
+  const wait = waits(session, now);
+  const offered = adding ? suggest(session, past, draft) : [];
+  /** With three courts or more the cards get shorter, so more of them fit on the screen. */
+  const compact = session.courts.length > 2;
 
   useEffect(() => {
     if (!toast) return;
@@ -68,8 +76,14 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
     return () => clearTimeout(id);
   }, [toast]);
 
-  const submit = () => {
-    const text = draft;
+  const addMany = (names: string[]) => {
+    const fresh = missingFrom(session, names);
+    act((s2, at) => fillCourts(addNames(s2, names, at), at));
+    setToast(t.addList.added(fresh.length));
+    buzz('done');
+  };
+
+  const addOne = (text: string) => {
     setDraft('');
     const known = findByName(session, text);
     const next = fillCourts(addPlayer(session, text, now), now);
@@ -85,14 +99,12 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
     buzz('tap');
   };
 
-  const resting = Object.values(session.players).filter((p) => p.status === 'resting').sort((a, b) => a.name.localeCompare(b.name));
-
-  const bringBack = (id: string, who: string) => {
-    const next = fillCourts(checkIn(session, id, now), now);
-    act((s2, at) => fillCourts(checkIn(s2, id, at), at));
-    const pos = next.queue.indexOf(id) + 1;
-    setToast(pos > 0 ? t.courts.back(who, pos) : t.courts.nextUpNow(who));
-    buzz('tap');
+  const submit = () => {
+    const names = parseNames(draft);
+    if (names.length > 1) {
+      setDraft('');
+      addMany(names);
+    } else addOne(draft);
   };
 
   const startGame = (court: number) => {
@@ -154,53 +166,82 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
             if (!g) {
               const missing = Math.max(0, 4 - session.queue.length);
               return (
-                <Glass key={`open-${i}`} style={s.card}>
+                <View key={`open-${i}`} style={[s.card, s.courtCard, { backgroundColor: paintOf(i).out }]}>
                   <View style={s.pad}>
                     <View style={s.head}>
-                      <Label>{t.courts.court(i + 1)}</Label>
-                      <Label>{t.courts.open}</Label>
+                      <Text style={s.courtNo} maxFontSizeMultiplier={textCap.title}>{t.courts.sheetTitle(i + 1).toUpperCase()}</Text>
+                      <Text style={s.onPaint}>{t.courts.open}</Text>
                     </View>
-                    <CourtSurface left={[]} right={[]} height={60} dim />
+                    <CourtSurface left={[]} right={[]} court={i} framed={false} height={64} dim />
                     {missing === 0 ? (
                       <Button label={t.courts.fill} kind="go" onPress={() => { act((s2, at) => fillCourts(s2, at)); buzz('tap'); }} style={s.startBtn} />
                     ) : (
                       <Text style={s.needs}>{t.courts.needs(missing)}</Text>
                     )}
                   </View>
-                </Glass>
+                </View>
               );
             }
             const sc = scoreFromRallies(g.rallies, rules, g.firstServe);
-            const servers = (sc.serving === 'A' ? g.teamA : g.teamB).map(name).join(' & ');
+            const view = courtView(g, rules);
+            const scored = g.rallies.length > 0;
             const leaving = [...g.teamA, ...g.teamB].filter((id) => session.players[id]?.leaving);
+            const left = timeLeft(g, session.settings, now);
+            const over = left !== null && left <= 0;
+            const point = isGamePoint(sc, 'A', rules) || isGamePoint(sc, 'B', rules);
+            const status = leaving.length
+              ? `${leaving.map(name).join(', ')} ${t.courts.leavingAfter}`
+              : !g.started
+                ? t.courts.readyHint
+                : scored
+                  ? t.scorer.serves(name(view.serverId), view.side)
+                  : null;
             return (
               <Pressable key={g.id} onPress={() => setCourtSheet(i)} accessibilityRole="button" accessibilityLabel={t.courts.edit(i + 1)}>
-              <Glass style={s.card}>
-                <View style={s.pad}>
-                  <View style={s.head}>
-                    <Label>{t.courts.court(i + 1)}</Label>
-                    <Glass radius={radius.pill} style={s.timer} tint={c.cardHi}>
-                      {g.started ? <View style={s.live} /> : null}
-                      <Text style={s.timerText} maxFontSizeMultiplier={textCap.title}>{g.started ? clock(Math.max(0, now - g.startedAt)) : t.courts.ready}</Text>
-                    </Glass>
-                  </View>
-                  <CourtSurface left={g.teamA.map(name)} right={g.teamB.map(name)} call={g.rallies.length ? scoreCall(sc, rules) : undefined} live={g.started} height={96} introKey={g.id} startKey={g.started ? `${g.id}:start` : undefined} hot={isGamePoint(sc, 'A', rules) || isGamePoint(sc, 'B', rules)} />
-                  {g.started ? (
-                    <View style={s.scoreRow}>
-                      <Text maxFontSizeMultiplier={textCap.tight} style={[s.score, Math.max(sc.a, sc.b) >= 10 && s.scoreLong]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityLabel={`${sc.a} to ${sc.b}`}>{`${sc.a}–${sc.b}`}</Text>
-                      <View style={s.buttons}>
-                        <Button label={t.courts.score} onPress={() => openScorer(i)} style={s.btn} />
-                        <Button label={t.courts.gameOver} kind="go" onPress={() => setEnding(i)} style={s.btn} />
+                <View style={[s.card, s.courtCard, { backgroundColor: paintOf(i).out }]}>
+                  <View style={s.pad}>
+                    <View style={s.head}>
+                      <Text style={s.courtNo} maxFontSizeMultiplier={textCap.title}>{t.courts.sheetTitle(i + 1).toUpperCase()}</Text>
+                      <View style={[s.timer, !g.started && s.timerReady, over && s.timerOver]}>
+                        {g.started && !over ? <View style={s.live} /> : null}
+                        <Text style={[s.timerText, (over || !g.started) && s.timerTextInk]} maxFontSizeMultiplier={textCap.title}>
+                          {!g.started ? t.courts.ready : over ? t.courts.time : clock(left ?? Math.max(0, now - g.startedAt))}
+                        </Text>
                       </View>
                     </View>
-                  ) : (
-                    <Button label={t.courts.startGame} kind="go" onPress={() => startGame(i)} style={s.startBtn} />
-                  )}
-                  <Text style={s.serve} numberOfLines={2}>
-                    {leaving.length ? `${leaving.map(name).join(', ')} ${t.courts.leavingAfter}` : g.started ? t.courts.serving(servers, rules.type === 'sideout' && rules.doubles ? sc.server : 0) : t.courts.readyHint}
-                  </Text>
+                    <CourtSurface
+                      left={view.left.map(name)}
+                      right={view.right.map(name)}
+                      serve={scored ? view.serve : undefined}
+                      court={i}
+                      framed={false}
+                      score={scored ? [sc.a, sc.b] : undefined}
+                      height={scored ? 156 : compact ? 92 : 116}
+                      introKey={g.id}
+                      startKey={g.started ? `${g.id}:start` : undefined}
+                    />
+                    {left !== null && session.settings.minutes ? (
+                      <View style={s.track}>
+                        <View style={[s.trackLeft, { width: `${Math.max(0, Math.min(100, (left / (session.settings.minutes * 60_000)) * 100))}%` }]} />
+                      </View>
+                    ) : null}
+                    {status ? (
+                      <View style={s.statusRow}>
+                        {scored ? <Text style={s.callText} maxFontSizeMultiplier={textCap.title}>{scoreCall(sc, rules)}</Text> : null}
+                        <Text style={s.serve} numberOfLines={2}>{status}</Text>
+                        {point ? <Text style={s.hot} maxFontSizeMultiplier={textCap.title}>{t.scorer.gamePoint}</Text> : null}
+                      </View>
+                    ) : null}
+                    {g.started ? (
+                      <View style={s.buttons}>
+                        <Button label={t.courts.score} kind="paint" onPress={() => openScorer(i)} style={{ flex: 1 }} />
+                        <Button label={t.courts.gameOver} kind="go" onPress={() => (over && leader(g, rules) ? endGame(i, leader(g, rules)!) : setEnding(i))} style={{ flex: 1.3 }} />
+                      </View>
+                    ) : (
+                      <Button label={t.courts.startGame} kind="go" onPress={() => startGame(i)} style={s.startBtn} />
+                    )}
+                  </View>
                 </View>
-              </Glass>
               </Pressable>
             );
           })
@@ -231,7 +272,7 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
             />
             <View style={s.stack}>
               {up.map((id, k) => (
-                <LineTag key={id} pos={k + 1} name={name(id)} note={t.courts.waited(minutesSince(session.players[id].waitingSince, now))} strong onPress={() => sayWhy(id)} a11y={t.why.a11y(name(id))} />
+                <LineTag key={id} pos={k + 1} name={name(id)} note={wait[id] === undefined ? '' : t.courts.mins(wait[id])} strong onPress={() => setPlayer(id)} a11y={t.why.a11y(name(id))} />
               ))}
             </View>
           </>
@@ -241,7 +282,7 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
             <Heading title={t.courts.theLine} style={s.lineHead} />
             <View style={s.stack}>
               {rest.map((id, k) => (
-                <LineTag key={id} pos={k + 5} name={name(id)} note={t.courts.gamesAway(gamesToWait(session, id))} onPress={() => sayWhy(id)} a11y={t.why.a11y(name(id))} />
+                <LineTag key={id} pos={k + 5} name={name(id)} note={wait[id] === undefined ? '' : t.courts.mins(wait[id])} onPress={() => setPlayer(id)} a11y={t.why.a11y(name(id))} />
               ))}
             </View>
           </>
@@ -256,17 +297,23 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
             <Text style={s.toastText} numberOfLines={2}>{toast}</Text>
           </Pressable>
         ) : null}
-        {adding && resting.length ? (
-          <Glass radius={0} style={s.chips}>
-            <ScrollView horizontal keyboardShouldPersistTaps="always" contentContainerStyle={s.chipsPad}>
-              <Label>{t.courts.backIn}</Label>
-              {resting.map((p) => (
-                <Pressable key={p.id} style={s.backChip} onPress={() => bringBack(p.id, p.name)} accessibilityRole="button" accessibilityLabel={`${t.courts.backIn} ${p.name}`}>
-                  <Text style={s.backChipText}>{p.name.toUpperCase()}</Text>
+        {adding ? (
+          <View style={s.chips}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={s.chipsPad}>
+              {offered.map((n) => (
+                <Pressable key={n} style={s.nameChip} onPress={() => addOne(n)} accessibilityRole="button" accessibilityLabel={`${t.a11y.add}: ${n}`}>
+                  <Icon name="plus" size={16} tint={c.accentText} />
+                  <Text style={s.nameChipText} maxFontSizeMultiplier={textCap.title}>{n.toUpperCase()}</Text>
                 </Pressable>
               ))}
+              {!draft ? (
+                <Pressable style={[s.nameChip, s.listChip]} onPress={() => setListing(true)} accessibilityRole="button">
+                  <Icon name="paste" size={18} />
+                  <Text style={s.listChipText} maxFontSizeMultiplier={textCap.title}>{t.addList.open}</Text>
+                </Pressable>
+              ) : null}
             </ScrollView>
-          </Glass>
+          </View>
         ) : null}
         <View style={[s.bottom, keyboardUp && s.bottomTyping]}>
           {adding ? (
@@ -283,7 +330,6 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
                 placeholder={t.courts.addHint}
                 placeholderTextColor={c.mute}
                 style={s.input}
-                maxLength={18}
                 maxFontSizeMultiplier={textCap.tight}
                 accessibilityLabel={t.a11y.add}
               />
@@ -305,6 +351,8 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
         </View>
       </View>
 
+      <PlayerSheet session={session} id={player} wait={player ? wait[player] : undefined} now={now} act={act} onClose={() => setPlayer(null)} />
+      <AddList visible={listing} session={session} onClose={() => setListing(false)} onAdd={(names) => { setListing(false); setAdding(false); addMany(names); }} />
       <Sheet visible={menu} onClose={() => setMenu(false)} title={t.menu.title}>
             <Button label={t.menu.addPlayers} kind="go" onPress={() => { setMenu(false); setAdding(true); }} />
             <View style={s.menuRow}>
@@ -318,6 +366,8 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
                 <Button label={t.menu.removeCourt(session.courts.length)} onPress={() => act((s2, at) => updateSettings(s2, { courts: s2.courts.length - 1 }, at))} style={{ flex: 1 }} />
               ) : null}
             </View>
+            <Label style={s.menuLabel}>{t.settings.length}</Label>
+            <Segments<string> items={[['0', t.settings.byScore], ...GAME_MINUTES.map((m) => [String(m), `${m}m`] as [string, string])]} value={String(session.settings.minutes ?? 0)} onChange={(v) => act((s2, at) => updateSettings(s2, { minutes: Number(v) || null }, at))} />
             {moreLocked && session.courts.length < MAX_COURTS ? <Text style={s.clearHelp}>{t.unlock.courtsNote}</Text> : null}
             <RulesPicker session={session} act={act} />
             <Button label={t.groups.button} onPress={() => { setMenu(false); openPlayers(); }} />
@@ -419,21 +469,36 @@ const useS = themed((c) => ({
   card: { marginBottom: space.m },
   pad: { padding: space.m + 2 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.s },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, paddingVertical: 5 },
-  live: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.live },
-  timerText: { fontFamily: font.num, fontSize: 15, letterSpacing: 0.5, color: c.text, fontVariant: ['tabular-nums'] },
-  scoreRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, alignItems: 'center', justifyContent: 'space-between', marginTop: space.l + 2 },
-  score: { flexGrow: 1, minWidth: 80, fontFamily: font.figure, fontSize: 34, lineHeight: 37, color: c.text, letterSpacing: 0.2 },
-  scoreLong: { fontSize: 26, lineHeight: 30 },
-  buttons: { flexDirection: 'row', gap: space.s },
-  btn: { minWidth: 96 },
+  courtCard: { borderRadius: radius.xl, overflow: 'hidden' },
+  courtNo: { fontFamily: font.heading, fontSize: 28, lineHeight: 32, letterSpacing: 0.4, color: c.line },
+  onPaint: { fontFamily: font.bodyBold, fontSize: size.small + 1, color: c.onPaint },
+  timer: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, minHeight: 34, borderRadius: radius.pill, backgroundColor: 'rgba(0,0,0,0.28)' },
+  timerReady: { backgroundColor: c.line },
+  timerOver: { backgroundColor: c.ball },
+  timerText: { fontFamily: font.num, fontSize: 17, color: c.line, fontVariant: ['tabular-nums'] },
+  timerTextInk: { color: c.ballInk },
+  live: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.ball },
+  track: { height: 5, borderRadius: 3, marginTop: 10, backgroundColor: 'rgba(0,0,0,0.28)', overflow: 'hidden' },
+  trackLeft: { height: 5, borderRadius: 3, backgroundColor: c.line },
+  statusRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s, marginTop: space.m },
+  callText: { fontFamily: font.num, fontSize: 18, color: c.line },
+  serve: { flexGrow: 1, flexShrink: 1, fontFamily: font.bodyBold, fontSize: size.small + 1, color: c.onPaint },
+  hot: { fontFamily: font.bodyBold, fontSize: size.small, color: c.ballInk, backgroundColor: c.ball, borderRadius: radius.pill, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 5 },
+  needs: { fontFamily: font.bodyBold, fontSize: size.body, color: c.onPaint, marginTop: space.m },
+  ghost: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.m + 2, marginBottom: space.m, borderRadius: radius.xl, borderWidth: 2, borderStyle: 'dashed', borderColor: c.controlEdge },
+  ghostPlus: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
+  buttons: { flexDirection: 'row', gap: space.s, marginTop: space.m },
+  chips: { paddingTop: space.s },
+  chipsPad: { alignItems: 'center', gap: space.s, paddingHorizontal: space.l },
+  nameChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingHorizontal: space.l, borderRadius: radius.pill, backgroundColor: c.accent },
+  nameChipText: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 22, color: c.accentText },
+  listChip: { backgroundColor: c.sheet, borderWidth: 1.5, borderColor: c.controlEdge },
+  listChipText: { fontFamily: font.bodyBold, fontSize: size.small + 1, color: c.text },
   headChips: { flexDirection: 'row', gap: space.xs },
   iconChip: { paddingHorizontal: space.m },
   clearHelp: { fontFamily: font.body, fontSize: size.small, color: c.textSoft, marginTop: -2, marginBottom: space.xs, paddingHorizontal: space.xs },
-  startBtn: { marginTop: space.l },
-  sheetTeams: { fontFamily: font.name, textTransform: 'uppercase', fontSize: 24, letterSpacing: 3, color: c.textSoft, marginBottom: space.xs },
-  serve: { fontFamily: font.body, fontSize: size.small, color: c.mute, marginTop: 2 },
-  needs: { fontFamily: font.bodyBold, fontSize: size.body, color: c.textSoft, marginTop: space.s },
+  startBtn: { marginTop: space.m },
+  sheetTeams: { fontFamily: font.name, textTransform: 'uppercase', fontSize: 24, letterSpacing: 0.6, color: c.textSoft, marginBottom: space.xs },
   emptyTitle: { fontFamily: font.heading, fontSize: size.title, color: c.text, marginTop: space.l },
   emptyBody: { fontFamily: font.body, fontSize: size.body, lineHeight: 23, color: c.textSoft, marginTop: space.xs },
   lineHead: { marginTop: space.l, marginBottom: space.m, marginHorizontal: 4 },
@@ -445,9 +510,7 @@ const useS = themed((c) => ({
   fabRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   fab: { width: touch.big + 4, height: touch.big + 4, borderRadius: (touch.big + 4) / 2, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', borderWidth: c.mode === 'light' ? 1.5 : 0, borderColor: c.accentLine },
   emptyActions: { flexDirection: 'row', gap: space.s, marginTop: space.l },
-  ghost: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.m + 2, marginBottom: space.m, borderRadius: radius.glass, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.accent },
-  ghostPlus: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
-  ghostTitle: { fontFamily: font.heading, fontSize: 15, color: c.text },
+  ghostTitle: { fontFamily: font.heading, fontSize: 23, color: c.text },
   ghostSub: { fontFamily: font.body, fontSize: size.small, color: c.mute },
   menuRow: { flexDirection: 'row', gap: space.s },
   menuLabel: { marginTop: space.s },
@@ -462,14 +525,10 @@ const useS = themed((c) => ({
   addBar: { flexDirection: 'row', alignItems: 'center', gap: space.s, padding: 6 },
   input: { flex: 1, minWidth: 0, minHeight: touch.min - 4, paddingHorizontal: space.l, fontFamily: font.bodyBold, fontSize: size.body + 2, color: c.text },
   done: { minWidth: 96 },
-  chips: { borderTopWidth: 0 },
-  chipsPad: { alignItems: 'center', gap: space.s, paddingHorizontal: space.l, paddingVertical: space.s },
-  backChip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.l, backgroundColor: c.accent, borderRadius: 22 },
-  backChipText: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 21, color: c.accentText },
   toast: { position: 'absolute', left: space.l, right: space.l, bottom: '100%', backgroundColor: c.solid, borderRadius: radius.chip, paddingVertical: space.m, paddingHorizontal: space.l },
   toastText: { fontFamily: font.bodyBold, fontSize: size.body, color: c.solidText },
   winBtn: { minHeight: 76, backgroundColor: c.cardHi, borderRadius: radius.glass, borderWidth: 1, borderColor: c.edgeHi, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m },
-  winText: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: size.name + 2, color: c.text },
+  winText: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: size.name + 2, color: c.text },
   cancelLink: { minHeight: touch.min, alignItems: 'center', justifyContent: 'center' },
   cancelText: { fontFamily: font.bodyBold, fontSize: size.body, color: c.mute, textDecorationLine: 'underline' },
 }));

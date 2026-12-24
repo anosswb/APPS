@@ -2,15 +2,14 @@
 // and a burst of colour pieces flies out from the middle. About 2.4 seconds, tap to close early.
 // With Reduce Motion on, the card simply fades in and out: same words, no burst.
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { t } from '../i18n/en';
-import { celebrate as timing, dark as color, font, spectrum } from '../theme/tokens';
-import { Spectrum } from './Spectrum';
+import { celebrate as timing, dark as color, font, fitText, paintOf, spectrum } from '../theme/tokens';
 import { useReduceMotion } from './useReduceMotion';
 import { Text } from './Text';
 
 const native = Platform.OS !== 'web';
-const COLORS = [spectrum.cyan, spectrum.blue, spectrum.violet, spectrum.magenta, spectrum.coral, spectrum.orange, spectrum.yellow, spectrum.green];
+const COLORS = [color.ball, color.line, color.ball, color.line, spectrum.clay];
 const PIECES = 26;
 
 interface Props {
@@ -22,6 +21,7 @@ interface Props {
 
 export function Celebrate({ court, names, score, onDone }: Props) {
   const reduce = useReduceMotion();
+  const { width } = useWindowDimensions();
   const fade = useRef(new Animated.Value(0)).current;
   const rise = useRef(new Animated.Value(0)).current;
   const burst = useRef(new Animated.Value(0)).current;
@@ -51,7 +51,7 @@ export function Celebrate({ court, names, score, onDone }: Props) {
   const won = Math.max(score[0], score[1]);
   const lost = Math.min(score[0], score[1]);
   return (
-    <Animated.View style={[s.wrap, { opacity: fade }]} accessibilityLiveRegion="assertive">
+    <Animated.View style={[s.wrap, { opacity: fade, backgroundColor: paintOf(court).paint }]} accessibilityLiveRegion="assertive">
       <Pressable style={s.fill} onPress={onDone} accessibilityRole="button" accessibilityLabel={t.celebrate.a11y(names.join(' and '))}>
         <View style={s.center}>
           {!reduce
@@ -88,12 +88,12 @@ export function Celebrate({ court, names, score, onDone }: Props) {
           >
             <Text style={s.kicker}>{t.celebrate.kicker(court + 1)}</Text>
             {names.map((n, i) => (
-              <Text key={`${n}-${i}`} style={s.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              <Text key={`${n}-${i}`} style={[s.name, fitText(n, width - 56, 0.6, 104)]} numberOfLines={1} maxFontSizeMultiplier={1}>
                 {n.toUpperCase()}
               </Text>
             ))}
             <Animated.View style={{ alignSelf: 'stretch', transform: [{ scaleX: rise }] }}>
-              <Spectrum height={3} style={s.line} />
+              <View style={s.line} />
             </Animated.View>
             {won > 0 ? <Text style={s.score}>{`${won}–${lost}`}</Text> : <Text style={s.score}>{t.celebrate.won}</Text>}
           </Animated.View>
@@ -104,14 +104,14 @@ export function Celebrate({ court, names, score, onDone }: Props) {
 }
 
 const s = StyleSheet.create({
-  wrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.78)' },
+  wrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   piece: { position: 'absolute', width: 10, height: 16, borderRadius: 2 },
   round: { width: 12, height: 12, borderRadius: 6 },
-  card: { alignItems: 'center', paddingHorizontal: 32, maxWidth: 360, width: '100%' },
-  kicker: { fontFamily: font.micro, fontSize: 14, letterSpacing: 3, color: color.textSoft, marginBottom: 10 },
-  name: { fontFamily: font.display, fontSize: 46, lineHeight: 52, color: color.paint, letterSpacing: 2, textTransform: 'uppercase' },
-  line: { marginTop: 14, marginBottom: 12 },
-  score: { fontFamily: font.num, fontSize: 30, color: color.ball, letterSpacing: 2 },
+  card: { alignItems: 'center', paddingHorizontal: 28, width: '100%' },
+  kicker: { fontFamily: font.micro, fontSize: 15, letterSpacing: 0.6, color: color.onPaint, marginBottom: 10 },
+  name: { fontFamily: font.display, fontSize: 84, lineHeight: 88, color: color.line, textTransform: 'uppercase' },
+  line: { height: 3, backgroundColor: color.line, marginTop: 14, marginBottom: 12 },
+  score: { fontFamily: font.display, fontSize: 64, lineHeight: 68, color: color.ball },
 });

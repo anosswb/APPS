@@ -7,11 +7,13 @@ import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useFonts, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
-import { SplineSansMono_500Medium, SplineSansMono_600SemiBold } from '@expo-google-fonts/spline-sans-mono';
+import { BigShoulders_700Bold, BigShoulders_800ExtraBold, BigShoulders_900Black } from '@expo-google-fonts/big-shoulders';
+import { SplineSansMono_600SemiBold } from '@expo-google-fonts/spline-sans-mono';
 import { t } from './src/i18n/en';
 import { AwardId, evaluate, newlyEarned } from './src/logic/achievements';
-import { allSessions } from './src/logic/history';
-import { finishGame, scoreRally, setFirstServe, undoRally, updateSettings } from './src/logic/session';
+import { allSessions, toRecord } from './src/logic/history';
+import { isGamePoint, scoreCall, scoreFromRallies } from './src/logic/scoring';
+import { finishGame, scoreRally, Session, setFirstServe, swapPartners, timeLeft, undoRally, updateSettings } from './src/logic/session';
 import { Team } from './src/logic/scoring';
 import { useSession } from './src/state/useSession';
 import { withPhoto, withPlace } from './src/state/storage';
@@ -19,7 +21,8 @@ import { AwardsScreen } from './src/screens/AwardsScreen';
 import { BoardScreen } from './src/screens/BoardScreen';
 import { GuideScreen } from './src/screens/GuideScreen';
 import { CourtsScreen } from './src/screens/CourtsScreen';
-import { HistoryScreen } from './src/screens/HistoryScreen';
+import { HistoryScreen, sessionAwards } from './src/screens/HistoryScreen';
+import { RecapScreen } from './src/screens/RecapScreen';
 import { LicencesScreen } from './src/screens/LicencesScreen';
 import { PlayersScreen } from './src/screens/PlayersScreen';
 import { ScorerScreen } from './src/screens/ScorerScreen';
@@ -48,13 +51,10 @@ export default function App() {
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
-    SplineSansMono_500Medium,
     SplineSansMono_600SemiBold,
-    // Paid fonts, test builds only until licensed (RIGHTS.md).
-    'Presicav-Bold': require('./assets/fonts/Presicav-Bold.otf'),
-    'Presicav-Heavy': require('./assets/fonts/Presicav-Heavy.otf'),
-    'NeumaticCompressed-SemiBold': require('./assets/fonts/NeumaticCompressed-SemiBold.otf'),
-    'NeumaticCompressed-Bold': require('./assets/fonts/NeumaticCompressed-Bold.otf'),
+    BigShoulders_700Bold,
+    BigShoulders_800ExtraBold,
+    BigShoulders_900Black,
   });
   const app = useSession();
   const system = useColorScheme();
@@ -88,6 +88,7 @@ function Shell({ app }: { app: ReturnType<typeof useSession> }) {
   const [licences, setLicences] = useState(false);
   const [banner, setBanner] = useState<{ id: AwardId; who: string } | null>(null);
   const [guide, setGuide] = useState(false);
+  const [recapId, setRecapId] = useState<string | null>(null);
   const [startAdding, setStartAdding] = useState(false);
   const [win, setWin] = useState<{ key: string; court: number; names: string[]; score: [number, number] } | null>(null);
   const closeWin = useCallback(() => setWin(null), []);
@@ -146,6 +147,62 @@ function Shell({ app }: { app: ReturnType<typeof useSession> }) {
     }
   }, [session.courts, session.players, prefs.voice]);
 
+  const speak = useCallback((text: string) => {
+    if (Platform.OS === 'web') return;
+    Speech.stop().catch((e) => console.warn(`[voice] ${String(e)}`));
+    Speech.speak(text, { language: 'en-US', rate: 0.95 });
+  }, []);
+
+  /** The score as a player calls it, with side outs and game points; after the last point, who won. */
+  const sayScore = useCallback(
+    (x: Session, court: number, before?: Session) => {
+      const g = x.courts[court];
+      if (!g) return;
+      const rules = x.settings.scoring;
+      const sc = scoreFromRallies(g.rallies, rules, g.firstServe);
+      if (sc.winner) {
+        const names = (sc.winner === 'A' ? g.teamA : g.teamB).map((id) => x.players[id]?.name ?? '');
+        speak(t.voice.game(names, Math.max(sc.a, sc.b), Math.min(sc.a, sc.b)));
+        return;
+      }
+      const old = before?.courts[court];
+      const turned = old && scoreFromRallies(old.rallies, rules, old.firstServe).serving !== sc.serving;
+      const point = isGamePoint(sc, 'A', rules) || isGamePoint(sc, 'B', rules);
+      speak([turned ? t.voice.sideOut : '', `${t.voice.call(scoreCall(sc, rules).split('-'))}.`, point ? t.voice.gamePoint : ''].filter(Boolean).join(' '));
+    },
+    [speak],
+  );
+
+  // Timed games: when a court's time runs out, buzz and say so, once per game.
+  const timed = useRef(new Set<string>());
+  useEffect(() => {
+    if (!session.settings.minutes) return;
+    const check = () => {
+      session.courts.forEach((g, i) => {
+        const left = timeLeft(g, session.settings, Date.now());
+        if (!g || left === null || left > 0 || timed.current.has(g.id)) return;
+        timed.current.add(g.id);
+        // An old game found long past its time (the app was closed) is not news.
+        if (left < -60_000) return;
+        buzz('done');
+        if (prefs.voice) speak(t.voice.time(i + 1));
+      });
+    };
+    check();
+    const id = setInterval(check, 1000);
+    return () => clearInterval(id);
+  }, [session.courts, session.settings, buzz, prefs.voice, speak]);
+
+  /** The end of the day: save the session, then show its best moments. */
+  const endSession = useCallback(
+    (next: (s: Session, now: number) => Session) => {
+      const rec = toRecord(session);
+      closeSession(next);
+      if (rec) setRecapId(rec.id);
+    },
+    [session, closeSession],
+  );
+
   // Awards, worked out again from all sessions. A new one shows a banner once.
   const sessions = useMemo(() => allSessions(history.sessions, session), [history.sessions, session]);
   const awards = useMemo(() => evaluate(sessions), [sessions]);
@@ -179,6 +236,15 @@ function Shell({ app }: { app: ReturnType<typeof useSession> }) {
       </>
     );
   }
+  const recapOf = recapId ? sessions.find((r) => r.id === recapId) : undefined;
+  if (recapOf) {
+    return (
+      <>
+        <StatusBar style="light" />
+        <RecapScreen record={recapOf} meta={history.meta[recapOf.id]} awards={sessionAwards(awards, recapOf)} onClose={() => setRecapId(null)} />
+      </>
+    );
+  }
   if (licences) {
     return (
       <>
@@ -208,9 +274,14 @@ function Shell({ app }: { app: ReturnType<typeof useSession> }) {
           onRally={(team: Team) => {
             act((x) => scoreRally(x, ct, team));
             buzz('tap');
+            if (prefs.callScore) sayScore(scoreRally(session, ct, team), ct, session);
           }}
           onUndo={() => act((x) => undoRally(x, ct))}
           onFirstServe={(team) => act((x) => setFirstServe(x, ct, team))}
+          onSwap={(team) => act((x) => swapPartners(x, ct, team))}
+          onSay={() => sayScore(session, ct)}
+          calling={prefs.callScore}
+          setCalling={(on) => setPrefs({ ...prefs, callScore: on })}
           onFinish={(winner) => {
             act((x, now) => finishGame(x, ct, winner, now));
             buzz('done');
@@ -227,7 +298,7 @@ function Shell({ app }: { app: ReturnType<typeof useSession> }) {
       <StatusBar style={c.mode === 'dark' ? 'light' : 'dark'} />
       <Ambient />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        {tab === 'courts' ? <CourtsScreen session={session} act={act} undo={undo} canUndo={canUndo} closeSession={closeSession} openScorer={setScoring} openBoard={() => setBoard(true)} openGuide={() => setGuide(true)} openPlayers={() => setTab('players')} groups={history.groups.length} startAdding={startAdding} buzz={buzz} /> : null}
+        {tab === 'courts' ? <CourtsScreen session={session} act={act} undo={undo} canUndo={canUndo} closeSession={endSession} openScorer={setScoring} openBoard={() => setBoard(true)} openGuide={() => setGuide(true)} openPlayers={() => setTab('players')} groups={history.groups.length} past={history.sessions} startAdding={startAdding} buzz={buzz} /> : null}
         {tab === 'players' ? <PlayersScreen session={session} act={act} groups={history.groups} setGroups={(change) => setHistory((h) => ({ ...h, groups: change(h.groups) }))} /> : null}
         {tab === 'history' ? (
           <HistoryScreen
@@ -236,11 +307,12 @@ function Shell({ app }: { app: ReturnType<typeof useSession> }) {
             meta={history.meta}
             places={history.places}
             setPlace={(id, p) => setHistory((h) => withPlace(h, id, p))}
+            openRecap={setRecapId}
             setPhoto={(id, uri) => setHistory((h) => withPhoto(h, id, uri))}
           />
         ) : null}
         {tab === 'awards' ? <AwardsScreen awards={awards} sessions={sessions} goals={history.goals} setGoals={(goals) => setHistory((h) => ({ ...h, goals }))} /> : null}
-        {tab === 'settings' ? <SettingsScreen session={session} act={act} closeSession={closeSession} prefs={prefs} setPrefs={setPrefs} openLicences={() => setLicences(true)} openGuide={() => setGuide(true)} /> : null}
+        {tab === 'settings' ? <SettingsScreen session={session} act={act} closeSession={closeSession} endSession={endSession} prefs={prefs} setPrefs={setPrefs} openLicences={() => setLicences(true)} openGuide={() => setGuide(true)} /> : null}
       </SafeAreaView>
       <TabBar tab={tab} setTab={setTab} />
       {win ? <Celebrate key={win.key} court={win.court} names={win.names} score={win.score} onDone={closeWin} /> : null}
@@ -330,7 +402,7 @@ const useS = themed((c) => ({
   bannerCase: { width: 64, height: 72, borderRadius: 18, backgroundColor: c.showcase, alignItems: 'center', justifyContent: 'center' },
   bannerBadge: { width: 52, height: 64 },
   bannerKicker: { fontFamily: font.micro, fontSize: 12.5, letterSpacing: 1, color: c.highlight },
-  bannerName: { fontFamily: font.heading, fontSize: 16, color: c.text },
+  bannerName: { fontFamily: font.heading, fontSize: 25, color: c.text },
   bannerWho: { fontFamily: font.body, fontSize: 13, color: c.mute },
 }));
 

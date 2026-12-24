@@ -28,6 +28,7 @@ interface Props {
   places: string[];
   setPlace: (sessionId: string, place: string) => void;
   setPhoto: (sessionId: string, uri: string | undefined) => void;
+  openRecap: (sessionId: string) => void;
 }
 
 /** Awards first earned during this session. */
@@ -38,7 +39,7 @@ export function sessionAwards(awards: Record<AwardId, AwardState>, r: SessionRec
   });
 }
 
-export function HistoryScreen({ sessions, awards, meta, places, setPlace, setPhoto }: Props) {
+export function HistoryScreen({ sessions, awards, meta, places, setPlace, setPhoto, openRecap }: Props) {
   const s = useS();
   const c = useTheme();
   const now = useNow(30000);
@@ -92,6 +93,7 @@ export function HistoryScreen({ sessions, awards, meta, places, setPlace, setPho
       awards={sessionAwards(awards, r)}
       onPhoto={() => setPhotoFor(r.id)}
       onPlace={() => setPlaceFor(r.id)}
+      onRecap={() => openRecap(r.id)}
       onShare={() => {
         setNote(t.history.sharing);
         setShareId(r.id);
@@ -243,7 +245,7 @@ function Bars({ minutes }: { minutes: number[] }) {
       {minutes.map((m, i) => {
         const bh = Math.max(6, (m / max) * (h - 8));
         const w = 100 / n;
-        return <Rect key={i} x={`${i * w + w * 0.28}%`} y={h - bh} width={`${w * 0.44}%`} height={bh} rx={6} fill={i === top ? c.accent : c.hairHex} fillOpacity={i === top ? 1 : c.mode === 'dark' ? 0.55 : 0.45} />;
+        return <Rect key={i} x={`${i * w + w * 0.28}%`} y={h - bh} width={`${w * 0.44}%`} height={bh} rx={6} fill={i === top ? (c.mode === 'dark' ? c.accent : c.text) : c.hairHex} fillOpacity={i === top ? 1 : c.mode === 'dark' ? 0.55 : 0.45} />;
       })}
     </Svg>
   );
@@ -276,12 +278,12 @@ const useS = themed((c) => ({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 60, paddingVertical: space.s },
   lineBorder: { borderTopWidth: 1, borderColor: c.hair },
   rank: { width: 24, fontFamily: font.num, fontSize: 21, color: c.mute },
-  lineName: { flex: 1, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: size.nameSmall, color: c.text },
+  lineName: { flex: 1, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: size.nameSmall, color: c.text },
   lineMeta: { fontFamily: font.body, fontSize: 13, color: c.mute, marginTop: 1 },
-  lineScore: { fontFamily: font.figure, fontSize: 20, color: c.text },
+  lineScore: { fontFamily: font.figure, fontSize: 31, color: c.text },
   record: { fontFamily: font.num, fontSize: 19, color: c.text },
   empty: { marginTop: space.m, padding: space.xl, alignItems: 'center', gap: space.s },
-  emptyTitle: { fontFamily: font.heading, fontSize: 16, color: c.text },
+  emptyTitle: { fontFamily: font.heading, fontSize: 25, color: c.text },
   emptyBody: { fontFamily: font.body, fontSize: size.body, lineHeight: 22, color: c.textSoft, textAlign: 'center' },
   offscreen: { position: 'absolute', left: -2000, top: 0, width: 360 },
   help: { fontFamily: font.body, fontSize: size.small, color: c.mute, textAlign: 'center', marginTop: space.xs },

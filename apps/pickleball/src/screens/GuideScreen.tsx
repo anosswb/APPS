@@ -9,12 +9,13 @@ import { MAX_COURTS, RotationRule, Settings } from '../logic/session';
 import { Button } from '../ui/Button';
 import { Label, Segments } from '../ui/Bits';
 import { BADGES } from '../ui/badges';
+import { CourtRow } from '../ui/CourtRow';
 import { CourtSurface } from '../ui/CourtSurface';
 import { Glass } from '../ui/Glass';
 import { Icon } from '../ui/Icon';
 import { useReduceMotion } from '../ui/useReduceMotion';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, space, touch } from '../theme/tokens';
+import { COURT_PAINT, font, radius, size, space, textCap, touch } from '../theme/tokens';
 import { Text } from '../ui/Text';
 
 const native = Platform.OS !== 'web';
@@ -40,7 +41,7 @@ export function GuideScreen({ settings, onDone }: { settings: Settings; onDone: 
   return (
     <View style={[s.root, { paddingTop: insets.top, paddingBottom: insets.bottom + space.m }]}>
       <View style={s.top}>
-        <Text style={s.brand}>{t.appName.toUpperCase()}</Text>
+        <Text style={s.brand} maxFontSizeMultiplier={textCap.tight}>{t.appName.toUpperCase()}</Text>
         {page < PAGES - 1 ? (
           <Pressable onPress={() => go(PAGES - 1)} style={s.skip} accessibilityRole="button">
             <Text style={s.skipText}>{t.guide.skip}</Text>
@@ -79,11 +80,11 @@ export function GuideScreen({ settings, onDone }: { settings: Settings; onDone: 
 function Page({ width, title, body, children }: { width: number; title: string; body: string; children: React.ReactNode }) {
   const s = useS();
   return (
-    <View style={{ width, paddingHorizontal: space.l }}>
+    <ScrollView style={{ width }} contentContainerStyle={{ paddingHorizontal: space.l, paddingBottom: space.m }}>
       <View style={s.stage}>{children}</View>
-      <Text style={s.title}>{title}</Text>
+      <Text style={s.title} maxFontSizeMultiplier={textCap.tight}>{title}</Text>
       <Text style={s.body}>{body}</Text>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -128,8 +129,8 @@ function NamesIn({ active }: { active: boolean }) {
       {GUIDE_NAMES.map((n, i) => (
         <Animated.View key={n} style={{ opacity: vals[i], transform: [{ translateX: vals[i].interpolate({ inputRange: [0, 1], outputRange: [120, 0] }) }] }}>
           <View style={s.tag}>
-            <Text style={s.tagNum}>{i + 1}</Text>
-            <Text style={s.tagName}>{n}</Text>
+            <Text style={s.tagNum} maxFontSizeMultiplier={textCap.tight}>{i + 1}</Text>
+            <Text style={s.tagName} maxFontSizeMultiplier={textCap.tight}>{n}</Text>
             <View style={s.tagHandle} />
           </View>
         </Animated.View>
@@ -174,12 +175,12 @@ function WhoWon({ active }: { active: boolean }) {
   return (
     <View style={{ width: '100%', gap: 10 }}>
       <Animated.View style={[s.team, s.teamWin, { opacity: win.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }), transform: [{ scale: win.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1.03] }) }] }]}>
-        <Text style={s.teamText}>DANA & MARCUS</Text>
-        <Text style={s.teamTag}>{t.guide.won}</Text>
+        <Text style={s.teamText} maxFontSizeMultiplier={textCap.tight}>DANA & MARCUS</Text>
+        <Text style={s.teamTag} maxFontSizeMultiplier={textCap.tight}>{t.guide.won}</Text>
       </Animated.View>
       <Animated.View style={[s.team, { opacity: move.interpolate({ inputRange: [0, 1], outputRange: [1, 0.15] }), transform: [{ translateY: move.interpolate({ inputRange: [0, 1], outputRange: [0, 46] }) }] }]}>
-        <Text style={s.teamTextDim}>PRIYA & TED</Text>
-        <Text style={s.teamTagDim}>{t.guide.toLine}</Text>
+        <Text style={s.teamTextDim} maxFontSizeMultiplier={textCap.tight}>PRIYA & TED</Text>
+        <Text style={s.teamTagDim} maxFontSizeMultiplier={textCap.tight}>{t.guide.toLine}</Text>
       </Animated.View>
       <Animated.View style={[s.fakeGo, { transform: [{ scale: press }] }]}>
         <Text style={s.fakeGoText}>{t.courts.gameOver}</Text>
@@ -196,8 +197,8 @@ function PostPop({ active }: { active: boolean }) {
   useLoop(active, vals, () => Animated.stagger(260, vals.map((v) => Animated.spring(v, { toValue: 1, useNativeDriver: native, damping: 9, stiffness: 170 }))));
   return (
     <View style={s.post}>
-      <Text style={s.postBrand}>{t.appName.toUpperCase()}</Text>
-      <Text style={s.postTitle}>{t.guide.postTitle}</Text>
+      <Text style={s.postBrand} maxFontSizeMultiplier={textCap.tight}>{t.appName.toUpperCase()}</Text>
+      <Text style={s.postTitle} maxFontSizeMultiplier={textCap.tight}>{t.guide.postTitle}</Text>
       <View style={s.postStats}>
         {[
           ['1h 24m', t.posts.played],
@@ -205,8 +206,8 @@ function PostPop({ active }: { active: boolean }) {
           ['10', t.history.players],
         ].map(([v, l]) => (
           <View key={l} style={{ flex: 1 }}>
-            <Text style={s.postV}>{v}</Text>
-            <Text style={s.postL}>{l.toUpperCase()}</Text>
+            <Text style={s.postV} maxFontSizeMultiplier={textCap.tight}>{v}</Text>
+            <Text style={s.postL} maxFontSizeMultiplier={textCap.tight}>{l.toUpperCase()}</Text>
           </View>
         ))}
       </View>
@@ -233,12 +234,13 @@ function Setup({ value, onChange }: { value: Settings; onChange: (s: Settings) =
           <Pressable style={s.step} onPress={() => onChange({ ...value, courts: Math.max(1, value.courts - 1) })} accessibilityRole="button" accessibilityLabel={t.a11y.minus}>
             <Icon name="minus" tint={value.courts <= 1 ? c.hair : c.text} />
           </Pressable>
-          <Text style={s.big}>{value.courts}</Text>
+          <Text style={s.big} maxFontSizeMultiplier={textCap.tight}>{value.courts}</Text>
           <Pressable style={s.step} onPress={() => onChange({ ...value, courts: Math.min(MAX_COURTS, value.courts + 1) })} accessibilityRole="button" accessibilityLabel={t.a11y.plus}>
             <Icon name="plus" tint={value.courts >= MAX_COURTS ? c.hair : c.text} />
           </Pressable>
         </View>
       </Glass>
+      <CourtRow count={value.courts} />
       <Text style={s.hint}>{t.guide.courtsHint}</Text>
       <Label style={s.setupLabel}>{t.settings.rotation}</Label>
       <View style={{ gap: space.s }}>
@@ -262,42 +264,42 @@ function Setup({ value, onChange }: { value: Settings; onChange: (s: Settings) =
 const useS = themed((c) => ({
   root: { flex: 1, backgroundColor: c.bg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.l + 4, minHeight: 52 },
-  brand: { fontFamily: font.heading, fontSize: 12, letterSpacing: 1.0, color: c.accent },
+  brand: { fontFamily: font.heading, fontSize: 19, letterSpacing: 1.0, color: c.text },
   skip: { minHeight: 44, minWidth: 64, alignItems: 'flex-end', justifyContent: 'center' },
   skipText: { fontFamily: font.bodyBold, fontSize: size.body, color: c.mute },
   stage: { height: 300, alignItems: 'center', justifyContent: 'center', marginTop: space.l, overflow: 'hidden' },
-  title: { fontFamily: font.heading, fontSize: 22, lineHeight: 25, color: c.text, marginTop: space.l },
+  title: { fontFamily: font.heading, fontSize: 34, lineHeight: 39, color: c.text, marginTop: space.l },
   body: { fontFamily: font.body, fontSize: size.body + 1, lineHeight: 25, color: c.textSoft, marginTop: space.s },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginVertical: space.m },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.hair },
-  dotOn: { width: 26, backgroundColor: c.accent },
+  dotOn: { width: 26, backgroundColor: c.text },
   bottom: { paddingHorizontal: space.l },
   fakeInput: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 52, paddingHorizontal: space.l },
   fakeInputText: { fontFamily: font.bodyBold, fontSize: size.body, color: c.mute },
-  tag: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderRadius: 26, backgroundColor: c.accent, paddingLeft: space.l, paddingRight: 6 },
-  tagNum: { width: 28, fontFamily: font.num, fontSize: 21, color: c.accentText },
-  tagName: { flex: 1, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 25, color: c.accentText },
+  tag: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderRadius: 26, backgroundColor: c.solid, paddingLeft: space.l, paddingRight: 6 },
+  tagNum: { width: 28, fontFamily: font.num, fontSize: 21, color: c.solidText },
+  tagName: { flex: 1, fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 25, color: c.solidText },
   tagHandle: { width: 34, height: 18, borderRadius: 6, backgroundColor: c.handle },
   team: { minHeight: 64, borderRadius: radius.glass, backgroundColor: c.card, borderWidth: 1, borderColor: c.edge, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.l },
   teamWin: { backgroundColor: c.solid, borderColor: c.solid },
-  teamText: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 25, color: c.solidText },
+  teamText: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 25, color: c.solidText },
   teamTag: { fontFamily: font.micro, fontSize: 13, letterSpacing: 0.8, color: c.solidMute },
-  teamTextDim: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 25, color: c.text },
+  teamTextDim: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 25, color: c.text },
   teamTagDim: { fontFamily: font.micro, fontSize: 13, letterSpacing: 1, color: c.mute },
   fakeGo: { alignSelf: 'center', minHeight: 56, minWidth: 180, borderRadius: 28, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', marginTop: space.m },
   fakeGoText: { fontFamily: font.bodyBold, fontSize: size.body + 1, color: c.accentText },
-  post: { width: '100%', borderRadius: radius.xl, backgroundColor: c.courtOut, padding: space.l, overflow: 'hidden' },
-  postBrand: { fontFamily: font.heading, fontSize: 10, letterSpacing: 1.0, color: c.paint },
-  postTitle: { fontFamily: font.heading, fontSize: 19, color: '#FFFFFF', marginTop: space.xl },
+  post: { width: '100%', borderRadius: radius.xl, backgroundColor: COURT_PAINT[0].paint, padding: space.l, overflow: 'hidden' },
+  postBrand: { fontFamily: font.heading, fontSize: 16, letterSpacing: 1.0, color: c.paint },
+  postTitle: { fontFamily: font.heading, fontSize: 29, color: '#FFFFFF', marginTop: space.xl },
   postStats: { flexDirection: 'row', marginTop: space.s },
-  postV: { fontFamily: font.figure, fontSize: 20, color: '#FFFFFF' },
+  postV: { fontFamily: font.figure, fontSize: 31, color: '#FFFFFF' },
   postL: { fontFamily: font.micro, fontSize: 11, letterSpacing: 1, color: 'rgba(255,255,255,0.75)' },
   postBadges: { flexDirection: 'row', gap: 6, marginTop: space.m },
   postBadge: { width: 50, height: 62 },
   setupLabel: { marginTop: space.l, marginBottom: space.s, marginLeft: 4 },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.m },
   step: { width: touch.big, height: touch.big, borderRadius: radius.pill, borderWidth: 1.5, borderColor: c.controlEdge, alignItems: 'center', justifyContent: 'center' },
-  big: { fontFamily: font.figure, fontSize: 43, color: c.text },
+  big: { fontFamily: font.figure, fontSize: 67, color: c.text },
   hint: { fontFamily: font.body, fontSize: size.small, color: c.mute, marginTop: space.s, marginLeft: 4 },
   rule: { borderRadius: 16, borderWidth: 1, borderColor: c.controlEdge, backgroundColor: c.card, paddingHorizontal: space.l, paddingVertical: space.m },
   ruleOn: { backgroundColor: c.solid, borderColor: c.solid },

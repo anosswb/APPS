@@ -4,7 +4,7 @@ import { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { t } from '../i18n/en';
 import { themed } from '../theme/theme';
-import { radius, space } from '../theme/tokens';
+import { radius, space, textCap } from '../theme/tokens';
 import { Text } from './Text';
 import { font, size } from '../theme/tokens';
 
@@ -16,7 +16,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t.sheet.close} />
         <View style={s.sheet}>
           <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-            {title ? <Text style={s.title} accessibilityRole="header">{title}</Text> : null}
+            {title ? <Text style={s.title} accessibilityRole="header" maxFontSizeMultiplier={textCap.tight}>{title}</Text> : null}
             {children}
           </ScrollView>
         </View>

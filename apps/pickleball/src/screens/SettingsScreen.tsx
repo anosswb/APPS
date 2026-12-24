@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import Constants from 'expo-constants';
 import { t } from '../i18n/en';
-import { MAX_COURTS, newSession, restartSession, Session, updateSettings } from '../logic/session';
+import { GAME_MINUTES, MAX_COURTS, newSession, restartSession, Session, updateSettings } from '../logic/session';
 import { LookChoice, Prefs } from '../state/storage';
 import { Button } from '../ui/Button';
 import { Heading, Label, Segments } from '../ui/Bits';
+import { CourtRow } from '../ui/CourtRow';
 import { Glass } from '../ui/Glass';
 import { Header } from '../ui/Header';
 import { Icon } from '../ui/Icon';
@@ -18,13 +19,15 @@ interface Props {
   session: Session;
   act: (change: (s: Session, now: number) => Session) => void;
   closeSession: (next: (s: Session, now: number) => Session) => void;
+  /** Like closeSession, then the recap of the day. */
+  endSession: (next: (s: Session, now: number) => Session) => void;
   prefs: Prefs;
   setPrefs: (p: Prefs) => void;
   openLicences: () => void;
   openGuide: () => void;
 }
 
-export function SettingsScreen({ session, act, closeSession, prefs, setPrefs, openLicences, openGuide }: Props) {
+export function SettingsScreen({ session, act, closeSession, endSession, prefs, setPrefs, openLicences, openGuide }: Props) {
   const s = useS();
   const c = useTheme();
   const st = session.settings;
@@ -54,7 +57,8 @@ export function SettingsScreen({ session, act, closeSession, prefs, setPrefs, op
                 <Icon name="plus" tint={st.courts >= MAX_COURTS ? c.hair : c.text} />
               </Pressable>
             </View>
-            <Text style={s.help}>{t.settings.courtsHelp}</Text>
+            <CourtRow count={st.courts} />
+            <Text style={[s.help, { marginTop: space.s }]}>{t.settings.courtsHelp}</Text>
           </View>
         </Glass>
 
@@ -74,6 +78,13 @@ export function SettingsScreen({ session, act, closeSession, prefs, setPrefs, op
         <Heading title={t.settings.gameTo} />
         <Segments<'11' | '15' | '21'> items={[['11', '11'], ['15', '15'], ['21', '21']]} value={String(st.scoring.target) as '11'} onChange={(v) => act((s2, now) => updateSettings(s2, { scoring: { ...st.scoring, target: Number(v) } }, now))} />
 
+        <Heading title={t.settings.length} />
+        <Segments<string> items={[['0', t.settings.byScore], ...GAME_MINUTES.map((m) => [String(m), `${m}m`] as [string, string])]} value={String(st.minutes ?? 0)} onChange={(v) => act((s2, now) => updateSettings(s2, { minutes: Number(v) || null }, now))} />
+        <Text style={[s.help, { marginTop: space.xs }]}>{t.settings.lengthHelp}</Text>
+        <Heading title={t.settings.teams} />
+        <Segments<'mix' | 'even'> items={[['mix', t.settings.mix], ['even', t.settings.even]]} value={st.teams} onChange={(v) => act((s2, now) => updateSettings(s2, { teams: v }, now))} />
+        <Text style={[s.help, { marginTop: space.xs }]}>{st.teams === 'even' ? t.settings.evenHelp : t.settings.mixHelp}</Text>
+
         <Heading title={t.settings.look} />
         <Segments<LookChoice> items={[['system', t.settings.auto], ['dark', t.settings.dark], ['light', t.settings.light]]} value={prefs.look} onChange={(v) => setPrefs({ ...prefs, look: v })} />
         <Text style={[s.help, { marginTop: space.xs }]}>{t.settings.lookHelp}</Text>
@@ -82,6 +93,8 @@ export function SettingsScreen({ session, act, closeSession, prefs, setPrefs, op
         <Glass>
           <View style={s.padTight}>
             <Toggle label={t.settings.voice} help={t.settings.voiceHelp} on={prefs.voice} set={(v) => setPrefs({ ...prefs, voice: v })} />
+            <View style={s.hair} />
+            <Toggle label={t.settings.callScore} help={t.settings.callScoreHelp} on={prefs.callScore} set={(v) => setPrefs({ ...prefs, callScore: v })} />
             <View style={s.hair} />
             <Toggle label={t.settings.keepAwake} on={prefs.keepAwake} set={(v) => setPrefs({ ...prefs, keepAwake: v })} />
             <View style={s.hair} />
@@ -94,7 +107,7 @@ export function SettingsScreen({ session, act, closeSession, prefs, setPrefs, op
         <View style={{ gap: space.s }}>
           <Button label={confirm === 'fresh' ? t.settings.sure : t.settings.fresh} kind={confirm === 'fresh' ? 'solid' : 'glass'} onPress={() => twice('fresh', () => closeSession((s2, now) => restartSession(s2, now)))} />
           <Text style={s.help}>{t.settings.freshHelp}</Text>
-          <Button label={confirm === 'clear' ? t.settings.sure : t.settings.clear} kind={confirm === 'clear' ? 'stop' : 'glass'} onPress={() => twice('clear', () => closeSession((s2, now) => newSession(s2.settings, now)))} />
+          <Button label={confirm === 'clear' ? t.settings.sure : t.settings.clear} kind={confirm === 'clear' ? 'stop' : 'glass'} onPress={() => twice('clear', () => endSession((s2, now) => newSession(s2.settings, now)))} />
           <Text style={s.help}>{t.settings.clearHelp}</Text>
         </View>
 
@@ -142,7 +155,7 @@ const useS = themed((c) => ({
   padTight: { paddingHorizontal: space.l, paddingVertical: space.s },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   step: { width: touch.big, height: touch.big, borderRadius: radius.pill, borderWidth: 1.5, borderColor: c.controlEdge, alignItems: 'center', justifyContent: 'center' },
-  big: { fontFamily: font.figure, fontSize: 45, color: c.text, lineHeight: 58 },
+  big: { fontFamily: font.figure, fontSize: 70, color: c.text, lineHeight: 90 },
   help: { fontFamily: font.body, fontSize: size.small + 1, lineHeight: 21, color: c.mute, marginTop: 2 },
   hair: { height: 1, backgroundColor: c.hair, marginVertical: space.s },
   choice: { flexDirection: 'row', gap: space.m, alignItems: 'flex-start', minHeight: touch.min, paddingVertical: space.xs },
