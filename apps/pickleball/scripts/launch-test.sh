@@ -128,6 +128,14 @@ tap_text "Game over" || adb shell input swipe 224 360 224 360 150
 sleep 2
 tap_text "CY &amp;" || { echo "==== NO WINNER BUTTON ===="; exit 1; }
 sleep 30
+# When the screen reads were slow the game lasted over 3 minutes, so the after-game test ad shows. Close it.
+for try in 1 2 3; do
+  dump || true
+  adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q -E 'Test Ad|Creative Preview' || break
+  echo "==== A TEST AD IS ON THE SCREEN, closing it ($try) ===="
+  adb shell input keyevent 4
+  sleep 8
+done
 # Third step: open the Players tab and check the app is still alive 25 seconds later.
 tap_text "Players" || { echo "==== COULD NOT FIND THE PLAYERS TAB ===="; exit 1; }
 sleep 25
