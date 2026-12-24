@@ -7,8 +7,9 @@ import { Platform } from 'react-native';
 import { addDays, dayNumber, todayKey } from './core/dates';
 import { dayLine } from './core/dayline';
 import { dayOn, shiftMinutes } from './core/days';
+import { clock } from './core/dayline';
 import { t } from './i18n/en';
-import { planOf, Saved } from './store';
+import { paydayFrom, planOf, Saved } from './store';
 
 const CHANNEL = 'shift-notes';
 
@@ -39,7 +40,7 @@ export interface Note { when: Date; title: string; body: string }
 /** The notes for the next 7 days, in time order, only those still ahead of `now`. Pure, so it is tested. */
 export function planNotes(data: Saved, now: Date): Note[] {
   const out: Note[] = [];
-  if (!data.remind.lunch && !data.remind.twoLeft) return out;
+  if (!Object.values(data.remind).some(Boolean)) return out;
   const plan = planOf(data);
   const today = todayKey(now);
   for (let i = -1; i < 7; i++) {
@@ -50,13 +51,16 @@ export function planNotes(data: Saved, now: Date): Note[] {
     const line = dayLine(day, data.habits);
     const notes: [boolean, number, string, string][] = [
       [data.remind.lunch, line.eat, t.notes.lunchTitle, pick(t.notes.lunch)],
-      [data.remind.twoLeft && shiftMinutes(day) > 180, line.clockOut - 120, t.notes.twoTitle, pick(t.notes.two)],
+      [data.remind.twoLeft && shiftMinutes(day) > 180, line.clockOut - 120, t.notes.twoTitle, dayOn(plan, addDays(key, 1))?.kind === 'rest' ? t.notes.lastOne : pick(t.notes.two)],
+      [data.remind.evening, line.sleepBy - 60, t.notes.eveningTitle(clock(day.start).text), t.notes.evening(clock(line.wake).text, clock(line.sleepBy).text)],
     ];
     for (const [on, minute, title, body] of notes) {
       const when = at(key, minute);
       if (on && when > now) out.push({ when, title, body });
     }
   }
+  const pay = data.remind.payday ? paydayFrom(data.pay, today) : null;
+  if (pay && pay.inDays < 7 && at(pay.day, 9 * 60) > now) out.push({ when: at(pay.day, 9 * 60), title: t.notes.paydayTitle, body: t.notes.payday });
   return out.sort((x, y) => x.when.getTime() - y.when.getTime());
 }
 
@@ -64,7 +68,7 @@ export async function schedule(data: Saved, now: Date = new Date()): Promise<voi
   if (Platform.OS === 'web') return;
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
-    if (!data.remind.lunch && !data.remind.twoLeft) return;
+    if (!Object.values(data.remind).some(Boolean)) return;
     if (!(await allowed())) return;
     for (const n of planNotes(data, now)) {
       await Notifications.scheduleNotificationAsync({

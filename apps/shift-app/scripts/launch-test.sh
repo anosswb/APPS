@@ -55,15 +55,6 @@ PY
   sleep 2
 }
 
-# Taps the first button whose label ends with $1 (day cells: "Thursday 24, not known yet").
-tap_end() {
-  see "$1"
-  local label
-  label=$(grep -o "content-desc=\"[^\"]*$1\"" "$OUT/ui.xml" | head -1 | cut -d'"' -f2)
-  [ -n "$label" ] || fail "no button ends with '$1'"
-  tap "$label"
-}
-
 start() { adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
 
 # A slow emulator often shows "Pixel Launcher isn't responding" over the app. Hide such system boxes;
@@ -77,32 +68,77 @@ adb install -r "$APK" || exit 1
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
 adb logcat -c
 
+# 10 in the morning, in the middle of a 6 AM - 6 PM shift, whatever the time is on the build machine.
+adb root >/dev/null; adb wait-for-device; sleep 3
+adb shell settings put global auto_time 0
+adb shell "date -u $(date -u +%m%d)1000$(date -u +%Y).00" >/dev/null
+
+back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
+# The phone's share screen must open, and the file ($1) must be on disk with real content (at least $2 bytes).
+shared() {
+  sleep 5
+  adb shell dumpsys activity activities | grep -q -i chooser || fail "the share screen did not open for $1"
+  local n
+  n=$(adb shell "stat -c %s /data/data/$PKG/cache/$1" 2>/dev/null | sort -n | tail -1 | tr -d '\r')
+  echo "==== $1: ${n:-0} bytes ===="
+  [ "${n:-0}" -ge "$2" ] || fail "$1 is empty or missing"
+  back
+}
+
 start
-see "Set up my shifts"; shot 1-welcome
+see "Set up my shifts"; shot 01-welcome
 tap "Set up my shifts"
 tap "Factory or plant"
 tap "12 hours"
 tap "Last minute"
 tap "Checking my pay is right"
 tap "Next"
-see "Here is your setup"; shot 2-result
+tap "Hourly rate"; adb shell input text 23.5; adb shell input keyevent KEYCODE_ENTER; sleep 2
+tap "Next"
+see "Here is your setup"; shot 02-result
 tap "Continue"
-see "Continue free"; shot 3-plus
+see "Continue free"; shot 03-plus
 tap "Continue free"
-see "NEXT REST"; shot 4-today
-# Two work days, then the two notes: the phone must end up with alarms scheduled for the app.
-tap_end ", not known yet"
-tap_end ", not known yet"
-adb shell input swipe 500 1800 500 500 300; sleep 2
-tap "Turn on"
-sleep 5
+see "Are you working today?"; shot 04-today-empty
+
+# A pattern fills the calendar.
+tap "Calendar"
+tap "Pattern"
+tap "4 on, 4 off, days. Four 12-hour days, then four days off."
+shot 05-pattern
+tap "Use this pattern"
+see "Mark days"; sleep 6; shot 06-calendar
+tap "Year"; sleep 3; shot 07-year
+tap "Month"
+tap "Share"; see "Send the picture"; shot 08-share
+tap "Send the picture"; shared "*.png" 10000
+back
+
+# Clock in, and the money counts.
+tap "Today"
+tap "I started at 6:00 AM"
+see "ON THE CLOCK"; shot 09-live
+ONE=$(grep -o 'text="\$[0-9.,]*"' "$OUT/ui.xml" | head -1); sleep 12; dump
+TWO=$(grep -o 'text="\$[0-9.,]*"' "$OUT/ui.xml" | head -1)
+echo "==== the counter: $ONE then $TWO ===="
+[ -n "$ONE" ] && [ "$ONE" != "$TWO" ] || fail "the money does not count"
+
+# Notes on the phone and a backup file.
+tap "Settings"; see "MY SHIFTS"; shot 10-settings
+adb shell input swipe 500 1800 500 900 400; sleep 2
+tap "The evening before"
+sleep 4
 ALARMS=$(adb shell dumpsys alarm | grep -c "$PKG")
 echo "==== alarm lines for the app: $ALARMS ===="
 [ "$ALARMS" -gt 0 ] || fail "no note was scheduled"
-tap "Calendar"; see "1 tap = work day"; sleep 5; shot 5-calendar
-tap "My day"; see "Wake up"; shot 6-my-day
-tap "Pay"; see "Clock in now"; sleep 5; shot 7-pay
-tap "Clock in now"; see "Clock out now"
+for _ in 1 2 3 4 5; do dump; grep -q -F "Save a backup" "$OUT/ui.xml" && break; adb shell input swipe 500 1800 500 1100 400; sleep 2; done
+tap "Save a backup"; shared "shift-app-backup-*.json" 500
+back
+see "ON THE CLOCK"
+
+tap "My day"; see "Clock out"; shot 11-my-day
+tap "Pay"; see "THIS WEEK"; sleep 5; shot 12-pay
+tap "MY PAY NUMBERS"; see "Unpaid lunch"; shot 13-numbers; back
 alive || fail "the app died"
 
 echo "==== now 360 wide with the largest text ===="
@@ -112,13 +148,14 @@ adb shell wm density 480
 adb shell settings put system font_scale 2.0
 sleep 5
 start
-see "NEXT REST"; shot 8-small-today
-tap "Calendar"; see "1 tap = work day"; shot 9-small-calendar
-tap "My day"; see "Wake up"; shot 10-small-my-day
-tap "Pay"; see "Clock out now"; shot 11-small-pay
+see "ON THE CLOCK"; shot 14-small-today
+tap "Calendar"; see "Mark days"; shot 15-small-calendar
+tap "My day"; see "Clock in"; shot 16-small-my-day
+tap "Pay"; see "THIS WEEK"; shot 17-small-pay
 alive || fail "the app died"
 
 adb logcat -d -v brief > "$OUT/logcat.txt"
+grep -E "Could not|failed|TypeError|ReferenceError" "$OUT/logcat.txt" | grep ReactNativeJS | cut -c1-240 | head -20
 echo "==== ads, work manager, widget lines ===="
 grep -E "Ads *\(|/Ads |Banner did not load|WM-|WorkManager|MobileAds|NextRest|AndroidWidget" "$OUT/logcat.txt" | cut -c1-220 | head -30
 # Signs that shrinking removed something that is looked up by name.

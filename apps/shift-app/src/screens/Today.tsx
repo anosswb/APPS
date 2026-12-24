@@ -1,163 +1,150 @@
-/** Today: when do I rest, what is happening now, my week, my alarm. */
+/** Today: the sky over the plant says when you rest. Under it, the shift now, the week, and what is coming up. */
 import * as IntentLauncher from 'expo-intent-launcher';
-import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { addDays, weekday } from '../core/dates';
 import { clock, dayLine } from '../core/dayline';
 import { Day, dayOn, nextRest, nextWorkDay, workedInRow } from '../core/days';
-import { nowOf } from '../core/now';
+import { goalOf } from '../earn';
 import { t } from '../i18n/en';
-import { planOf, Saved } from '../store';
-import { font, onSky, radius, size, skyStops, space, type, fontLimit } from '../theme/tokens';
-import { useTheme } from '../theme/useTheme';
+import { hasPlus } from '../money/plus';
 import { ask } from '../notify';
-import { Caps, Glass, GlassButton, GlassPill, Link } from '../ui/Bits';
+import { paydayFrom, planOf, Saved } from '../store';
+import { font, fontLimit, onSky, size, space, type } from '../theme/tokens';
+import { useTheme } from '../theme/useTheme';
+import { Caps, Glass, GlassPill, Link, Row } from '../ui/Bits';
+import { cellOf } from '../ui/cells';
 import { DayCell } from '../ui/DayCell';
+import { dollars } from '../ui/money';
+import { Rise } from '../ui/Motion';
+import { Scene } from '../ui/Scene';
+import { Change, ShiftCard } from '../ui/ShiftCard';
+import { SkyButton } from '../ui/SkyButton';
 import { Text } from '../ui/Text';
 
-export function Today({ data, today, now, top, onCycle, onChange }: { data: Saved; today: string; now: Date; top: number; onCycle: (key: string) => void; onChange: (next: Saved) => void }) {
+export function Today({ data, today, now, top, onChange, onDay, onSettings, onTab }: { data: Saved; today: string; now: Date; top: number; onChange: Change; onDay: (key: string) => void; onSettings: () => void; onTab: (tab: 'calendar' | 'pay') => void }) {
   const c = useTheme();
-  const { height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const plan = planOf(data);
   const minutes = now.getHours() * 60 + now.getMinutes();
-  const hour = now.getHours();
-  const colors = hour >= 4 && hour < 8 ? c.sky.dawn : hour >= 8 && hour < 17 ? c.sky.day : hour >= 17 && hour < 20 ? c.sky.dusk : c.sky.night;
-
-  const todayDay = dayOn(plan, today);
+  const day = dayOn(plan, today);
   const rest = nextRest(plan, today);
   const row = workedInRow(plan, today);
   const work = nextWorkDay(plan, today);
-  const line = todayDay?.kind === 'work' ? dayLine(todayDay, data.habits) : null;
-  const dateOf = (key: string) => { const d = new Date(key + 'T12:00:00'); return `${t.daysShort[d.getDay()]}, ${t.monthsShort[d.getMonth()]} ${d.getDate()}`; };
+  const line = day?.kind === 'work' ? dayLine(day, data.habits) : null;
+  const date = (key: string) => `${t.daysShort[weekday(key)]}, ${t.monthsShort[Number(key.slice(5, 7)) - 1]} ${Number(key.slice(8))}`;
 
-  let big: string, when = '', sub = '';
-  if (todayDay?.kind === 'rest') {
-    big = t.today.restToday;
-    if (work) sub = t.today.backOn(work.inDays === 1 ? 'tomorrow' : t.days[weekday(work.key)]);
+  let one: string, two: string, sub: string;
+  // Called in on a rest day: once clocked in, today is work, and the sky counts to the next rest.
+  const calledIn = day?.kind === 'rest' && data.log[today]?.out === null;
+  if (day?.kind === 'rest' && !calledIn) {
+    let n = 1, after = 0;
+    while (n < 60 && dayOn(plan, addDays(today, -n))?.kind === 'rest') n++;
+    while (after < 60 && dayOn(plan, addDays(today, after + 1))?.kind === 'rest') after++;
+    one = t.today.restDay; two = t.today.restOf(n, n + after);
+    sub = work ? t.today.backOn(work.inDays === 1 ? 'tomorrow' : t.days[weekday(work.key)]) : '';
   } else if (rest) {
-    big = t.today.inDays(rest.inDays);
-    when = dateOf(rest.key);
-    sub = [row > 0 ? t.today.inARow(row) : '', rest.sure ? '' : t.today.maybeSooner].filter(Boolean).join(' · ');
+    [one, two] = rest.inDays === 1 ? t.today.tomorrowBig : [t.today.restIn, t.today.days(rest.inDays)];
+    sub = [date(rest.key), row > 0 ? t.today.inARow(row) : ''].filter(Boolean).join('  ·  ');
   } else {
-    big = t.today.noRest;
+    [one, two] = t.today.noRestBig;
     sub = row > 0 ? t.today.inARow(row) : t.today.noRestSub;
   }
 
-  // What is happening now: one line, one number, one bar.
-  let nowLeft: string, nowRight = '', bar = -1;
-  const n = nowOf(plan, today, minutes);
-  if (n.kind === 'before') { nowLeft = t.today.now.clockIn(clock(n.day.start).text); nowRight = t.today.now.inTime(n.startsIn); bar = 0; }
-  else if (n.kind === 'during') { nowLeft = t.today.now.clockOut(clock(n.clockOut).text); nowRight = t.today.now.left(n.left); bar = n.part; }
-  else if (n.kind === 'done') { nowLeft = t.today.now.done; bar = 1; if (work?.inDays === 1) nowRight = t.today.now.sleepBy(clock(dayLine(work.day, data.habits).sleepBy).text); }
-  else if (n.kind === 'rest') {
-    nowLeft = t.today.now.restDay;
-    if (work) nowRight = t.today.now.back(work.inDays === 1 ? 'tomorrow' : t.daysShort[weekday(work.key)], clock(work.day.start).text);
-  } else { nowLeft = t.today.now.notMarked; nowRight = t.today.now.tapIt; }
-
   // The alarm is for today while it is still before wake-up time, otherwise for the next work day.
   const alarmToday = !!line && line.wake >= 0 && minutes < line.wake;
-  const alarmDay: Day | null = alarmToday ? todayDay : work?.day ?? null;
+  const alarmDay: Day | null = alarmToday ? day : work?.day ?? null;
   const wake = alarmDay?.kind === 'work' ? clock(dayLine(alarmDay, data.habits).wake) : null;
-  const alarmName = t.today.setAlarm;
-  const alarmDayShort = alarmToday ? t.today.title : work ? t.daysShort[weekday(work.key)] : '';
-
+  const alarmName = alarmToday ? t.today.title : work ? t.daysShort[weekday(work.key)] : '';
   const setAlarm = async () => {
     if (!wake) return;
     const help = () => Alert.alert(t.today.alarmHelpTitle(wake.text), t.today.alarmHelp, [{ text: t.today.ok }]);
     if (Platform.OS !== 'android') return help();
     try {
-      await IntentLauncher.startActivityAsync('android.intent.action.SET_ALARM', {
-        extra: { 'android.intent.extra.alarm.HOUR': wake.hour, 'android.intent.extra.alarm.MINUTES': wake.minute, 'android.intent.extra.alarm.MESSAGE': t.today.alarmLabel },
-      });
-    } catch (err) {
-      console.warn('Could not open the clock', err);
+      await IntentLauncher.startActivityAsync('android.intent.action.SET_ALARM', { extra: { 'android.intent.extra.alarm.HOUR': wake.hour, 'android.intent.extra.alarm.MINUTES': wake.minute, 'android.intent.extra.alarm.MESSAGE': t.today.alarmLabel } });
+    } catch (e) {
+      console.warn('Could not open the clock', e);
       help();
     }
   };
 
+  const payday = paydayFrom(data.pay, today);
+  const goal = hasPlus(data) ? goalOf(data, today) : null;
+  const sceneH = Math.max(size.sceneMin, Math.min(size.scene, Math.round(height * 0.46))) + (fontScale > 1.15 ? size.tap + space.m : 0) + top;
+  const known = Object.keys(data.book).length > 0 || data.pattern !== null;
+
   return (
-    <View style={{ flex: 1 }}>
-      <LinearGradient colors={[colors[0], colors[1], colors[2], c.dark ? 'rgba(10,15,21,0)' : 'rgba(226,232,240,0)']} locations={[...skyStops]} style={[st.sky, { height: Math.min(Math.round(height * size.skyPart), 620) }]} />
-      <ScrollView bounces={false} contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.l, paddingHorizontal: space.m, paddingBottom: size.navSpace, gap: space.m }}>
-        <View style={st.head}>
-          <View style={{ flex: 1 }}>
-            <Text maxFontSizeMultiplier={fontLimit.display} style={st.title}>{t.today.title}</Text>
-            <Text style={st.date}>{dateOf(today)}</Text>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: size.navSpace }}>
+        <View style={{ height: sceneH }}>
+          <Scene width={width} height={sceneH} minutes={minutes} />
+          <View style={[st.hero, { paddingTop: top + space.m }]}>
+            <View style={st.head}>
+              <Text style={st.date}>{date(today)}</Text>
+              <View style={{ flexDirection: 'row', gap: space.xs }}>
+                <SkyButton icon={c.dark ? 'sun' : 'moon'} label={c.dark ? t.today.toLight : t.today.toDark} onPress={() => onChange({ ...data, look: c.dark ? 'light' : 'dark' })} />
+                <SkyButton icon="gear" label={t.today.settings} onPress={onSettings} />
+              </View>
+            </View>
+            <Rise>
+              <View accessible accessibilityRole="header" accessibilityLabel={`${one} ${two}. ${sub}`}>
+                <Text maxFontSizeMultiplier={fontLimit.display} style={st.giant} numberOfLines={1} adjustsFontSizeToFit>{one}</Text>
+                <Text maxFontSizeMultiplier={fontLimit.display} style={[st.giant, { color: onSky.rest }]} numberOfLines={1} adjustsFontSizeToFit>{two}</Text>
+                <Text style={st.sub}>{sub}</Text>
+                {rest && !rest.sure && (day?.kind !== 'rest' || calledIn) && <Text style={st.sub}>{t.today.maybeSooner}</Text>}
+              </View>
+            </Rise>
           </View>
-          <GlassButton icon={c.dark ? 'sun' : 'moon'} label={c.dark ? t.today.toLight : t.today.toDark} onPress={() => onChange({ ...data, look: c.dark ? 'light' : 'dark' })} />
         </View>
 
-        <Glass style={{ gap: space.m, backgroundColor: c.cardOnSky }}>
-          <Caps>{t.today.nextRest}</Caps>
-          <View>
-            <Text maxFontSizeMultiplier={fontLimit.display} style={[st.big, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{big}</Text>
-            {when !== '' && <Text style={[st.when, { color: c.green }]}>{when}</Text>}
-            {sub !== '' && <Text style={[st.sub, { color: c.textSoft }]}>{sub}</Text>}
-          </View>
-          <View style={[st.now, { borderTopColor: c.line }]}>
-            <View style={st.nowRow}>
-              <Text style={[st.nowLeft, { color: c.text }]}>{nowLeft}</Text>
-              <Text style={[st.nowRight, { color: c.textSoft }]}>{nowRight}</Text>
-            </View>
-            {bar >= 0 && <View style={[st.track, { backgroundColor: c.track }]}><View style={[st.fill, { backgroundColor: c.blue, width: `${Math.round(bar * 100)}%` }]} /></View>}
-          </View>
-          {wake && <GlassPill icon="alarm" tone="blue" label={alarmName} right={`${alarmDayShort} ${wake.text}`} onPress={setAlarm} />}
-        </Glass>
+        <View style={st.page}>
+          <Rise delay={60}><ShiftCard data={data} today={today} now={now} onChange={onChange} onDay={onDay} /></Rise>
 
-        <Glass style={{ gap: space.s, paddingHorizontal: space.s }}>
-          <View style={st.weekHead}>
-            <Text style={[st.weekTitle, { color: c.text }]}>{t.today.thisWeek}</Text>
-            <View style={st.legend}>
-              <View style={[st.dot, { backgroundColor: c.blue }]} /><Text style={[st.legendText, { color: c.muted }]}>{t.legend.work}</Text>
-              <View style={[st.dot, st.restDot, { backgroundColor: c.green }]} /><Text style={[st.legendText, { color: c.muted }]}>{t.legend.rest}</Text>
-            </View>
-          </View>
-          <View style={st.strip}>
-            {[0, 1, 2, 3, 4, 5, 6].map((i) => {
-              const key = addDays(today, i);
-              const wd = weekday(key);
-              return <DayCell key={key} day={dayOn(plan, key)} top={t.daysLetter[wd]} num={Number(key.slice(8))} isToday={i === 0} height={size.dayPill} onPress={() => onCycle(key)} label={`${t.days[wd]} ${Number(key.slice(8))}`} />;
-            })}
-          </View>
-          <Text style={[st.hint, { color: c.textSoft }]}>{t.tapHint}</Text>
-        </Glass>
+          <Rise delay={120}>
+            <Glass style={{ gap: space.xs, paddingHorizontal: space.s, paddingVertical: space.m }}>
+              <View style={st.weekHead}><Caps>{t.today.thisWeek.toUpperCase()}</Caps><Link label={known ? t.tabs.calendar : t.pattern.title} onPress={() => onTab('calendar')} /></View>
+              <View style={{ flexDirection: 'row' }}>
+                {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+                  const key = addDays(today, i), wd = weekday(key), info = cellOf(data, plan, key, false);
+                  return <DayCell key={key} info={{ ...info, before: info.before && i > 0, after: info.after && i < 6 }} top={t.daysLetter[wd]} num={Number(key.slice(8))} isToday={i === 0} height={size.dayPill} onPress={() => onDay(key)} label={`${t.days[wd]} ${Number(key.slice(8))}`} />;
+                })}
+              </View>
+              {data.notes[today] && <Text style={[st.note, { color: c.textSoft }]}>{data.notes[today]}</Text>}
+            </Glass>
+          </Rise>
 
-        {!data.remindAsked && Object.values(data.book).some((d) => d.kind === 'work') && (
-          <Glass style={{ gap: space.s }}>
-            <Text style={[st.nowLeft, { color: c.text }]}>{t.notes.offer}</Text>
-            <View style={st.offer}>
+          {wake && <Rise delay={180}><GlassPill icon="alarm" tone="blue" label={t.today.setAlarm} right={`${alarmName} ${wake.text}`} onPress={setAlarm} /></Rise>}
+
+          {(payday || (goal && data.goal)) && (
+            <Rise delay={240}>
+              <Glass style={{ paddingVertical: space.s }}>
+                {payday && <Row first icon="pay" label={t.notes.paydayTitle} sub={date(payday.day)} right={payday.inDays === 0 ? t.today.title : payday.inDays === 1 ? t.today.inDays(1) : t.today.days(payday.inDays)} onPress={() => onTab('pay')} />}
+                {goal && data.goal && <Row first={!payday} icon="target" tint={c.green} label={data.goal.name} sub={goal.left <= 0 ? t.goal.reached : goal.shifts !== null ? t.goal.shifts(goal.shifts) : ''} right={`${dollars(goal.saved)}`} onPress={() => onTab('pay')} />}
+              </Glass>
+            </Rise>
+          )}
+
+          {!data.remindAsked && Object.values(data.book).some((d) => d.kind === 'work') && (
+            <Glass style={{ gap: space.s }}>
+              <Text style={[st.offer, { color: c.text }]}>{t.notes.offer}</Text>
+              <GlassPill icon="bell" label={t.notes.turnOn} onPress={async () => { const ok = await ask(); onChange({ ...data, remindAsked: true, remind: ok ? { ...data.remind, lunch: true, twoLeft: true } : data.remind }); }} />
               <Link label={t.notes.noThanks} muted onPress={() => onChange({ ...data, remindAsked: true })} />
-              <GlassPill icon="bell" label={t.notes.turnOn} onPress={async () => { const ok = await ask(); onChange({ ...data, remindAsked: true, remind: ok ? { lunch: true, twoLeft: true } : data.remind }); }} />
-            </View>
-          </Glass>
-        )}
+            </Glass>
+          )}
+        </View>
       </ScrollView>
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  sky: { position: 'absolute', left: 0, right: 0, top: 0 },
-  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s, marginBottom: space.s },
-  title: { fontFamily: font.display, fontSize: type.title.size, letterSpacing: type.title.tracking, color: onSky.text },
-  date: { fontFamily: font.text, fontSize: type.big.size, color: onSky.soft },
-  big: { fontFamily: font.display, fontSize: type.hero.size, lineHeight: type.hero.line, letterSpacing: type.hero.tracking },
-  when: { fontFamily: font.textBold, fontSize: type.body.size, marginTop: 2 },
-  sub: { fontFamily: font.text, fontSize: type.label.size, lineHeight: type.body.line, marginTop: space.xs },
-  now: { borderTopWidth: 1, paddingTop: space.m, gap: space.s },
-  nowRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.s },
-  nowLeft: { fontFamily: font.textBold, fontSize: type.body.size + 1 },
-  nowRight: { fontFamily: font.text, fontSize: type.label.size + 1 },
-  track: { height: size.bar, borderRadius: size.bar / 2, overflow: 'hidden' },
-  fill: { height: size.bar, borderRadius: size.bar / 2 },
-  weekHead: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.s },
-  weekTitle: { fontFamily: font.textBold, fontSize: type.label.size + 1 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
-  legendText: { fontFamily: font.text, fontSize: type.small.size, marginEnd: space.xs },
-  dot: { width: size.dot, height: size.dot, borderRadius: size.dot / 2 },
-  restDot: { width: size.dot * 2.6 },
-  strip: { flexDirection: 'row', gap: 2 },
-  offer: { gap: space.s },
-  hint: { fontFamily: font.text, fontSize: type.small.size, textAlign: 'center' },
+  hero: { width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingHorizontal: space.l, gap: space.s, position: 'absolute', top: 0 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: size.step },
+  date: { fontFamily: font.textBold, fontSize: type.body.size + 1, color: onSky.soft },
+  giant: { fontFamily: font.display, fontSize: type.giant.size, lineHeight: type.giant.line + 2, letterSpacing: type.giant.tracking, color: onSky.text },
+  sub: { fontFamily: font.textBold, fontSize: type.body.size, lineHeight: type.body.line, color: onSky.text, marginTop: space.xs },
+  page: { width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingHorizontal: space.m, paddingTop: space.s, gap: space.m },
+  weekHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.s },
+  note: { fontFamily: font.text, fontSize: type.body.size - 1, lineHeight: type.body.line, paddingHorizontal: space.s },
+  offer: { fontFamily: font.textBold, fontSize: type.body.size, lineHeight: type.body.line },
 });

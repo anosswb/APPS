@@ -15,10 +15,10 @@ describe('saved data', () => {
   test('pay counts logged days only, and adds planned days from today when asked', () => {
     const d: Saved = { ...base, book: { ...base.book, '2026-11-18': { kind: 'work', start: 0, end: 0 } }, log: { '2026-11-16': { in: 6 * 60, out: 17 * 60 }, '2026-11-18': { in: 6 * 60, out: null } } };
     expect(Object.keys(payPlan(d, '2026-11-18', false).book)).toEqual(['2026-11-16']);
-    // still at work today: today is not counted until clock-out
-    expect(Object.keys(payPlan(d, '2026-11-18', true).book)).toEqual(['2026-11-16']);
+    // still at work today: earned waits for clock-out, planned counts the shift to its planned end
+    expect(payPlan(d, '2026-11-18', true).book['2026-11-18']).toMatchObject({ start: 6 * 60, end: 19 * 60 });
     const tomorrow = { ...d, book: { ...d.book, '2026-11-19': { kind: 'work' as const, start: 0, end: 0 } } };
-    expect(Object.keys(payPlan(tomorrow, '2026-11-18', true).book).sort()).toEqual(['2026-11-16', '2026-11-19']);
+    expect(Object.keys(payPlan(tomorrow, '2026-11-18', true).book).sort()).toEqual(['2026-11-16', '2026-11-18', '2026-11-19']);
   });
 
   test('a holiday log day is paid with the holiday percentage', () => {
@@ -31,7 +31,8 @@ describe('saved data', () => {
     const m = migrate({ v: 1, book: {}, pay: { rate: 21 } });
     expect(m.pay.rate).toBe(21);
     expect(m.pay.nightFrom).toBe(22 * 60);
-    expect(m.remind).toEqual({ lunch: false, twoLeft: false });
+    expect(m.remind).toEqual({ lunch: false, twoLeft: false, evening: false, payday: false });
+    expect(m).toMatchObject({ types: [], pattern: null, notes: {}, tags: {}, goal: null });
     expect(m.stubs).toEqual({});
   });
 

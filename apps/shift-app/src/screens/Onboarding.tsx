@@ -7,8 +7,9 @@ import { t } from '../i18n/en';
 import { Saved } from '../store';
 import { font, onSky, radius, size, skyStops, space, type, fontLimit } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
-import { Caps, Glass, GlassPill, Link, TimeField } from '../ui/Bits';
+import { Caps, Glass, Field, GlassPill, Link, TimeField } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
+import { money } from '../ui/money';
 import { Text } from '../ui/Text';
 
 type Answers = Saved['profile'];
@@ -25,19 +26,20 @@ export function Quiz({ data, top, bottom, onDone }: { data: Saved; top: number; 
   const [step, setStep] = useState(0);
   const [a, setA] = useState<Answers>(data.profile);
   const [start, setStart] = useState(data.shift.start);
-  const total = qs.length + 1;
+  const [rate, setRate] = useState(data.pay.rate);
+  const total = qs.length + 2;
   const finish = () => {
     const hours = a.hours > 0 ? a.hours : 12;
-    onDone({ ...data, profile: a, shift: { start, end: (start + hours * 60) % 1440 } });
+    onDone({ ...data, pay: { ...data.pay, rate }, profile: a, shift: { start, end: (start + hours * 60) % 1440 } });
   };
   const q = qs[step];
   return (
     <View style={{ flex: 1 }}>
       <Sky top={top} />
       <ScrollView contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.xl, paddingHorizontal: space.m, paddingBottom: space.l, gap: space.m }}>
-        <View style={st.bar}>{Array.from({ length: total }, (_, i) => <View key={i} style={[st.seg, { backgroundColor: i <= step ? onSky.text : 'rgba(255,255,255,0.28)' }]} />)}</View>
+        <View style={st.bar}>{Array.from({ length: total }, (_, i) => <View key={i} style={[st.seg, { backgroundColor: i <= step ? onSky.text : onSky.arc }]} />)}</View>
         <Text style={st.count}>{t.quiz.step(step + 1, total)}</Text>
-        <Text maxFontSizeMultiplier={fontLimit.display} style={st.q}>{q ? q.q : t.quiz.start}</Text>
+        <Text maxFontSizeMultiplier={fontLimit.display} style={st.q}>{q ? q.q : step === qs.length ? t.quiz.start : t.quiz.rate}</Text>
         <View style={{ gap: space.s }}>
           {q ? q.options.map(([id, label]) => {
             const val = q.id === 'hours' ? Number(id) : id;
@@ -46,14 +48,20 @@ export function Quiz({ data, top, bottom, onDone }: { data: Saved; top: number; 
               <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: on }}
                 onPress={() => { setA({ ...a, [q.id]: val }); setStep(step + 1); }}
                 style={({ pressed }) => [st.opt, { backgroundColor: on ? c.glass.on : c.glass.fill, borderColor: on ? c.glass.onEdge : c.glass.edge, opacity: pressed ? 0.8 : 1 }]}>
-                <Text style={[st.optText, { color: on ? '#FFFFFF' : c.text }]}>{label}</Text>
-                <Icon name="right" color={on ? '#FFFFFF' : c.muted} s={size.icon - 4} />
+                <Text style={[st.optText, { color: on ? c.onColor : c.text }]}>{label}</Text>
+                <Icon name="right" color={on ? c.onColor : c.muted} s={size.icon - 4} />
               </Pressable>
             );
-          }) : (
+          }) : step === qs.length ? (
             <>
               <Glass style={{ paddingVertical: space.s }}><TimeField label={t.quiz.startLabel} value={start} onChange={setStart} /></Glass>
-              <GlassPill solid icon="right" label={t.quiz.next} onPress={finish} />
+              <GlassPill solid icon="right" label={t.quiz.next} onPress={() => setStep(step + 1)} />
+            </>
+          ) : (
+            <>
+              <Glass style={{ paddingVertical: space.s }}><Field label={t.quiz.rateLabel} value={rate} onChange={setRate} prefix="$" max={1000} /></Glass>
+              <Text style={[st.body, { color: onSky.soft }]}>{t.quiz.rateSub}</Text>
+              <GlassPill solid icon="right" label={rate > 0 ? t.quiz.next : t.quiz.skip} onPress={finish} />
             </>
           )}
         </View>
@@ -66,7 +74,9 @@ export function Quiz({ data, top, bottom, onDone }: { data: Saved; top: number; 
 export function Result({ data, top, bottom, onNext }: { data: Saved; top: number; bottom: number; onNext: () => void }) {
   const c = useTheme();
   const p = data.profile;
-  const first = t.result.lines[(p.notice || 'late') as keyof typeof t.result.lines];
+  const len = (data.shift.end > data.shift.start ? 0 : 1440) + data.shift.end - data.shift.start;
+  const worth = (data.pay.rate * len) / 60;
+  const first = data.pattern ? t.result.patternOn : t.result.lines[(p.notice || 'late') as keyof typeof t.result.lines];
   const helps = t.result.helpsBy[(p.pain || 'rest') as keyof typeof t.result.helpsBy];
   return (
     <View style={{ flex: 1 }}>
@@ -75,6 +85,7 @@ export function Result({ data, top, bottom, onNext }: { data: Saved; top: number
         <Text maxFontSizeMultiplier={fontLimit.display} style={[st.q, { paddingHorizontal: space.s }]}>{t.result.title}</Text>
         <Glass style={{ gap: space.m }}>
           <Text style={[st.body, { color: c.text }]}>{first}</Text>
+          {worth > 0 && <Text style={[st.body, { color: c.text, fontFamily: font.textHeavy }]}>{t.result.worth(money(worth))}</Text>}
           <Text style={[st.body, { color: c.textSoft }]}>{t.result.shift(clock(data.shift.start).text, clock(data.shift.end).text)}</Text>
         </Glass>
         <Glass style={{ gap: space.m }}>

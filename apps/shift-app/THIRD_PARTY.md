@@ -10,3 +10,5 @@
 | Instrument Sans (font) | npm `@expo-google-fonts/instrument-sans` | SIL Open Font Licence 1.1 | all other text |
 | Lucide icons (a few paths, in `src/ui/Icon.tsx`) | npm `lucide-static` | ISC | icons |
 | expo-linear-gradient, expo-font, expo-intent-launcher, react-native-svg | npm | MIT | sky, fonts, opening the clock, drawings |
+| expo-haptics | npm | MIT | vibration on taps |
+| react-native-purchases (iPhone only, off) | npm | MIT | purchases |

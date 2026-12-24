@@ -64,10 +64,10 @@ export function Paywall({ top, bottom, onBuy, onLater, laterLabel }: { top: numb
           <Text maxFontSizeMultiplier={fontLimit.display} style={st.title}>{t.plus.title}</Text>
           <Text style={st.sub}>{t.plus.sub}</Text>
         </View>
-        <Glass style={{ gap: space.l }}>
+        <Glass style={{ gap: space.m, padding: space.m }}>
           {t.plus.features.map(([icon, head, body]) => (
             <View key={head} style={st.feat}>
-              <View style={[st.badge, { backgroundColor: c.glass.on }]}><Icon name={icon} color="#FFFFFF" /></View>
+              <View style={[st.badge, { backgroundColor: c.fillGreen }]}><Icon name={icon} color={c.onColor} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={[st.head, { color: c.text }]}>{head}</Text>
                 <Text style={[st.small, { color: c.textSoft }]}>{body}</Text>
@@ -102,7 +102,7 @@ const st = StyleSheet.create({
   title: { fontFamily: font.display, fontSize: type.hero.size - 6, lineHeight: type.hero.line - 4, letterSpacing: type.hero.tracking, color: onSky.text },
   sub: { fontFamily: font.text, fontSize: type.body.size, color: onSky.soft },
   feat: { flexDirection: 'row', gap: space.m, alignItems: 'center' },
-  badge: { width: size.step + 2, height: size.step + 2, borderRadius: (size.step + 2) / 2, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: size.grab, height: size.grab, borderRadius: size.grab / 2, alignItems: 'center', justifyContent: 'center' },
   head: { fontFamily: font.textHeavy, fontSize: type.body.size + 1, marginBottom: 2 },
   small: { fontFamily: font.text, fontSize: type.small.size, lineHeight: type.small.line },
   plan: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: size.tap + 14, borderRadius: radius.inner, borderWidth: 1.5, paddingHorizontal: space.m },
