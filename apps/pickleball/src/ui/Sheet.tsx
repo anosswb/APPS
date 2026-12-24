@@ -1,7 +1,7 @@
 // A sheet that slides up from the bottom. It scrolls, so nothing is cut off on a small phone or with a large
 // font. Tapping outside closes it.
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { t } from '../i18n/en';
 import { themed } from '../theme/theme';
 import { radius, space } from '../theme/tokens';
@@ -12,7 +12,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
   const s = useS();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={s.scrim} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={s.scrim} behavior="padding">
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t.sheet.close} />
         <View style={s.sheet}>
           <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">

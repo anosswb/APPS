@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { t } from '../i18n/en';
 import { clock } from '../logic/history';
 import { isGamePoint, scoreCall, scoreFromRallies, Team } from '../logic/scoring';
@@ -7,6 +7,7 @@ import { addPlayer, beginGame, canOpenCourt, canRemoveCourt, cancelGame, checkIn
 import { whySitting } from '../logic/why';
 import { Sheet } from '../ui/Sheet';
 import { Text, TextInput } from '../ui/Text';
+import { useKeyboardUp } from '../ui/useKeyboardUp';
 import { useGate } from '../ui/UnlockGate';
 import { whyText } from '../ui/whyText';
 import { minutesSince, useNow } from '../state/useNow';
@@ -53,6 +54,7 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
   const name = (id: string) => session.players[id]?.name ?? '?';
   const n = counts(session);
   const nobody = Object.keys(session.players).length === 0;
+  const keyboardUp = useKeyboardUp();
   const gate = useGate();
   const moreLocked = gate.courts(session.courts.length + 1);
   const sayWhy = (id: string) => {
@@ -111,8 +113,9 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
   const sheetGame = courtSheet !== null ? session.courts[courtSheet] ?? null : undefined;
   const rules = session.settings.scoring;
 
+  // Android draws the app edge to edge, so the window does not shrink for the keyboard: make room on both phones.
   return (
-    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={s.root} behavior="padding">
       <Header
         title={t.courts.title}
         sub={`${t.courts.here(n.waiting + n.playing, session.courts.length)} · ${t.menu.ruleShort[session.settings.rule]}`}
@@ -246,58 +249,60 @@ export function CourtsScreen({ session, act, undo, canUndo, closeSession, openSc
         <View style={{ height: space.l }} />
       </ScrollView>
 
-      {toast ? (
-        <Pressable onPress={() => setToast(null)} style={[s.toast, adding && { bottom: (resting.length ? 150 : 92) + TAB_SPACE }]}>
-          <Text style={s.toastText} numberOfLines={2}>{toast}</Text>
-        </Pressable>
-      ) : null}
-
-      {adding && resting.length ? (
-        <Glass radius={0} style={s.chips}>
-          <ScrollView horizontal keyboardShouldPersistTaps="always" contentContainerStyle={s.chipsPad}>
-            <Label>{t.courts.backIn}</Label>
-            {resting.map((p) => (
-              <Pressable key={p.id} style={s.backChip} onPress={() => bringBack(p.id, p.name)} accessibilityRole="button" accessibilityLabel={`${t.courts.backIn} ${p.name}`}>
-                <Text style={s.backChipText}>{p.name.toUpperCase()}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </Glass>
-      ) : null}
-      <View style={s.bottom}>
-        {adding ? (
-          <Glass radius={radius.pill} style={s.addBar}>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              onSubmitEditing={submit}
-              submitBehavior="submit"
-              autoFocus
-              autoCapitalize="words"
-              autoCorrect={false}
-              returnKeyType="next"
-              placeholder={t.courts.addHint}
-              placeholderTextColor={c.mute}
-              style={s.input}
-              maxLength={18}
-              maxFontSizeMultiplier={textCap.tight}
-              accessibilityLabel={t.a11y.add}
-            />
-            <Button label={t.courts.done} kind="solid" onPress={() => { if (draft.trim()) submit(); setAdding(false); }} style={s.done} />
+      <View>
+        {/* The message sits just above whatever is at the bottom, with or without the keyboard. */}
+        {toast ? (
+          <Pressable onPress={() => setToast(null)} style={s.toast}>
+            <Text style={s.toastText} numberOfLines={2}>{toast}</Text>
+          </Pressable>
+        ) : null}
+        {adding && resting.length ? (
+          <Glass radius={0} style={s.chips}>
+            <ScrollView horizontal keyboardShouldPersistTaps="always" contentContainerStyle={s.chipsPad}>
+              <Label>{t.courts.backIn}</Label>
+              {resting.map((p) => (
+                <Pressable key={p.id} style={s.backChip} onPress={() => bringBack(p.id, p.name)} accessibilityRole="button" accessibilityLabel={`${t.courts.backIn} ${p.name}`}>
+                  <Text style={s.backChipText}>{p.name.toUpperCase()}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
           </Glass>
-        ) : (
-          <View style={s.fabRow}>
-            <Pressable onPress={() => { setAdding(true); setToast(null); }} accessibilityRole="button" accessibilityLabel={t.a11y.add} style={{ flex: 1 }}>
-              <Glass radius={radius.pill} style={s.addBtn} tint={c.control}>
-                <Icon name="people" size={20} />
-                <Text style={s.addText}>{t.menu.addPlayers}</Text>
-              </Glass>
-            </Pressable>
-            <Pressable onPress={() => setMenu(true)} style={({ pressed }) => [s.fab, pressed && { transform: [{ scale: 0.94 }] }]} accessibilityRole="button" accessibilityLabel={t.menu.open}>
-              <Icon name="plus" size={30} tint={c.accentText} />
-            </Pressable>
-          </View>
-        )}
+        ) : null}
+        <View style={[s.bottom, keyboardUp && s.bottomTyping]}>
+          {adding ? (
+            <Glass radius={radius.pill} style={s.addBar}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                onSubmitEditing={submit}
+                submitBehavior="submit"
+                autoFocus
+                autoCapitalize="words"
+                autoCorrect={false}
+                returnKeyType="next"
+                placeholder={t.courts.addHint}
+                placeholderTextColor={c.mute}
+                style={s.input}
+                maxLength={18}
+                maxFontSizeMultiplier={textCap.tight}
+                accessibilityLabel={t.a11y.add}
+              />
+              <Button label={t.courts.done} kind="solid" onPress={() => { if (draft.trim()) submit(); setAdding(false); }} style={s.done} />
+            </Glass>
+          ) : (
+            <View style={s.fabRow}>
+              <Pressable onPress={() => { setAdding(true); setToast(null); }} accessibilityRole="button" accessibilityLabel={t.a11y.add} style={{ flex: 1 }}>
+                <Glass radius={radius.pill} style={s.addBtn} tint={c.control}>
+                  <Icon name="people" size={20} />
+                  <Text style={s.addText}>{t.menu.addPlayers}</Text>
+                </Glass>
+              </Pressable>
+              <Pressable onPress={() => setMenu(true)} style={({ pressed }) => [s.fab, pressed && { transform: [{ scale: 0.94 }] }]} accessibilityRole="button" accessibilityLabel={t.menu.open}>
+                <Icon name="plus" size={30} tint={c.accentText} />
+              </Pressable>
+            </View>
+          )}
+        </View>
       </View>
 
       <Sheet visible={menu} onClose={() => setMenu(false)} title={t.menu.title}>
@@ -435,6 +440,7 @@ const useS = themed((c) => ({
   chipText: { fontFamily: font.bodyBold, fontSize: size.small, color: c.text },
   stack: { gap: 7 },
   bottom: { paddingHorizontal: space.l, paddingBottom: TAB_SPACE, paddingTop: space.s },
+  bottomTyping: { paddingBottom: space.s },
   addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, minHeight: touch.big, paddingHorizontal: space.l, borderWidth: 1.5, borderColor: c.controlEdge },
   fabRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   fab: { width: touch.big + 4, height: touch.big + 4, borderRadius: (touch.big + 4) / 2, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', borderWidth: c.mode === 'light' ? 1.5 : 0, borderColor: c.accentLine },
@@ -460,7 +466,7 @@ const useS = themed((c) => ({
   chipsPad: { alignItems: 'center', gap: space.s, paddingHorizontal: space.l, paddingVertical: space.s },
   backChip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.l, backgroundColor: c.accent, borderRadius: 22 },
   backChipText: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: 21, color: c.accentText },
-  toast: { position: 'absolute', left: space.l, right: space.l, bottom: TAB_SPACE + touch.big + space.l, backgroundColor: c.solid, borderRadius: radius.chip, paddingVertical: space.m, paddingHorizontal: space.l },
+  toast: { position: 'absolute', left: space.l, right: space.l, bottom: '100%', backgroundColor: c.solid, borderRadius: radius.chip, paddingVertical: space.m, paddingHorizontal: space.l },
   toastText: { fontFamily: font.bodyBold, fontSize: size.body, color: c.solidText },
   winBtn: { minHeight: 76, backgroundColor: c.cardHi, borderRadius: radius.glass, borderWidth: 1, borderColor: c.edgeHi, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.m },
   winText: { fontFamily: font.name, textTransform: 'uppercase', letterSpacing: 3, fontSize: size.name + 2, color: c.text },

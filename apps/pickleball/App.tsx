@@ -33,6 +33,7 @@ import { Glass } from './src/ui/Glass';
 import { Icon, IconName } from './src/ui/Icon';
 import { Spectrum } from './src/ui/Spectrum';
 import { Text } from './src/ui/Text';
+import { useKeyboardUp } from './src/ui/useKeyboardUp';
 import { UnlockProvider, useGate } from './src/ui/UnlockGate';
 import { useReduceMotion } from './src/ui/useReduceMotion';
 import { ThemeProvider, themed, useTheme } from './src/theme/theme';
@@ -252,6 +253,8 @@ function TabBar({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   const s = useS();
   const c = useTheme();
   const insets = useSafeAreaInsets();
+  // Out of the way while typing: it would sit on top of the add bar or behind the keyboard.
+  const typing = useKeyboardUp();
   const items: [Tab, IconName, string][] = [
     ['courts', 'courts', t.tabs.courts],
     ['players', 'people', t.tabs.players],
@@ -259,6 +262,7 @@ function TabBar({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
     ['awards', 'award', t.tabs.awards],
     ['settings', 'gear', t.tabs.settings],
   ];
+  if (typing) return null;
   return (
     <View style={[s.tabWrap, { bottom: Math.max(insets.bottom, 10) + 6 }]} pointerEvents="box-none">
       <Glass radius={radius.pill} style={s.tabs} tint={c.bar}>

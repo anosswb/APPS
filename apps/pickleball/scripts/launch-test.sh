@@ -120,11 +120,21 @@ for name in Al Bo Cy Di; do
 done
 tap_text "Done" || { echo "==== NO DONE BUTTON ===="; exit 1; }
 sleep 3
+# A keyboard that covers the add bar turns the tap on Done into a typed letter ("K AL").
+dump || true
+if adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q -E 'text="K AL|text="KAL'; then
+  echo "==== THE KEYBOARD COVERS THE ADD BAR ===="
+  exit 1
+fi
 tap_text "Start game" || { echo "==== NO START GAME BUTTON ===="; exit 1; }
 sleep 3
 # A live court keeps moving (the pulsing dot), so the screen often cannot be read. The button then is where it
 # always is on this 320x640 emulator. If that misses, the winner step below fails.
 tap_text "Game over" || adb shell input swipe 224 360 224 360 150
+sleep 2
+# If that tap opened the court's sheet (the card is a different height), use the button on the sheet.
+dump || true
+adb shell cat /sdcard/ui.xml 2>/dev/null | grep -q 'Who won' || tap_text "Game over" || true
 sleep 2
 tap_text "CY &amp;" || { echo "==== NO WINNER BUTTON ===="; exit 1; }
 sleep 30
