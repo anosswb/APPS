@@ -19,7 +19,7 @@ Rails (playbook/07, root CLAUDE.md): Android in Morocco = ads only. iPhone = pur
 ## Built (22 Nov 2026)
 - `src/money/rules.ts` (tested): `adAfterGame` (Android only, game of 3+ minutes, 10-minute gap); iPhone locks 3+ courts and the winners rules only when a real purchase is possible.
 - Android: one video interstitial with Google's TEST video unit id (`ads.android.tsx`). The first game that ends asks for consent and loads an ad; a later game end can show it. Minify stays off.
-- iPhone: `purchases.ts` is switched off (`available()` = false), so nothing is locked. The real `purchases.ios.ts` needs the Apple developer account and the product in App Store Connect.
+- iPhone (23 Dec 2026): the purchase code is written (`purchases.ios.ts` + `unlockStore.ts`, `expo-iap`, MIT, Apple only; left out of the Android build) and switched OFF: `UNLOCK_ON = false` in `src/money/config.ts`, so nothing is sold or locked. To sell it: Apple developer account, a non-consumable product `com.anosswb.dinkline.full` in App Store Connect, set `UNLOCK_ON` to true, then test a purchase with a sandbox account. Never built or bought on a real iPhone.
 
 ## What Anass must do before real money (later, numbered steps when we get there)
 1. AdMob account (free) → Android app → one interstitial unit id, with ad type set to Video only. Then we put the real ids in and build with live ads.

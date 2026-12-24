@@ -151,6 +151,12 @@
    "copyright": "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
   },
   {
+   "name": "expo-iap",
+   "version": "6.8.0",
+   "licence": "MIT",
+   "copyright": "Copyright (c) 2025 hyochan"
+  },
+  {
    "name": "expo-image-picker",
    "version": "58.0.10",
    "licence": "MIT",

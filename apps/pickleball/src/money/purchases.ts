@@ -1,22 +1,14 @@
 /**
- * The iPhone unlock, as the rest of the app sees it. Today there is NO real store code: buying is off,
- * so `available()` is false and nothing is ever locked (rules.ts). The real version goes in
- * `purchases.ios.ts` once Anass has the Apple developer account and the product in App Store Connect.
+ * The iPhone unlock, as the rest of the app sees it. This file is used on Android and the web, where nothing
+ * is ever sold or locked. iPhone loads purchases.ios.ts in its place (the real store, switched off in
+ * config.ts until the Apple account and the product exist).
  */
-export type BuyResult = 'bought' | 'cancelled' | 'failed';
+import type { Purchases } from './purchaseTypes';
 
-export interface Purchases {
-  /** true only when a real purchase can be made right now */
-  available(): boolean;
-  /** does the store say this person owns the unlock? Throws when the store cannot be reached. */
-  owns(): Promise<boolean>;
-  /** the price as the store shows it to this person, or null */
-  price(): Promise<string | null>;
-  buy(): Promise<BuyResult>;
-  restore(): Promise<boolean>;
-}
+export type { BuyResult, Purchases } from './purchaseTypes';
 
 export const purchases: Purchases = {
+  start: async () => {},
   available: () => false,
   owns: async () => false,
   price: async () => null,
