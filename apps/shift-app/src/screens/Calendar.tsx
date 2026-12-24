@@ -1,15 +1,16 @@
 /** Calendar: the whole month in one glass panel. Tap a day to change it. */
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { monthWeeks, weekday } from '../core/dates';
 import { dayOn } from '../core/days';
 import { t } from '../i18n/en';
 import { planOf, Saved } from '../store';
-import { font, size, space, type } from '../theme/tokens';
+import { font, size, space, type, fontLimit } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { AdSlot } from '../money/AdSlot';
 import { Glass, GlassButton } from '../ui/Bits';
 import { DayCell } from '../ui/DayCell';
+import { Text } from '../ui/Text';
 
 export function Calendar({ data, today, top, onCycle }: { data: Saved; today: string; top: number; onCycle: (key: string) => void }) {
   const c = useTheme();
@@ -27,14 +28,14 @@ export function Calendar({ data, today, top, onCycle }: { data: Saved; today: st
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.l, paddingHorizontal: space.m, paddingBottom: size.navSpace, gap: space.m }}>
       <View style={st.head}>
         <View style={{ flex: 1 }}>
-          <Text style={[st.title, { color: c.text }]}>{t.months[ym.m - 1]}</Text>
+          <Text maxFontSizeMultiplier={fontLimit.display} style={[st.title, { color: c.text }]}>{t.months[ym.m - 1]}</Text>
           <Text style={[st.year, { color: c.muted }]}>{ym.y}</Text>
         </View>
         <GlassButton icon="left" label={t.cal.prev} onPress={() => move(-1)} />
         <GlassButton icon="right" label={t.cal.next} onPress={() => move(1)} />
       </View>
       <Glass style={{ paddingHorizontal: space.s, gap: 2 }}>
-        <View style={st.week}>{t.daysLetter.map((l, i) => <Text key={i} style={[st.letter, { color: c.muted }]}>{l}</Text>)}</View>
+        <View style={st.week}>{t.daysLetter.map((l, i) => <Text key={i} maxFontSizeMultiplier={fontLimit.tight} style={[st.letter, { color: c.muted }]}>{l}</Text>)}</View>
         {weeks.map((w, i) => (
           <View style={st.week} key={i}>
             {w.map((key, j) => key
@@ -61,7 +62,7 @@ const st = StyleSheet.create({
   nav: { width: size.tap, height: size.tap, borderRadius: size.tap / 2, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   week: { flexDirection: 'row', gap: 2 },
   letter: { flex: 1, textAlign: 'center', fontFamily: font.textBold, fontSize: type.small.size, marginBottom: space.xs },
-  sums: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.m },
+  sums: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, justifyContent: 'space-between', paddingHorizontal: space.m },
   sum: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   sumText: { fontFamily: font.textBold, fontSize: type.label.size },
   dot: { width: size.dot + 2, height: size.dot + 2, borderRadius: size.dot },

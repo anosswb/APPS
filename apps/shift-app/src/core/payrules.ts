@@ -53,7 +53,7 @@ export interface RulePay {
   hours: number;
   /** hours by extra percentage, normal hours first, then rising */
   lines: PayLine[];
-  /** estimated pay before taxes; null when no hourly rate is set */
+  /** estimated pay before taxes, NOT rounded (round only when showing it); null when no hourly rate is set */
   gross: number | null;
   /** days in the period that are not known yet: the total can still grow */
   open: number;
@@ -133,11 +133,12 @@ export function payByRules(plan: Plan, rules: PayRule[], o: PayOptions, start: s
     weekSoFar += h;
   }
 
-  const lines: PayLine[] = [...byPercent.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([percent, v]) => ({ percent, hours: round2(v.hours), names: [...v.names] }));
-  const hours = round2(lines.reduce((s, l) => s + l.hours, 0));
-  const gross = o.rate > 0 ? round2(lines.reduce((s, l) => s + l.hours * o.rate * (1 + l.percent / 100), 0)) : null;
+  // Hours are rounded for showing only. Money comes from the real minutes: rounding hours first made two
+  // sums of the same days differ by up to some tens of cents.
+  const exact = [...byPercent.entries()].sort((a, b) => a[0] - b[0]);
+  const lines: PayLine[] = exact.map(([percent, v]) => ({ percent, hours: round2(v.hours), names: [...v.names] }));
+  const hours = round2(exact.reduce((s, [, v]) => s + v.hours, 0));
+  const gross = o.rate > 0 ? exact.reduce((s, [percent, v]) => s + v.hours * o.rate * (1 + percent / 100), 0) : null;
   return { hours, lines, gross, open };
 }
 

@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Pressable, View } from 'react-native';
+import { Text, TextInput, useLargeText } from '../ui/Text';
 import { t } from '../i18n/en';
+import { ageLabel } from '../logic/cacheRules';
 import { Deal, dealsFor } from '../logic/compare';
+import type { FetchFail } from '../data/types';
 import { FlippItem, storeKey } from '../logic/flipp';
 import { formatMoney } from '../logic/price';
 import { displayItem, Saved } from '../state/storage';
 import type { DealsData } from '../state/useDeals';
 import { themed, useTheme } from '../theme/theme';
 import { font, radius, size, space, type } from '../theme/tokens';
-import { Card, IconButton, Photo, Pill, ScreenHeader, SectionHeader, StateCard } from '../ui/Bits';
+import { Button, Card, IconButton, Photo, Pill, ScreenHeader, SectionHeader, StateCard } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
 import { dealName, priceText, shortCondition } from '../ui/format';
 import { Screen } from '../ui/Screen';
@@ -22,6 +25,7 @@ const useS = themed((c) => ({
   },
   input: { flex: 1, minHeight: 52, fontFamily: font.text, fontSize: type.itemName, color: c.ink },
   item: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: 10, marginBottom: space.s },
+  itemStack: { flexDirection: 'column', alignItems: 'flex-start', gap: space.s, padding: space.l },
   mid: { flex: 1, minWidth: 0 },
   name: { fontFamily: font.title, fontSize: type.rowName + 1, color: c.ink },
   where: { fontFamily: font.text, fontSize: type.small, color: c.mute, marginTop: 2 },
@@ -86,10 +90,12 @@ export interface DealsProps {
 export function DealsScreen({ saved, deals, now, offsetMin, onAddQuery, onOpenItem }: DealsProps) {
   const s = useS();
   const c = useTheme();
+  const large = useLargeText();
   const bottom = useListBottom();
   const [text, setText] = useState('');
   const q = text.trim().toLowerCase();
-  const [found, setFound] = useState<{ q: string; items: FlippItem[]; error: boolean } | null>(null);
+  const [found, setFound] = useState<{ q: string; items: FlippItem[]; error: FetchFail | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const storeNames = saved.stores.map((x) => x.name);
 
@@ -104,7 +110,7 @@ export function DealsScreen({ saved, deals, now, offsetMin, onAddQuery, onOpenIt
     const id = setTimeout(() => {
       deals.search(q).then((r) => {
         if (!alive) return;
-        setFound({ q, items: r.items, error: r.error !== null });
+        setFound({ q, items: r.items, error: r.error });
         setBusy(false);
       });
     }, 450);
@@ -113,7 +119,7 @@ export function DealsScreen({ saved, deals, now, offsetMin, onAddQuery, onOpenIt
       clearTimeout(id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, deals.search]);
+  }, [q, deals.search, attempt]);
 
   const rows = useMemo(() => {
     if (q.length >= 2) return found && found.q === q ? buildDealRows([q], { [q]: found.items }, storeNames, now, offsetMin) : [];
@@ -123,7 +129,8 @@ export function DealsScreen({ saved, deals, now, offsetMin, onAddQuery, onOpenIt
   const count = rows.filter((r) => r.kind === 'deal').length;
 
   const loading = q.length >= 2 ? busy || !found || found.q !== q : deals.status === 'loading';
-  const listError = q.length >= 2 ? !!found && found.q === q && found.error && count === 0 : deals.status === 'error';
+  const listError = q.length >= 2 ? !!found && found.q === q && !!found.error && count === 0 : deals.status === 'error';
+  const errorKind = q.length >= 2 ? found?.error : deals.error;
 
   const renderItem = ({ item }: { item: DealRow }) => {
     if (item.kind === 'sec') return <SectionHeader title={item.store} right={item.ends} />;
@@ -138,11 +145,11 @@ export function DealsScreen({ saved, deals, now, offsetMin, onAddQuery, onOpenIt
         accessibilityRole="button"
         accessibilityLabel={onList ? `${d.item.name || displayItem(query)}, ${p.main}, ${t.deals.onList}` : t.deals.addLabel(displayItem(query))}
       >
-        <Card style={s.item}>
-          <Photo uri={d.item.imageUrl} width={size.tileSmall} height={size.tileSmall} round={radius.tile} />
-          <View style={s.mid}>
+        <Card style={[s.item, large && s.itemStack]}>
+          {large ? null : <Photo uri={d.item.imageUrl} width={size.tileSmall} height={size.tileSmall} round={radius.tile} />}
+          <View style={large ? undefined : s.mid}>
             <Text style={s.name} numberOfLines={2}>{dealName(d) || displayItem(query)}</Text>
-            <Text style={s.where} numberOfLines={1}>{[displayItem(query), ...d.price.conditions.map(shortCondition)].join(' · ')}</Text>
+            <Text style={s.where} numberOfLines={large ? 3 : 1}>{[displayItem(query), ...d.price.conditions.map(shortCondition)].join(' · ')}</Text>
             {onList ? (
               <View style={s.tag}>
                 <Icon name="check" size={14} tint={c.accent} stroke={2.4} />
@@ -155,7 +162,7 @@ export function DealsScreen({ saved, deals, now, offsetMin, onAddQuery, onOpenIt
               </View>
             )}
           </View>
-          <View style={s.pr}>
+          <View style={large ? undefined : s.pr}>
             <Text style={s.price}>{p.main}</Text>
             {old !== null ? <Text style={s.old}>{formatMoney(old)}</Text> : null}
             <Pill label={d.ends.label.toUpperCase()} hot={d.ends.today} />
@@ -172,15 +179,24 @@ export function DealsScreen({ saved, deals, now, offsetMin, onAddQuery, onOpenIt
       <Skeleton height={78} />
     </>
   ) : listError ? (
-    <StateCard icon="alert" title={t.home.errorTitle} body={t.home.errorBody} />
+    <StateCard
+      icon="alert"
+      title={errorKind === 'offline' ? t.fail.offline : t.home.errorTitle}
+      body={errorKind === 'offline' ? t.home.errorBody : t.home.errorDownBody}
+      action={
+        <View style={{ alignSelf: 'stretch' }}>
+          <Button label={t.common.retry} onPress={q.length >= 2 ? () => setAttempt((n) => n + 1) : deals.refresh} />
+        </View>
+      }
+    />
   ) : (
-    <StateCard icon="tag" title={t.deals.title} body={q.length >= 2 ? t.deals.emptySearch(text.trim()) : t.deals.empty} />
+    <StateCard icon="tag" title={t.deals.emptyTitle} body={q.length >= 2 ? t.deals.emptySearch(text.trim()) : t.deals.empty} />
   );
 
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <ScreenHeader title={t.deals.title} sub={t.deals.sub(count)} />
+      <ScreenHeader title={t.deals.title} sub={loading || listError ? undefined : t.deals.sub(count)} />
       <View style={s.search}>
         <Icon name="search" size={size.icon - 2} tint={c.mute} />
         <TextInput
@@ -202,7 +218,15 @@ export function DealsScreen({ saved, deals, now, offsetMin, onAddQuery, onOpenIt
         keyExtractor={(r) => r.id}
         renderItem={renderItem}
         ListEmptyComponent={empty}
-        ListFooterComponent={rows.length ? <Text style={s.note}>{t.deals.tapToAdd}</Text> : undefined}
+        ListFooterComponent={
+          rows.length ? (
+            <>
+              <Text style={s.note}>{t.deals.tapToAdd}</Text>
+              {q.length < 2 && deals.failed.length > 0 ? <Text style={s.note}>{t.home.partial}</Text> : null}
+              {q.length < 2 && deals.staleAt ? <Text style={s.note}>{t.search.adsOld(ageLabel(deals.staleAt, Date.now()))}</Text> : null}
+            </>
+          ) : undefined
+        }
         contentContainerStyle={{ paddingBottom: bottom }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

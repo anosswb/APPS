@@ -20,7 +20,7 @@ import { haptic } from '../ui/haptics';
 import { sound } from '../ui/sound';
 import { Rule } from '../ui/Rule';
 import { Stamp } from '../ui/Stamp';
-import { Type } from '../ui/Type';
+import { MAX_TEXT_GROWTH, Type } from '../ui/Type';
 
 /** A pause this long with no mark means the player is stuck. A guess; tune it from the numbers. */
 const STUCK_MS = 45 * 1000;
@@ -350,10 +350,16 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
 
   // The board is square, so on a short screen (a phone or an open foldable on its side, a tablet in landscape)
   // its height decides: everything above and below it must still fit, because the page does not scroll in play.
-  const chrome = CHROME_HEIGHT + (challenge ? GAUGE_HEIGHT : 0) + insets.top + insets.bottom;
-  const boardWidth = Math.max(BOARD_MIN, Math.min(window.width - space.l * 2, 520, window.height - chrome));
-  // A very short window (split screen, top and bottom) cannot fit even the smallest board: then the page scrolls.
-  const tooShort = window.height - chrome < BOARD_MIN;
+  // Large text makes the lines around the board taller, so the board gives up that room.
+  const textScale = Math.max(1, Math.min(window.fontScale, MAX_TEXT_GROWTH));
+  const chrome = (CHROME_HEIGHT + (challenge ? GAUGE_HEIGHT : 0)) * (1 + (textScale - 1) * CHROME_TEXT_SHARE) + insets.top + insets.bottom;
+  // A 10 x 10 on a narrow phone uses the side margins too, so its squares stay as large as they can.
+  const margin = puzzle.n >= 10 && window.width < NARROW ? space.s : space.l;
+  const boardWidth = Math.floor(Math.max(BOARD_MIN, Math.min(window.width - margin * 2, 520, window.height - chrome)));
+  // When the words under the board do not fit (large text, a short or split screen), the page scrolls.
+  const [viewHeight, setViewHeight] = useState(0);
+  const [pageHeight, setPageHeight] = useState(0);
+  const overflows = pageHeight > viewHeight + 1;
   const empty = !marks.some((m) => m === GRASS || m === TENT);
 
   const tentsWanted = useMemo(() => puzzle.solution.filter(Boolean).length, [puzzle]);
@@ -363,8 +369,10 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
     <View style={[styles.screen, { backgroundColor: c.bg }]}>
       <ScrollView
         style={styles.screen}
-        contentContainerStyle={[styles.page, { paddingTop: insets.top + space.s, paddingBottom: space.xl + (solved || failed ? insets.bottom : 0) }]}
-        scrollEnabled={solved || failed || !!hint || tooShort}
+        contentContainerStyle={[styles.page, { paddingHorizontal: margin, paddingTop: insets.top + space.s, paddingBottom: space.xl + (solved || failed ? insets.bottom : 0) }]}
+        scrollEnabled={solved || failed || !!hint || overflows}
+        onLayout={(e) => setViewHeight(e.nativeEvent.layout.height)}
+        onContentSizeChange={(_, height) => setPageHeight(height - space.xl)}
       >
         <View style={[styles.column, { width: boardWidth }]}>
           <View style={styles.bar}>
@@ -512,17 +520,21 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
 const CHROME_HEIGHT = 236;
 /** Height of the ink or clock gauge in a challenge. */
 const GAUGE_HEIGHT = 72;
+/** How much of that height is words, and so grows with the phone's text size. */
+const CHROME_TEXT_SHARE = 0.6;
+/** Phones narrower than this are "narrow". */
+const NARROW = 400;
 /** Never smaller than this, even on a very short window: below it the squares are too small to tap. */
 const BOARD_MIN = 280;
 
 const styles = StyleSheet.create({
-  page: { alignItems: 'center', paddingHorizontal: space.l },
+  page: { alignItems: 'center' },
   column: { maxWidth: 520 },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: tapMin },
   back: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: tapMin, paddingRight: space.m },
   title: { marginTop: space.l },
   gauge: { marginBottom: space.m },
-  metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.xs, marginBottom: space.m },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.m, marginTop: space.xs, marginBottom: space.m },
   stampOver: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   screen: { flex: 1 },
   dock: { alignItems: 'center', paddingTop: space.m, paddingHorizontal: space.l, borderTopWidth: hairline },

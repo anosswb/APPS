@@ -10,7 +10,7 @@ import { useFonts } from 'expo-font';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { todayKey } from './src/core/dates';
 import { Day, markDay } from './src/core/days';
@@ -22,13 +22,15 @@ import { Today } from './src/screens/Today';
 import { Quiz, Result } from './src/screens/Onboarding';
 import { Paywall } from './src/screens/Paywall';
 import { Welcome } from './src/screens/Welcome';
-import { SELLS_PLUS } from './src/money/plus';
+import { PURCHASES_LIVE, SHOWS_PLUS } from './src/money/plus';
+import { entitled } from './src/money/purchases';
 import { schedule } from './src/notify';
 import { load, save, Saved } from './src/store';
 import { updateWidget } from './src/widget/sync';
-import { font, size, space, themes, type } from './src/theme/tokens';
+import { font, size, space, themes, type, fontLimit } from './src/theme/tokens';
 import { ThemeProvider } from './src/theme/useTheme';
 import { Icon, IconName } from './src/ui/Icon';
+import { Text } from './src/ui/Text';
 
 type Tab = 'today' | 'calendar' | 'myDay' | 'pay';
 const TABS: [Tab, IconName][] = [['today', 'home'], ['calendar', 'calendar'], ['myDay', 'day'], ['pay', 'pay']];
@@ -50,6 +52,22 @@ function Shell() {
     return () => { clearInterval(id); sub.remove(); };
   }, []);
 
+  // A subscription can start or end outside the app: ask the store at start and once a day.
+  const loaded = data !== null;
+  const day = todayKey(now);
+  useEffect(() => {
+    if (!PURCHASES_LIVE || !loaded) return;
+    entitled().then((on) => {
+      if (on === null) return;
+      setData((d) => {
+        if (!d || d.plus === on) return d;
+        const next = { ...d, plus: on };
+        save(next);
+        return next;
+      });
+    });
+  }, [loaded, day]);
+
   // Notes and the home-screen widget follow the data, a moment after the last change.
   useEffect(() => {
     if (!data) return;
@@ -68,14 +86,14 @@ function Shell() {
     change({ ...data, book: markDay(data.book, key, next) });
   };
 
-  // First open: welcome, four questions, "here is your setup", then Plus on iPhone (with "Continue free"). Android goes straight in.
+  // First open: welcome, four questions, "here is your setup", then Plus when it is on sale (with "Continue free"). Otherwise straight in.
   if (!data.welcomed || showPlus) {
     const done = (next: Saved) => { setStage('welcome'); change({ ...next, welcomed: true }); };
     let page: React.ReactNode;
     if (showPlus) page = <Paywall top={insets.top} bottom={insets.bottom} onBuy={() => { change({ ...data, plus: true }); setShowPlus(false); }} onLater={() => setShowPlus(false)} laterLabel={t.plus.close} />;
     else if (stage === 'welcome') page = <Welcome top={insets.top} bottom={insets.bottom} onStart={() => setStage('quiz')} />;
     else if (stage === 'quiz') page = <Quiz data={data} top={insets.top} bottom={insets.bottom} onDone={(next) => { change(next); setStage('result'); }} />;
-    else if (stage === 'result') page = <Result data={data} top={insets.top} bottom={insets.bottom} onNext={() => (SELLS_PLUS ? setStage('paywall') : done(data))} />;
+    else if (stage === 'result') page = <Result data={data} top={insets.top} bottom={insets.bottom} onNext={() => (SHOWS_PLUS ? setStage('paywall') : done(data))} />;
     else page = <Paywall top={insets.top} bottom={insets.bottom} onBuy={() => done({ ...data, plus: true })} onLater={() => done(data)} />;
     return (
       <ThemeProvider theme={c}>
@@ -105,7 +123,7 @@ function Shell() {
               <Pressable key={id} onPress={() => setTab(id)} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} accessibilityLabel={t.tabs[id]}
                 style={[st.tab, tab === id && { backgroundColor: c.dark ? 'rgba(255,255,255,0.12)' : 'rgba(14,16,19,0.07)' }]}>
                 <Icon name={icon} color={tab === id ? c.text : c.muted} />
-                <Text style={[st.tabText, { color: tab === id ? c.text : c.muted }]}>{t.tabs[id]}</Text>
+                <Text maxFontSizeMultiplier={fontLimit.tight} numberOfLines={1} style={[st.tabText, { color: tab === id ? c.text : c.muted }]}>{t.tabs[id]}</Text>
               </Pressable>
             ))}
           </View>

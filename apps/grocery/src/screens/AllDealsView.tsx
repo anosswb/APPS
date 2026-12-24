@@ -2,7 +2,8 @@
 // Sort per unit (default), by price, or weekly sales only; filter by product type when there are several ("Fresh", "Juice").
 // Tap a row → DealSheet with the details.
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Text, useLargeText } from '../ui/Text';
 import { t } from '../i18n/en';
 import type { Deal } from '../logic/compare';
 import { storeKey } from '../logic/flipp';
@@ -61,6 +62,7 @@ const priceOf = (d: Deal): number => d.price.perUnit ?? d.price.price ?? Number.
 export function AllDealsView({ result, checking, onBack, onOpen }: AllDealsProps) {
   const s = useS();
   const c = useTheme();
+  const large = useLargeText();
   const bottom = useListBottom();
   const [sort, setSort] = useState<Sort>('unit');
   const [kind, setKind] = useState<string | null>(null);
@@ -154,12 +156,12 @@ export function AllDealsView({ result, checking, onBack, onOpen }: AllDealsProps
                   accessibilityRole="button"
                   accessibilityLabel={t.search.rowOpen(name, store, p.main)}
                 >
-                  <Photo uri={d.item.imageUrl} width={size.rowThumb} height={size.rowThumb} round={radius.tile} />
+                  {large ? null : <Photo uri={d.item.imageUrl} width={size.rowThumb} height={size.rowThumb} round={radius.tile} />}
                   <View style={s.mid}>
-                    <Text style={s.name} numberOfLines={2}>{name}</Text>
+                    <Text style={s.name} numberOfLines={large ? 4 : 2}>{name}</Text>
                     <View style={s.meta}>
                       <StoreBadge name={store} dia={size.metaLogo} fontSize={type.tag} />
-                      <Text style={s.metaText} numberOfLines={1}>{meta}</Text>
+                      <Text style={s.metaText} numberOfLines={large ? 3 : 1}>{meta}</Text>
                     </View>
                   </View>
                   <View style={s.right}>

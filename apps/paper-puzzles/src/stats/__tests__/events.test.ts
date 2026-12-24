@@ -44,7 +44,7 @@ describe('what may be counted', () => {
       event: 'hint_used',
       distinct_id: 'abc123',
       timestamp: '2026-11-14T10:00:00.000Z',
-      properties: { kind: 'step', what: 'fitTents', platform: 'android', app_version: '1.0.0', $process_person_profile: false },
+      properties: { kind: 'step', what: 'fitTents', platform: 'android', app_version: '1.0.0', $process_person_profile: false, $geoip_disable: true },
     });
   });
 });

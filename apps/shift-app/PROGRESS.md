@@ -78,33 +78,41 @@ He said: write the tap rule; My numbers did not change the app; "just a calendar
 - App icon: logo A, the day ring (`docs/logo/logo-options.png` shows A, B, C). **Waiting for his pick; A is in the app now.**
 - 52 tests pass.
 
+## Done (23 Dec 2026) — up to "only the store accounts are missing"
+- Small phones (360 wide) and the largest text size: fixed cut buttons, broken tab bar, split words and numbers. Text grows up to 1.4x (1.15x in tabs, day grids, big numbers) through `src/ui/Text.tsx`.
+- Pay tab: this pay period and a payday countdown (he types the days after the period ends). "h overtime" on Sunday or night hours now reads "h with extra pay".
+- iPhone screens no longer mention the Android widget. Tests for loading, saving, old data and payday.
+- Privacy policy and terms match the app (email and owner name are placeholders). Links live in `src/links.ts`, empty until published.
+- Name check: `docs/names.md` (recommendation Lunchpail). Nothing renamed.
+- Store listing: `store/listing.md`; 5 screenshots per store in `docs/store-shots/`.
+- Money plan: `docs/money.md` (recommendation $3.99 a month, $19.99 a year).
+- iPhone purchase code (RevenueCat), switched off: `docs/purchases.md`. While off nothing is locked; test builds show the Plus page as a preview.
+- Emulator launch test (`shift-app-launch-test.yml`): passed, including 360 wide with the largest text. Its screenshots could not be opened from the cloud session (download host blocked), so only the words on screen were checked.
+- 65 tests pass.
+- **Google Play code rule (from 15 Feb 2027, `research/2026-12-23-play-product-requirements.md`):** code was 31.39 MB with shrinking off; R8 on with keep rules gives 9.82 MB. Emulator test passed: the app opens, the ads library starts, the work-day notes get scheduled. Not checked with shrinking on: the widget drawing on a home screen, backup and restore, the alarm button. Check these on the phone. Measure again after adding any library (the margin under 10 MB is small).
+- **Pay bug fixed:** pay was worked out from rounded hours, so the week and the pay period could show different "still planned" amounts (35 cents in the store screenshot). Now from real minutes, rounded only when shown. Test: `payrounding.test.ts`. 69 tests pass.
+- **Newest APK:** https://github.com/anosswb/APPS/actions/runs/51472491873 (artifact `shift-app-test-apk`, kept 14 days).
+
 ## Next (in order)
-1. Anass's notes from the phone on the latest APK.
-2. Prices for Plus (his call) and the Apple account when he is ready; then real purchases (RevenueCat or StoreKit).
-3. Real AdMob IDs and the ad consent screen (UMP) before live ads.
-4. Publish the privacy and terms pages (free page, no domain): needs his contact email.
-5. Name check (needs a session that can open the stores) and the store listing.
-6. Ideas not built: a live Today preview on the setup page; "add my shifts to my phone calendar"; take-home % from his own pay stub.
+1. Anass's notes from the phone on the newest APK.
+2. His picks: name, price.
+3. Contact email → publish `site/` on a free page → fill `src/links.ts`.
+4. Apple account → `docs/purchases.md` → TestFlight build, sandbox purchase test, real iPhone screenshots.
+5. Before Android goes public: ad consent screen (UMP), AdMob account and real ad IDs, a 1024x500 feature graphic, the 12-tester closed test.
+6. A US native reads the listing, screenshots and first pages. Trademark search for the chosen name.
 
-## Blocked
-- Firecrawl research: api.firecrawl.dev is not allowed in this cloud environment; Anass must save his key in the secure form (it also opens the host). Context.dev has 0 credits until 4 Dec.
-- `.claude/settings.json` asks before every `git push`; at night that freezes the session. Only Anass can change it (the safety system blocks me from editing my own permissions).
-
-## Not done on these screens yet (be honest in the next session)
-`/slop-check` not run · night shifts: the "now" line does not follow a shift that started yesterday · pay period and payday not on the Pay tab (week and month only) · "days I mark" pay rule has no screen · no change note on a day · no share-the-month picture · the sun and sky do not animate · no first-time teaching beyond one hint line · largest font size and small phones not checked · shift times cannot be set per day (only the usual shift) · night shifts over midnight not looked at on screen · iPhone alarm path is only a help message · no tests for `src/store.ts`.
-
-## Next (in order)
-0. After his pick: write `docs/world.md`, the token file, `tools/contrast.py`, the row in `WORLDS.md`, the decision in `DECISIONS.md`. Then the real first screen.
-0b. Done (see above). Left: the saved-data shape with a schema version and a migration from the grey box's `shift-app/grey-box-v1`.
-1. His answers → fix the brief.
-2. Name: 5 candidates, check stores, trademark, domain (needs a session that can open the stores).
-4. Read blue-collar forum threads (needs reddit.com allowed) or ask 10 US workers, before building differential and attendance points.
-5. Check the federal overtime rule and the differential rule on the US Department of Labor's own pages before any pay maths beyond the simple estimate.
-6. Widget: read how the current Expo version does home-screen widgets.
+## Not done in the app
+"Days I mark" rules other than Holiday have no screen · no note on a day · no share-the-month picture · the sky does not animate · shift times cannot be set per day · iPhone alarm is only a message · no iPhone widget · pay numbers not checked with US workers.
 
 ## Not checked
-A real phone · Android and iPhone builds · the 13 ready rotations against real workers' rosters (the tests only prove they are self-consistent) · time zones while travelling.
+A real phone (haptics, widget, notes) · any iPhone build · a real purchase · the ready rotations against real rosters · time zones while travelling.
 
-## Blocked
-- Store pages and Reddit cannot be opened from cloud sessions (network rules).
-- Expo's online service is blocked in cloud sessions: use `EXPO_OFFLINE=1 npx expo install`.
+## Blocked (only Anass can do these)
+Name · price · contact email · Apple Developer account ($99 a year) · Google Play account ($25).
+
+## Ideas seen on the way (not built)
+- A "Manage subscription" link on the Pay tab once purchases are on.
+- Set `ios.config.usesNonExemptEncryption` in `app.json` to skip Apple's export question on each upload.
+- Payday as a date picker ("my next payday") in place of "days after the period ends".
+- A one-time unlock next to the subscription.
+- A live Today preview on the setup page · "add my shifts to my phone calendar" · take-home % from his own pay stub.

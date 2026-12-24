@@ -36,8 +36,8 @@ export function Stamp({ word, sub, animate = true, small }: { word: string; sub?
       ]}
     >
       <View style={[styles.inner, { borderColor: c.accent }]}>
-        <Animated.Text style={[styles.word, small && styles.wordSmall, { color: c.accent }]}>{word}</Animated.Text>
-        {sub ? <Animated.Text style={[styles.sub, { color: c.accent }]}>{sub}</Animated.Text> : null}
+        <Animated.Text maxFontSizeMultiplier={1.2} style={[styles.word, small && styles.wordSmall, { color: c.accent }]}>{word}</Animated.Text>
+        {sub ? <Animated.Text maxFontSizeMultiplier={1.2} style={[styles.sub, { color: c.accent }]}>{sub}</Animated.Text> : null}
       </View>
     </Animated.View>
   );

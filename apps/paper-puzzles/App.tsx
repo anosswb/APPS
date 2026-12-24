@@ -70,14 +70,19 @@ function Screens() {
   const { setFullEdition, markAdShown } = store;
   useEffect(() => {
     ads.init().catch((error) => console.warn('Ads did not start', error));
+  }, []);
+  /** goes up when the store has answered, so the screens ask again what can be sold */
+  const [, setStoreAnswers] = useState(0);
+  useEffect(() => {
     purchases
       .init()
       .then(() => (purchases.available() ? purchases.ownsFullEdition() : null))
       .then((owned) => {
         if (owned !== null) setFullEdition(owned);
+        setStoreAnswers((n) => n + 1);
       })
       .catch((error) => console.warn('The store did not answer', error));
-  }, [setFullEdition]);
+  }, [setFullEdition, wakes]);
   const canSell = purchases.available();
   const bookIsLocked = bookLocked(save.book.level, MONEY_MODE, canSell, save.money);
 

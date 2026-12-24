@@ -1,16 +1,20 @@
 /**
  * Plus. Only iPhone can sell it (Google cannot pay a developer in Morocco: research/2026-11-13-market-facts.md).
- * On Android every feature is free and ads pay instead. NO REAL PURCHASE YET: the test button unlocks on this phone only.
+ * The switch is on only on iPhone with the key and both product IDs filled in (src/money/config.ts).
+ * While it is off, NOTHING is locked, on any phone.
  */
 import { Platform } from 'react-native';
 import { Saved } from '../store';
+import { PRODUCT_IDS, RC_IOS_KEY } from './config';
 
-/** False until the Apple account and the purchase code exist. While false, buttons say "test" and charge nothing. */
-export const PURCHASES_LIVE = false;
+export const PURCHASES_LIVE = Platform.OS === 'ios' && RC_IOS_KEY !== '' && PRODUCT_IDS.monthly !== '' && PRODUCT_IDS.yearly !== '';
+
 /**
- * True where Plus is shown. iPhone always; Android only in test builds, so Anass can see and judge the page
- * (Anass, 21 Nov 2026). A store build for Android hides it until Google can pay a developer in Morocco.
+ * Test builds only (set in the APK workflow): show the Plus page so Anass can judge it (his call, 21 Nov 2026).
+ * It charges nothing and locks nothing. A store build never sets this.
  */
-export const SELLS_PLUS = Platform.OS !== 'android' || !PURCHASES_LIVE;
+export const PLUS_PREVIEW = !PURCHASES_LIVE && process.env.EXPO_PUBLIC_PLUS_PREVIEW === '1';
 
-export const hasPlus = (d: Saved) => !SELLS_PLUS || d.plus;
+export const SHOWS_PLUS = PURCHASES_LIVE || PLUS_PREVIEW;
+
+export const hasPlus = (d: Saved) => !PURCHASES_LIVE || d.plus;

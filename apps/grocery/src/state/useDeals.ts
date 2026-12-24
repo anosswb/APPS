@@ -16,6 +16,8 @@ export interface DealsData {
   failed: string[];
   error: FetchFail | null;
   flyers: Flyer[];
+  /** A refresh failed and saved ads are shown: when they were saved. */
+  staleAt: number | null;
   walmart: WalmartState;
   refresh: () => void;
   /** One-off search for the Deals tab (not part of the list). */
@@ -31,6 +33,7 @@ export function useDeals(args: { zip: string | null; queries: string[]; hasWalma
   const [flyers, setFlyers] = useState<Flyer[]>([]);
   const [walmart, setWalmart] = useState<WalmartState>(null);
   const [bump, setBump] = useState(0);
+  const [staleAt, setStaleAt] = useState<number | null>(null);
   const forceRef = useRef(false);
   const doneRef = useRef<{ zip: string | null; walmart: boolean; got: Set<string> }>({ zip: null, walmart: false, got: new Set() });
 
@@ -61,6 +64,7 @@ export function useDeals(args: { zip: string | null; queries: string[]; hasWalma
       done.walmart = hasWalmart;
       done.got = new Set();
       setResults({});
+      setStaleAt(null);
     }
     const todo = queries.filter((q) => !done.got.has(q));
     // Items removed from the list leave the results.
@@ -82,6 +86,7 @@ export function useDeals(args: { zip: string | null; queries: string[]; hasWalma
         setPending((n) => n - 1);
         if (r.ok) {
           done.got.add(q);
+          if (r.stale) setStaleAt(r.at);
           setResults((prev) => ({ ...prev, [q]: items }));
           setFailed((f) => f.filter((x) => x !== q));
           setError(null);
@@ -122,7 +127,7 @@ export function useDeals(args: { zip: string | null; queries: string[]; hasWalma
     return 'ready';
   }, [queries, results, pending, failed]);
 
-  return { status, results, failed, error, flyers, walmart, refresh, search };
+  return { status, results, failed, error, flyers, staleAt, walmart, refresh, search };
 }
 
 export { WALMART_NAME };

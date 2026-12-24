@@ -1,14 +1,15 @@
 /** My day: the 24 hours around a shift as one ring, then the times as plain lines, then the worker's own numbers. */
 import React, { useState } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { weekday } from '../core/dates';
 import { clock, dayLine, Habits } from '../core/dayline';
 import { dayOn, nextWorkDay, shiftMinutes, WorkDay } from '../core/days';
 import { t } from '../i18n/en';
+import { PRIVACY_URL, TERMS_URL } from '../links';
 import { FRESH, planOf, Saved } from '../store';
-import { font, radius, size, space, type } from '../theme/tokens';
+import { font, radius, size, space, type, fontLimit } from '../theme/tokens';
 import { Look, useTheme } from '../theme/useTheme';
 import { canBackup, pickBackup, saveBackup } from '../backup';
 import { ask } from '../notify';
@@ -55,7 +56,7 @@ export function MyDay({ data, today, now, top, onChange }: { data: Saved; today:
       const when = b.made ? new Date(b.made).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
       Alert.alert(t.myDay.restoreTitle, t.myDay.restoreBody(when), [
         { text: t.myDay.cancel, style: 'cancel' },
-        { text: t.myDay.restoreYes, style: 'destructive', onPress: () => { onChange({ ...b.data, welcomed: true }); setNote(t.myDay.restored); } },
+        { text: t.myDay.restoreYes, style: 'destructive', onPress: () => { onChange({ ...b.data, plus: data.plus, welcomed: true }); setNote(t.myDay.restored); } },
       ]);
     } catch (e) {
       console.warn('Restore failed', e);
@@ -88,8 +89,8 @@ export function MyDay({ data, today, now, top, onChange }: { data: Saved; today:
           </Svg>
           <View style={st.mid}>
             <Caps>{t.myDay.shift}</Caps>
-            <Text style={[st.midBig, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{`${short(line.clockIn)} – ${short(line.clockOut)}`}</Text>
-            <Text style={[st.midSmall, { color: c.muted }]}>{t.myDay.hours(Math.round(shiftMinutes(day) / 6) / 10)}</Text>
+            <Text maxFontSizeMultiplier={1} style={[st.midBig, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{`${short(line.clockIn)} – ${short(line.clockOut)}`}</Text>
+            <Text maxFontSizeMultiplier={fontLimit.tight} style={[st.midSmall, { color: c.muted }]}>{t.myDay.hours(Math.round(shiftMinutes(day) / 6) / 10)}</Text>
           </View>
         </View>
         {rows.map(([m, label, hi], i) => (
@@ -124,20 +125,24 @@ export function MyDay({ data, today, now, top, onChange }: { data: Saved; today:
         {note !== '' && <Text style={[st.what, { color: c.textSoft }]}>{note}</Text>}
       </Glass>
 
-      <Glass style={{ paddingVertical: space.m, gap: space.s }}>
-        <Caps>{t.myDay.widget}</Caps>
-        <Text style={[st.what, { color: c.textSoft }]}>{t.myDay.widgetHow}</Text>
-      </Glass>
+      {Platform.OS === 'android' && (
+        <Glass style={{ paddingVertical: space.m, gap: space.s }}>
+          <Caps>{t.myDay.widget}</Caps>
+          <Text style={[st.what, { color: c.textSoft }]}>{t.myDay.widgetHow}</Text>
+        </Glass>
+      )}
 
       <Glass style={{ paddingVertical: space.m, gap: space.s }}>
         <Caps>{t.myDay.look}</Caps>
         <Segment options={LOOKS.map((l) => [l, t.myDay.looks[l]] as [Look, string])} value={data.look} onChange={(l) => onChange({ ...data, look: l })} />
         <Link label={t.myDay.guide} onPress={() => onChange({ ...data, welcomed: false })} />
         <Link label={t.myDay.erase} muted onPress={() => {
-          const go = () => onChange({ ...FRESH, look: data.look });
+          const go = () => onChange({ ...FRESH, look: data.look, plus: data.plus });
           if (Platform.OS === 'web') return go();
           Alert.alert(t.myDay.eraseTitle, t.myDay.eraseBody, [{ text: t.myDay.cancel, style: 'cancel' }, { text: t.myDay.eraseYes, style: 'destructive', onPress: go }]);
         }} />
+        {PRIVACY_URL !== '' && <Link label={t.plus.privacy} muted onPress={() => Linking.openURL(PRIVACY_URL)} />}
+        {TERMS_URL !== '' && <Link label={t.plus.terms} muted onPress={() => Linking.openURL(TERMS_URL)} />}
       </Glass>
     </ScrollView>
   );
@@ -151,7 +156,7 @@ const st = StyleSheet.create({
   midSmall: { fontFamily: font.text, fontSize: type.label.size },
   midBig: { fontFamily: font.display, fontSize: type.big.size + 3, letterSpacing: type.big.tracking },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: size.tap - 4 },
-  time: { width: size.timeCol, fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
+  time: { minWidth: size.timeCol, paddingEnd: space.s, fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
   what: { flex: 1, fontSize: type.body.size - 1, lineHeight: type.body.line },
   seg: { flexDirection: 'row', borderRadius: radius.inner, padding: 4 },
   segBtn: { flex: 1, height: size.step, borderRadius: radius.inner - 4, alignItems: 'center', justifyContent: 'center' },

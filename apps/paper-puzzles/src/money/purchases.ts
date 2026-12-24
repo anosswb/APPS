@@ -1,8 +1,8 @@
 /**
  * The one purchase ("the full edition"), as the rest of the app sees it.
- * Today there is NO real store code: buying is switched off everywhere, so nothing is ever locked
- * on iPhone (see `canSell` in rules.ts). The real iPhone version goes in `purchases.ios.ts`
- * once the Apple account and the product exist (steps in docs/money.md).
+ * This file is used on Android and the web, where nothing is sold. iPhone loads `purchases.ios.ts`
+ * (RevenueCat), which stays switched off until a build has its key (steps in docs/money.md).
+ * While it is off nothing is ever locked (see `canSell` in rules.ts).
  */
 import { BOTTLE_PACKS, MONEY_PREVIEW } from '../config/money';
 
