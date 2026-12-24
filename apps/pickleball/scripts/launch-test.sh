@@ -122,9 +122,11 @@ tap_text "Done" || { echo "==== NO DONE BUTTON ===="; exit 1; }
 sleep 3
 tap_text "Start game" || { echo "==== NO START GAME BUTTON ===="; exit 1; }
 sleep 3
-tap_text "Game over" || { echo "==== NO GAME OVER BUTTON ===="; exit 1; }
+# A live court keeps moving (the pulsing dot), so the screen often cannot be read. The button then is where it
+# always is on this 320x640 emulator. If that misses, the winner step below fails.
+tap_text "Game over" || adb shell input swipe 224 360 224 360 150
 sleep 2
-tap_text "AL &amp;" || { echo "==== NO WINNER BUTTON ===="; exit 1; }
+tap_text "CY &amp;" || { echo "==== NO WINNER BUTTON ===="; exit 1; }
 sleep 30
 # Third step: open the Players tab and check the app is still alive 25 seconds later.
 tap_text "Players" || { echo "==== COULD NOT FIND THE PLAYERS TAB ===="; exit 1; }
