@@ -57,8 +57,9 @@
         "expo-build-properties",
         {
           "android": {
-            "enableMinifyInReleaseBuilds": false,
-            "enableShrinkResourcesInReleaseBuilds": false
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": false,
+            "extraProguardRules": "# Shrinking is on for Google Play (from 15 Feb 2027). These keep what is looked up by name while the app runs.\n# WorkManager and its database: the ads library needs it at start (this crashed Paper Pines, 14 Nov 2026).\n-keep class * extends androidx.room.RoomDatabase { <init>(...); }\n-keep class androidx.work.impl.** { *; }\n-keep class * extends androidx.work.ListenableWorker { <init>(...); }\n-keep class * extends androidx.startup.Initializer { <init>(); }\n# Home-screen widget\n-keep class com.reactnativeandroidwidget.** { *; }\n-keep class com.anosswb.shiftapp.widget.** { *; }\n# Work-day notes: scheduled notes are written to disk by class and field name\n-keep class expo.modules.notifications.** { *; }"
           }
         }
       ],

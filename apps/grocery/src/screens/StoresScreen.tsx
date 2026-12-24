@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { WALMART_NAME } from '../data/walmart';
 import { t } from '../i18n/en';
 import { groceryStores, storeKey } from '../logic/flipp';
@@ -7,7 +8,7 @@ import { endsInfo } from '../logic/price';
 import { MAX_STORES, Saved } from '../state/storage';
 import type { DealsData } from '../state/useDeals';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, space, type } from '../theme/tokens';
+import { font, fontCap, radius, size, space, type } from '../theme/tokens';
 import { Button, Card, IconButton, Photo, ScreenHeader, StoreBadge } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
 import { displayItem, endDay, priceText } from '../ui/format';
@@ -65,7 +66,7 @@ export function StoresScreen({ saved, deals, comparison, now, offsetMin, onRemov
           const ad = ads.find((a) => a.key === st.key);
           const info = ad ? endsInfo(ad.validTo, now, offsetMin) : null;
           const day = ad ? endDay(ad.validTo, offsetMin) : null;
-          const line = st.key === 'walmart' ? t.setup.walmartNote : info && info.label && !info.ended ? t.stores.adEnds(day ? `ends ${day}` : info.label) : t.stores.adUnknown;
+          const line = st.key === 'walmart' ? (deals.walmart === 'blocked' || deals.walmart === 'error' ? t.stores.notRead : t.setup.walmartNote) : info && info.label && !info.ended ? t.stores.adEnds(day ? `ends ${day}` : info.label) : t.stores.adUnknown;
           const wins: { q: string; d: Deal }[] = comparison.items
             .filter((it) => it.best && it.bestStore && storeKey(it.bestStore) === st.key)
             .map((it) => ({ q: it.query, d: it.best as Deal }));
@@ -76,7 +77,7 @@ export function StoresScreen({ saved, deals, comparison, now, offsetMin, onRemov
               <StoreBadge name={st.name} dia={size.badgeRow + 4} fontSize={type.small} />
               <View style={s.mid}>
                 <Text style={s.name} numberOfLines={1}>{st.name}</Text>
-                <Text style={s.note} numberOfLines={1}>{line}</Text>
+                <Text style={s.note} numberOfLines={2}>{line}</Text>
                 {wins.length > 0 ? (
                   <View style={[s.badge, { backgroundColor: tint[0] }]}>
                     <Text style={[s.badgeText, { color: tint[1] }]}>{t.stores.cheapestFor(wins.length)}</Text>
@@ -99,8 +100,8 @@ export function StoresScreen({ saved, deals, comparison, now, offsetMin, onRemov
                   {wins.slice(0, 3).map(({ q, d }) => (
                     <View key={q} style={s.mini} accessible accessibilityLabel={`${displayItem(q)}, ${priceText(d).main}`}>
                       <Photo uri={d.item.imageUrl} width="100%" height={size.tileSmall} round={radius.tile} />
-                      <Text style={s.miniPrice} numberOfLines={1} adjustsFontSizeToFit>{priceText(d).main}</Text>
-                      <Text style={s.miniName} numberOfLines={1}>{displayItem(q)}</Text>
+                      <Text style={s.miniPrice} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={fontCap.chrome}>{priceText(d).main}</Text>
+                      <Text style={s.miniName} numberOfLines={1} maxFontSizeMultiplier={fontCap.chrome}>{displayItem(q)}</Text>
                     </View>
                   ))}
                 </View>

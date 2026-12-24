@@ -1,8 +1,9 @@
 import { ReactNode, useState } from 'react';
-import { Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, View, ViewStyle } from 'react-native';
+import { Text, useLargeText } from './Text';
 import { Image } from 'expo-image';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, space, type } from '../theme/tokens';
+import { font, fontCap, radius, size, space, type } from '../theme/tokens';
 import { Icon, IconName } from './Icon';
 import { useLogo } from '../state/logos';
 
@@ -17,6 +18,8 @@ const useS = themed((c) => ({
     paddingHorizontal: space.xs, paddingBottom: space.s,
   },
   headText: { flex: 1, paddingEnd: space.m },
+  headStack: { flexDirection: 'column', alignItems: 'flex-start', gap: space.s },
+  headTextStack: { alignSelf: 'stretch' },
   h1: { fontFamily: font.title, fontSize: type.h1, color: c.ink, letterSpacing: -0.8 },
   sub: { fontFamily: font.text, fontSize: type.body, color: c.mute, marginTop: 3 },
   zip: {
@@ -84,11 +87,12 @@ export function ZipPill({ zip, onPress, label }: { zip: string; onPress?: () => 
 /** Screen title with its line under it. */
 export function ScreenHeader({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
   const s = useS();
+  const large = useLargeText();
   return (
-    <View style={s.head}>
-      <View style={s.headText}>
-        <Text style={s.h1} accessibilityRole="header" numberOfLines={1}>{title}</Text>
-        {sub ? <Text style={s.sub} numberOfLines={1}>{sub}</Text> : null}
+    <View style={[s.head, large && s.headStack]}>
+      <View style={large ? s.headTextStack : s.headText}>
+        <Text style={s.h1} accessibilityRole="header" maxFontSizeMultiplier={fontCap.big} numberOfLines={2}>{title}</Text>
+        {sub ? <Text style={s.sub} numberOfLines={2}>{sub}</Text> : null}
       </View>
       {right}
     </View>
@@ -142,7 +146,7 @@ export function StoreBadge({ name, dia, on, fontSize }: { name: string; dia: num
   }
   return (
     <View style={[s.badge, on && s.badgeOn, { width: dia, height: dia, borderRadius: Math.round(dia * 0.28) }]}>
-      <Text style={[s.badgeText, on && s.badgeTextOn, { fontSize }]}>{name.trim().charAt(0).toUpperCase()}</Text>
+      <Text style={[s.badgeText, on && s.badgeTextOn, { fontSize }]} maxFontSizeMultiplier={1}>{name.trim().charAt(0).toUpperCase()}</Text>
     </View>
   );
 }

@@ -1,25 +1,36 @@
 # PROGRESS.md — Snag (grocery deals at your 5 stores)
 
-## Download the test app
-APK 6 (3 Dec 2026, Verify button for blocked stores, full ALDI lists): https://github.com/anosswb/APPS/actions/runs/47029556208 → Artifacts → **snag-test-apk**. Launch test passed.
-APK 5 (2 Dec 2026, honey is honey: head-noun search rule, Other products, Walmart sponsored items skipped): https://github.com/anosswb/APPS/actions/runs/46866768504 → Artifacts → **snag-test-apk**.
-APK 4 (2 Dec 2026, look C, all prices + details, faster search, search logic from the 300-search audit): https://github.com/anosswb/APPS/actions/runs/46824600283 → Artifacts → **snag-test-apk**. Launch test passed (PR #82).
-APK 3 (2 Dec 2026, Search tab, store pages read by the phone, Store check): https://github.com/anosswb/APPS/actions/runs/46817490568 → Artifacts → **snag-test-apk**.
-APK 2 (2 Dec 2026, fixes from the first phone test: keyboard, store chips, offer sheets, smarter coffee): https://github.com/anosswb/APPS/actions/runs/46794126266 → Artifacts → **snag-test-apk**. Launch test passed.
-First APK (2 Dec 2026): https://github.com/anosswb/APPS/actions/runs/46783999755 → Artifacts → **snag-test-apk**. Emulator launch test passed before merge (guide shown, no crash): https://github.com/anosswb/APPS/actions/runs/46782648117
+Launch order: **last** (its price sources carry a store-terms risk, DECISIONS.md 1 and 2 Dec 2026).
 
-## Where it stands (2 Dec 2026)
-- Look C v2 approved by Anass ("Ok its good"): dark green, serif names, lime only for the best price, bordered cards, real product photos.
-- v1 built: guide → ZIP → pick up to 5 stores (from weekly ads near the ZIP, Walmart as an experimental extra) → your list (best store, deals per item) → item compare (cheapest per unit when sizes are known) → deals (search, tap to add) → stores → settings (Auto/Dark/Light, Walmart status).
-- Data: Flipp weekly ads straight from the phone (no server, no key, free). Walmart page read by the phone (not tested on a real phone yet).
-- 81 tests (logic on real ZIP 45202 data + storage). Screens: `docs/screens/` (web preview with fixture data).
+## Test app
+APK of 23 Dec 2026: https://github.com/anosswb/APPS/actions/runs/51456031986 → Artifacts → **snag-test-apk** (GitHub deletes it on 6 Jan 2027). Emulator launch test passed on the same code: https://github.com/anosswb/APPS/actions/runs/51456036672. How to make a new one: `docs/builds.md`.
 
-## Next for Anass
-1. Install the first test APK (steps in `docs/builds.md`) and type your own ZIP, or a US ZIP like 45202.
-2. Look at: does Walmart say "working" in Settings? Are the deals right? What looks wrong or slow?
+## Where it stands (23 Dec 2026)
+- Look C "Widgets" (Anass, 2 Dec 2026): large titles, white cards on warm off-white, true black in dark, mint tile for the cheapest, Geist font.
+- Built: guide → ZIP → pick up to 5 stores → tabs Search (default), Deals, Compare (your list), Stores → Settings (Auto/Dark/Light, Walmart status, Store check with a Verify button).
+- Prices: Flipp weekly ads straight from the phone (no server, no key) and public store search pages read by the phone in a hidden page (Walmart and Target always; Kroger, ALDI, CVS, Walgreens when picked). The last good answer is kept and shown with its age.
+- 362 tests pass (23 Dec 2026). Type check passes.
+- New icon and opening screen (price tag with an S; two other options in `docs/icon-options/`).
+- Screens checked in the web preview at 360 wide, normal and largest text, light and dark, with empty, loading, error, offline and blocked states. A store or weekly ad that cannot be read is said in words.
+- No ads and no purchases. `docs/money.md` has a recommendation. `brief.md`, `world.md`, `retention.md` and `store.md` are still templates.
+
+## Waiting for Anass
+1. `docs/data-sources.md`: pick A, B, C or D before any store submission.
+2. `docs/money.md`: accept or change the money plan.
+3. Icon: keep the price tag, or pick another.
 
 ## Not checked
-- A live Flipp call from a phone, the Walmart fetch from a phone, haptics, gestures, the keyboard, Reduce Motion.
-- Photos are flyer clippings (price text inside); not cropped to the product yet.
-- No icon yet (default). No ads, no purchases yet (money plan comes after the phone test).
-- Name "Snag" not checked (stores, trademark).
+- The largest text size and the states on a real phone (checked only in the web preview).
+- The icon and opening screen on a real phone; the emulator screenshot could not be downloaded.
+- Which store pages a phone in the US can really read. Walgreens' reader is a guess (no products seen in the saved page).
+- The app on a real phone since the builds of 2-3 Dec: haptics, gestures, keyboard, Reduce Motion, TalkBack.
+- iPhone: never built or run.
+- Product photos are flyer clippings (price text inside), not cropped.
+- The name "Snag" (stores, trademark).
+- No US native has read the words.
+
+## Ideas, not done
+- The Compare tab waits for Walmart before it shows weekly-ad results; show the ads first, as Search does.
+- Fill `brief.md` from real reviews (`/mine-reviews`) before more features.
+- A privacy page and `store.md` are needed before any submission.
+- Crop the flyer photos to the product.

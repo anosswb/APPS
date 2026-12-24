@@ -6,6 +6,7 @@ import type { FlippItem } from '../logic/flipp';
 import { Attempt, isFresh, settle, Status, WALMART_TTL } from '../logic/cacheRules';
 import { PageProduct, pageStore, PageStoreId } from '../logic/pages';
 import type { StoreCheckRow } from '../state/storage';
+import { webSim } from '../state/sim';
 import { cacheKey, readCache, writeCache } from './cache';
 import { demoPageProducts } from './fixtures';
 import { readPage } from './pageReader';
@@ -65,8 +66,10 @@ export async function fetchPageStore(id: PageStoreId, merchant: string, query: s
   }
   // A browser cannot run the reader: web builds show the saved samples in demo mode only.
   if (Platform.OS === 'web') {
-    const rows = isDemo() ? demoPageProducts(id, q) : [];
-    return { id, merchant, status: rows.length ? 'ok' : 'blocked', items: rows.map((p, i) => pageAsItem(p, i, merchant)), at: rows.length ? now : null, stale: false, checkedAt: now };
+    const sim = webSim();
+    if (sim === 'loading') return new Promise<StoreResult>(() => {});
+    const rows = isDemo() && (!sim || sim === 'down') ? demoPageProducts(id, q) : [];
+    return { id, merchant, status: rows.length ? 'ok' : sim === 'offline' ? 'error' : sim === 'none' ? 'ok' : 'blocked', items: rows.map((p, i) => pageAsItem(p, i, merchant)), at: rows.length ? now : null, stale: false, checkedAt: now };
   }
   const key = cacheKey(`page-${id}`, '-', q);
   const prev = await readCache<PageProduct[]>(key);

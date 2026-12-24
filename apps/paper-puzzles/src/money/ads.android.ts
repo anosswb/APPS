@@ -8,6 +8,7 @@ import mobileAds, {
   AdsConsent,
   AdsConsentPrivacyOptionsRequirementStatus,
   InterstitialAd,
+  MaxAdContentRating,
   RewardedAd,
   RewardedAdEventType,
   TestIds,
@@ -17,6 +18,8 @@ import ids from '../config/ad-ids.json';
 import type { Ads, AdStatus, VideoResult } from './ads';
 
 const LIVE = process.env.EXPO_PUBLIC_ADS_LIVE === '1';
+/** Set by the store build: what testers and reviewers install must not show the ad status panel. */
+const STORE = process.env.EXPO_PUBLIC_STORE_BUILD === '1';
 const INTERSTITIAL_ID = LIVE && ids.android.interstitialId ? ids.android.interstitialId : TestIds.INTERSTITIAL;
 const REWARDED_ID = LIVE && ids.android.rewardedId ? ids.android.rewardedId : TestIds.REWARDED;
 
@@ -101,6 +104,8 @@ export const ads: Ads = {
     }
     if (!allowed) return;
     try {
+      // Only ads fit for everyone: the store rating is the lowest one.
+      await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.G });
       await mobileAds().initialize();
     } catch (error) {
       note({ fullScreen: `the ads library did not start: ${words(error)}` });
@@ -164,7 +169,7 @@ export const ads: Ads = {
 
   needsPrivacyOptions: () => privacyOptions,
 
-  status: () => (LIVE ? null : { ...status }),
+  status: () => (LIVE || STORE ? null : { ...status }),
 
   async showPrivacyOptions() {
     try {

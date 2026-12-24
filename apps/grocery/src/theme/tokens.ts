@@ -156,3 +156,15 @@ export const ratio = { sheetMax: 0.88 };
 
 /** Durations in ms. */
 export const motion = { page: 260, sheet: 220, fade: 180, slide: 18 };
+
+/** Highest text size multiplier per kind of text (the phone's setting can be higher; Android stops at 2). */
+export const fontCap = {
+  /** Reading text: names, notes, rows. */
+  text: 2,
+  /** Text inside a field or a button. */
+  field: 1.6,
+  /** Already-big text: titles and prices. */
+  big: 1.3,
+  /** Fixed chrome: the tab bar and round store marks. */
+  chrome: 1.2,
+};

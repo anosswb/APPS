@@ -3,10 +3,12 @@ import { BackHandler, useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
 import { useFonts } from 'expo-font';
 import { t } from './src/i18n/en';
 import { compareList } from './src/logic/compare';
 import { deviceOffset } from './src/logic/price';
+import { appNow } from './src/state/sim';
 import { DealsScreen } from './src/screens/DealsScreen';
 import { GuideScreen } from './src/screens/GuideScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -45,6 +47,11 @@ export default function App() {
   const { saved, ready, update, demo } = useSaved();
   const system = useColorScheme();
   const palette = resolvePalette(saved.look, system, { dark, light });
+
+  // The window behind the screens (seen while the keyboard or a sheet moves) follows light and dark too.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(palette.bg).catch((e) => console.warn(`[system ui] ${String(e)}`));
+  }, [palette.bg]);
 
   useEffect(() => {
     if (fontError) console.warn(`[fonts] ${String(fontError)}`);
@@ -92,7 +99,7 @@ function Shell({ saved, update, demo }: { saved: ReturnType<typeof useSaved>['sa
       search.submit(demo.query ?? 'eggs');
     }
   }, [demo, setupDone, search]);
-  const now = useMemo(() => new Date(), [deals.results]); // eslint-disable-line react-hooks/exhaustive-deps
+  const now = useMemo(() => appNow(), [deals.results]); // eslint-disable-line react-hooks/exhaustive-deps
   const offsetMin = deviceOffset(now);
   const comparison = useMemo(
     () => compareList({ queries: saved.items, results: deals.results, stores: saved.stores, now, offsetMin }),

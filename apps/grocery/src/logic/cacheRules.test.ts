@@ -1,4 +1,4 @@
-import { ageLabel, FLIPP_TTL, HOUR, isBotPage, isFresh, isUsable, KEEP_MAX, settle, WALMART_TTL, withRetry, Attempt } from './cacheRules';
+import { ageLabel, FLIPP_TTL, HOUR, isBotPage, isFresh, isUsable, KEEP_MAX, settle, WALMART_TTL, withRetry, Attempt, walmartNotRead } from './cacheRules';
 
 const NOW = 1_800_000_000_000;
 const good = { at: NOW - 2 * HOUR, data: ['eggs'] };
@@ -85,5 +85,19 @@ describe('withRetry', () => {
     const run = jest.fn(async (): Promise<Attempt<number>> => ({ ok: false, reason: 'error' }));
     expect(await withRetry(run, { sleep })).toEqual({ ok: false, reason: 'error' });
     expect(run).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('walmartNotRead', () => {
+  const stores = [{ key: 'walmart', name: 'Walmart' }, { key: 'aldi', name: 'ALDI' }];
+  it('is true when the read failed and nothing of Walmart is shown', () => {
+    expect(walmartNotRead(stores, 'blocked', {})).toBe(true);
+    expect(walmartNotRead(stores, 'error', { ALDI: 2 })).toBe(true);
+  });
+  it('is false when it worked, was not tried, still has prices, or is not picked', () => {
+    expect(walmartNotRead(stores, 'ok', {})).toBe(false);
+    expect(walmartNotRead(stores, null, {})).toBe(false);
+    expect(walmartNotRead(stores, 'blocked', { Walmart: 1 })).toBe(false);
+    expect(walmartNotRead([stores[1]], 'blocked', {})).toBe(false);
   });
 });

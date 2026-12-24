@@ -1,6 +1,7 @@
 // Details of one price (Search → tap a tile or a row): photo, store, price, savings, unit price, size, conditions,
 // dates, how it compares with the cheapest, where the price comes from. Add to My List and open the store website.
-import { Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/en';
 import type { Deal } from '../logic/compare';
@@ -10,7 +11,7 @@ import { formatMoney } from '../logic/price';
 import { isAdDeal } from '../logic/search';
 import { displayItem } from '../state/storage';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, ratio, size, space, type } from '../theme/tokens';
+import { font, fontCap, radius, ratio, size, space, type } from '../theme/tokens';
 import { Button, IconButton, Photo, StoreBadge } from './Bits';
 import { conditionText, dealName, endDay, kindText, niceUnit, percentMore, priceText, sizeText, validRange } from './format';
 
@@ -116,7 +117,7 @@ export function DealSheet({ deal, best, query, offsetMin, onList, onAdd, onClose
                 </View>
                 <Text style={s.name}>{dealName(d)}</Text>
                 <View style={s.priceRow}>
-                  <Text style={s.price}>{p.main}</Text>
+                  <Text style={s.price} maxFontSizeMultiplier={fontCap.big}>{p.main}</Text>
                   {old !== null ? <Text style={s.old}>{formatMoney(old)}</Text> : null}
                   {p.sub ? <Text style={s.sub}>{p.sub}</Text> : null}
                 </View>

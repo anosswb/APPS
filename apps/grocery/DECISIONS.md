@@ -39,3 +39,11 @@
 - **Flow (Anass):** search → big box with the lowest price → tap = every price (sort per unit / price / sales only, type chips when there are several types) → tap any price = details (savings, unit price, size, type, condition, dates, % more than the cheapest, source, store website link, add to list).
 - **Speed (Anass: "10 to 20 seconds"):** cause = Search waited for the first store page read by the hidden WebView. Now results show when the weekly ads answer (1-2 s); store pages join after with a "Checking Walmart, Target…" line. Two WebViews read at once; limit 12 s per page (was one at a time, 15 s).
 - **Logic:** two helper runs. Shopper needs: research/2026-12-02-grocery-human-needs.md. Audit of 300 real searches: research/2026-12-02-grocery-search-audit.md (17-18% wrong #1 before the fixes).
+
+## 23 Dec 2026 - improvement pass
+- **Icon:** price tag with an S, green on mint (Claude's pick; Anass may change it). Drawn by `scripts/make-icon.js`; options B and C kept.
+- **Large text:** all text goes through `src/ui/Text.tsx` (cap 2x for reading text, less for already-big text and the tab bar). Above 1.3x, side-by-side rows stack and photos in rows are hidden.
+- **Unreadable sources:** the app names the store it could not read and never shows that as "no deal".
+- **Money (proposal, not decided):** Android one banner on the Deals tab only; iPhone free at launch, a one-time $4.99 unlock only when there is a real extra. No ad while the user is finding the cheapest (`docs/money.md`).
+- **Sources (open):** no store submission until Anass picks a choice in `docs/data-sources.md`. No source was added or changed in this pass.
+

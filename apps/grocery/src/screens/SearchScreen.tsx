@@ -1,14 +1,15 @@
-import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Text, TextInput, TextInputRef, useLargeText } from '../ui/Text';
 import { t } from '../i18n/en';
 import { ageLabel } from '../logic/cacheRules';
 import { Deal } from '../logic/compare';
 import { buildSearch } from '../logic/search';
-import { PAGE_STORES } from '../logic/pages';
+import { storeKey } from '../logic/flipp';
 import { displayItem, Saved } from '../state/storage';
 import type { SearchState } from '../state/useSearch';
 import { themed, useTheme } from '../theme/theme';
-import { font, radius, size, space, type } from '../theme/tokens';
+import { font, fontCap, radius, size, space, type } from '../theme/tokens';
 import { IconButton, Photo, ScreenHeader, StateCard, StoreBadge, ZipPill, Button } from '../ui/Bits';
 import { DealSheet } from '../ui/DealSheet';
 import { AllDealsView } from './AllDealsView';
@@ -30,7 +31,7 @@ const useS = themed((c) => ({
   chip: { minHeight: size.tap - 4, paddingHorizontal: space.l, borderRadius: radius.pill, borderWidth: size.hair, borderColor: c.line, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontFamily: font.medium, fontSize: type.body + 1, color: c.ink },
   win: { marginTop: space.m, borderRadius: radius.widget, backgroundColor: c.win, padding: space.xl, minHeight: size.winH, overflow: 'hidden' },
-  winText: { width: '58%' },
+  winText: { width: '50%' },
   winK: { fontFamily: font.bold, fontSize: type.body, color: c.winSub },
   winPrice: { fontFamily: font.black, fontSize: type.winPrice, color: c.winInk, letterSpacing: -2, marginTop: space.s },
   winUnit: { fontFamily: font.bold, fontSize: type.itemName - 1, color: c.winSub, marginTop: 2 },
@@ -72,10 +73,11 @@ export interface SearchProps {
 export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQuery, demo }: SearchProps) {
   const s = useS();
   const c = useTheme();
+  const large = useLargeText();
   const bottom = useListBottom();
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
-  const ref = useRef<ComponentRef<typeof TextInput>>(null);
+  const ref = useRef<TextInputRef>(null);
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState<Deal | null>(null);
   // Walmart and Target are always searched, so they always count (plus the pages of the stores the user picked).
@@ -110,12 +112,25 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
   };
 
   const result = search.status === 'done' ? buildSearch({ query: search.query, items: search.items, storeNames, now, offsetMin }) : null;
-  const ads = saved.stores.filter((x) => !PAGE_STORES.some((p) => p.aliases.includes(x.key))).length;
   const wm = search.walmart;
   const nowMs = Date.now();
   const both = !!search.flipp.error && search.pending === 0 && search.stores.every((x) => x.items.length === 0);
-  const missing = search.stores.filter((x) => x.items.length === 0 && x.status !== 'ok').map((x) => x.merchant);
-  const olds = search.stores.filter((x) => x.stale && x.at && x.id !== 'walmart');
+  // Say plainly what could not be read: left out, shown from earlier, or the weekly ads themselves.
+  const missing = search.pending === 0 ? search.stores.filter((x) => x.items.length === 0 && x.status !== 'ok').map((x) => x.merchant) : [];
+  // A store whose website failed can still have weekly-ad prices on screen.
+  const inAds = (name: string) => search.items.some((i) => storeKey(i.merchant) === storeKey(name));
+  const adOnly = missing.filter(inAds);
+  const gone = missing.filter((m) => !inAds(m));
+  const notes = [
+    ...(search.flipp.error && !both ? [t.search.adsFailed] : []),
+    ...(search.flipp.stale && search.flipp.at ? [t.search.adsOld(ageLabel(search.flipp.at, nowMs))] : []),
+    ...search.stores.filter((x) => x.stale && x.at).map((x) => t.search.storeOld(x.merchant, ageLabel(x.at as number, nowMs))),
+    ...(gone.length > 0 ? [t.search.storesMissing(gone)] : []),
+    ...(adOnly.length > 0 ? [t.search.websiteMissing(adOnly)] : []),
+  ];
+  const notRead = notes.map((n) => (
+    <Text key={n} style={s.note}>{n}</Text>
+  ));
 
   let body;
   if (search.status === 'loading') {
@@ -163,12 +178,13 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
       </>
     );
   } else if (both) {
+    const offline = search.flipp.error === 'offline';
     body = (
       <View style={{ marginTop: space.m }}>
         <StateCard
           icon="alert"
-          title={t.search.errorTitle}
-          body={t.search.errorBody}
+          title={offline ? t.fail.offline : t.search.errorTitle}
+          body={offline ? t.search.errorBody : t.search.errorDownBody}
           action={
             <View style={{ alignSelf: 'stretch' }}>
               <Button label={t.common.retry} onPress={() => search.submit(search.query, { force: true })} />
@@ -177,13 +193,31 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
         />
       </View>
     );
+  } else if (result.top.length === 0 && search.pending > 0) {
+    // The ads had nothing; the store pages are still answering.
+    body = (
+      <View style={{ marginTop: space.m }}>
+        <Skeleton height={size.winH} />
+        <View style={s.status}>
+          <ActivityIndicator size="small" color={c.mute} />
+          <Text style={s.note}>{t.search.checking(search.checking)}</Text>
+        </View>
+      </View>
+    );
   } else if (result.top.length === 0) {
     body = (
       <View style={{ marginTop: space.m }}>
         <StateCard
           icon="search"
           title={t.search.emptyTitle(search.query)}
-          body={t.search.searched(t.search.walmartState(wm ? wm.status : null, wm && wm.status !== 'ok' ? ageLabel(wm.checkedAt, nowMs) : null), ads)}
+          body={notes.length ? notes.join(' ') : t.search.nothingTryName}
+          action={
+            notes.length ? (
+              <View style={{ alignSelf: 'stretch' }}>
+                <Button label={t.common.retry} onPress={() => search.submit(search.query, { force: true })} />
+              </View>
+            ) : undefined
+          }
         />
       </View>
     );
@@ -204,18 +238,20 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
           accessibilityRole="button"
           accessibilityLabel={t.search.winLabel(hName, hs, hp.main, result.ranked.length)}
         >
-          <View style={s.winText}>
+          <View style={large ? undefined : s.winText}>
             <Text style={s.winK}>{result.comparedBy === 'unit' && hero.unit ? t.search.cheapestPer(hero.unit.per === 'ct' ? countWordFor(search.query) : hero.unit.per) : t.search.lowestPrice}</Text>
-            <Text style={s.winPrice} numberOfLines={1} adjustsFontSizeToFit>{hp.main}</Text>
+            <Text style={s.winPrice} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={fontCap.big}>{hp.main}</Text>
             <Text style={s.winUnit} numberOfLines={2}>{[hSize, hUnit ?? hp.sub].filter(Boolean).join(' · ')}</Text>
             <View style={s.winStore}>
               <StoreBadge name={hs} dia={size.winLogo} fontSize={type.small} />
-              <Text style={s.winStoreText} numberOfLines={1}>{[hs, hEnds].filter(Boolean).join(' · ')}</Text>
+              <Text style={s.winStoreText} numberOfLines={2}>{[hs, hEnds].filter(Boolean).join(' · ')}</Text>
             </View>
           </View>
-          <View style={s.winPhoto} pointerEvents="none">
-            <Photo uri={hero.item.imageUrl} width="100%" height={size.winPhoto} round={0} />
-          </View>
+          {large ? null : (
+            <View style={s.winPhoto} pointerEvents="none">
+              <Photo uri={hero.item.imageUrl} width="100%" height={size.winPhoto} round={0} />
+            </View>
+          )}
         </Pressable>
         {result.top.length > 1 ? (
           <View style={s.tiles}>
@@ -238,8 +274,8 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
                     <Text style={[s.tileRank, { color: ink }]}>{`#${i + 2}`}</Text>
                   </View>
                   <View>
-                    <Text style={[s.tilePrice, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit>{p.main}</Text>
-                    <Text style={[s.tileSub, { color: ink }]} numberOfLines={1}>{sub || store}</Text>
+                    <Text style={[s.tilePrice, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={fontCap.big}>{p.main}</Text>
+                    <Text style={[s.tileSub, { color: ink }]} numberOfLines={large ? 2 : 1}>{sub || store}</Text>
                   </View>
                 </Pressable>
               );
@@ -269,10 +305,7 @@ export function SearchScreen({ saved, search, now, offsetMin, focusKey, onAddQue
           </View>
         ) : null}
         {demo && wm ? <Text style={s.note}>{t.search.demoNote}</Text> : null}
-        {wm?.stale && wm.at ? <Text style={s.note}>{t.search.walmartOld(ageLabel(wm.at, nowMs))}</Text> : null}
-        {olds.map((x) => (x.at ? <Text key={x.id} style={s.note}>{t.search.storeOld(x.merchant, ageLabel(x.at, nowMs))}</Text> : null))}
-        {missing.length > 0 && search.pending === 0 ? <Text style={s.note}>{t.search.storesMissing(missing)}</Text> : null}
-        {search.flipp.stale && search.flipp.at ? <Text style={s.note}>{t.search.adsOld(ageLabel(search.flipp.at, nowMs))}</Text> : null}
+        {notRead}
       </>
     );
   }

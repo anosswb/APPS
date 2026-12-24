@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/en';
 import type { Deal } from '../logic/compare';
 import { formatMoney } from '../logic/price';
 import { themed } from '../theme/theme';
-import { font, radius, ratio, size, space, type } from '../theme/tokens';
+import { font, fontCap, radius, ratio, size, space, type } from '../theme/tokens';
 import { Card, IconButton, Photo, Pill } from './Bits';
 import { conditionText, kindText, priceText, sizeText, unitText, validRange } from './format';
 
@@ -46,11 +47,13 @@ export interface OfferSheetProps {
   deals: Deal[];
   query: string;
   offsetMin: number;
+  /** The store could not be read, so an empty list does not mean "no deal". */
+  notRead?: boolean;
   onClose: () => void;
 }
 
 /** One store's offer on the Item screen: photo, full name, price, conditions, dates. Other matching offers are listed to pick from. */
-export function OfferSheet({ store, deals, query, offsetMin, onClose }: OfferSheetProps) {
+export function OfferSheet({ store, deals, query, offsetMin, notRead, onClose }: OfferSheetProps) {
   const s = useS();
   const bottom = useSafeAreaInsets().bottom;
   const height = useWindowDimensions().height;
@@ -90,7 +93,7 @@ export function OfferSheet({ store, deals, query, offsetMin, onClose }: OfferShe
                 </View>
                 <Text style={s.name}>{d.item.name.replace(/\s+/g, ' ').trim()}</Text>
                 <View style={s.priceRow}>
-                  <Text style={s.price}>{p.main}</Text>
+                  <Text style={s.price} maxFontSizeMultiplier={fontCap.big}>{p.main}</Text>
                   {old !== null ? <Text style={s.old}>{formatMoney(old)}</Text> : null}
                   {p.sub ? <Text style={s.sub}>{p.sub}</Text> : null}
                 </View>
@@ -136,7 +139,7 @@ export function OfferSheet({ store, deals, query, offsetMin, onClose }: OfferShe
                 ) : null}
               </>
             ) : (
-              <Text style={s.empty}>{t.item.noOffer(store ?? '')}</Text>
+              <Text style={s.empty}>{notRead ? t.item.offerNotRead(store ?? '') : t.item.noOffer(store ?? '')}</Text>
             )}
           </ScrollView>
         </View>
