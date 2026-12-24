@@ -10,15 +10,20 @@ import { useFonts } from 'expo-font';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import { AppState, BackHandler, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { todayKey } from './src/core/dates';
-import { Day, markDay } from './src/core/days';
 import { t } from './src/i18n/en';
 import { Calendar } from './src/screens/Calendar';
 import { MyDay } from './src/screens/MyDay';
 import { Pay } from './src/screens/Pay';
+import { Settings } from './src/screens/Settings';
 import { Today } from './src/screens/Today';
+import { DaySheet } from './src/sheets/DaySheet';
+import { PatternSheet } from './src/sheets/PatternSheet';
+import { tick } from './src/feel';
+import { Rise } from './src/ui/Motion';
+import { Toast } from './src/ui/Toast';
 import { Quiz, Result } from './src/screens/Onboarding';
 import { Paywall } from './src/screens/Paywall';
 import { Welcome } from './src/screens/Welcome';
@@ -42,6 +47,10 @@ function Shell() {
   const [tab, setTab] = useState<Tab>('today');
   const [stage, setStage] = useState<'welcome' | 'quiz' | 'result' | 'paywall'>('welcome');
   const [showPlus, setShowPlus] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [openDay, setOpenDay] = useState<string | null>(null);
+  const [pattern, setPattern] = useState(false);
+  const [toast, setToast] = useState<{ say: string; before: Saved } | null>(null);
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => { load().then(setData); }, []);
@@ -68,6 +77,17 @@ function Shell() {
     });
   }, [loaded, day]);
 
+  // The phone's back button closes what is open, then goes to Today, then leaves the app. (Sheets close themselves.)
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (settings) { setSettings(false); return true; }
+      if (showPlus) { setShowPlus(false); return true; }
+      if (tab !== 'today') { setTab('today'); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [settings, showPlus, tab]);
+
   // Notes and the home-screen widget follow the data, a moment after the last change.
   useEffect(() => {
     if (!data) return;
@@ -78,21 +98,15 @@ function Shell() {
   const c = themes[(data?.look ?? 'auto') === 'auto' ? (phone === 'light' ? 'light' : 'dark') : data!.look === 'light' ? 'light' : 'dark'];
   if (!data) return <View style={[st.fill, { backgroundColor: c.bg }]} />;
   const today = todayKey(now);
-  const change = (next: Saved) => { setData(next); save(next); };
-  // One tap moves a day along: not known yet → work → rest → not known yet.
-  const cycle = (key: string) => {
-    const cur = data.book[key];
-    const next: Day | null = !cur ? { kind: 'work', start: data.shift.start, end: data.shift.end } : cur.kind === 'work' ? { kind: 'rest' } : null;
-    change({ ...data, book: markDay(data.book, key, next) });
-  };
-
+  // `say` shows a short line with Undo: anything done with one tap can be taken back with one tap.
+  const change = (next: Saved, say?: string) => { if (say) setToast({ say, before: data }); setData(next); save(next); };
   // First open: welcome, four questions, "here is your setup", then Plus when it is on sale (with "Continue free"). Otherwise straight in.
   if (!data.welcomed || showPlus) {
     const done = (next: Saved) => { setStage('welcome'); change({ ...next, welcomed: true }); };
     let page: React.ReactNode;
     if (showPlus) page = <Paywall top={insets.top} bottom={insets.bottom} onBuy={() => { change({ ...data, plus: true }); setShowPlus(false); }} onLater={() => setShowPlus(false)} laterLabel={t.plus.close} />;
     else if (stage === 'welcome') page = <Welcome top={insets.top} bottom={insets.bottom} onStart={() => setStage('quiz')} />;
-    else if (stage === 'quiz') page = <Quiz data={data} top={insets.top} bottom={insets.bottom} onDone={(next) => { change(next); setStage('result'); }} />;
+    else if (stage === 'quiz') page = <Quiz data={data} top={insets.top} bottom={insets.bottom} onDone={(next) => { change(next); setStage('result'); if (next.profile.notice === 'fixed') setPattern(true); }} />;
     else if (stage === 'result') page = <Result data={data} top={insets.top} bottom={insets.bottom} onNext={() => (SHOWS_PLUS ? setStage('paywall') : done(data))} />;
     else page = <Paywall top={insets.top} bottom={insets.bottom} onBuy={() => done({ ...data, plus: true })} onLater={() => done(data)} />;
     return (
@@ -100,6 +114,7 @@ function Shell() {
         <View style={[st.fill, { backgroundColor: c.bg }]}>
           <StatusBar style="light" />
           {page}
+          {pattern && stage === 'result' && <PatternSheet data={data} today={today} onChange={change} onClose={() => setPattern(false)} />}
         </View>
       </ThemeProvider>
     );
@@ -111,23 +126,26 @@ function Shell() {
         <LinearGradient colors={[c.backdrop[0], c.backdrop[1], c.backdrop[2]]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
         <StatusBar style={tab === 'today' || c.dark ? 'light' : 'dark'} />
         <View style={st.fill}>
-          {tab === 'today' && <Today data={data} today={today} now={now} top={insets.top} onCycle={cycle} onChange={change} />}
-          {tab === 'calendar' && <Calendar data={data} today={today} top={insets.top} onCycle={cycle} />}
+          {tab === 'today' && <Today data={data} today={today} now={now} top={insets.top} onChange={change} onDay={setOpenDay} onSettings={() => setSettings(true)} onTab={setTab} />}
+          {tab === 'calendar' && <Calendar data={data} today={today} top={insets.top} onChange={change} onDay={setOpenDay} onPattern={() => setPattern(true)} />}
           {tab === 'myDay' && <MyDay data={data} today={today} now={now} top={insets.top} onChange={change} />}
-          {tab === 'pay' && <Pay data={data} today={today} now={now} top={insets.top} onChange={change} onPlus={() => setShowPlus(true)} />}
+          {tab === 'pay' && <Pay data={data} today={today} now={now} top={insets.top} onChange={change} onDay={setOpenDay} onPlus={() => setShowPlus(true)} />}
         </View>
         <View style={[st.navWrap, { bottom: Math.max(insets.bottom, space.s) + 4 }]} pointerEvents="box-none">
-          <View style={[st.nav, { backgroundColor: c.dark ? 'rgba(22,25,31,0.94)' : 'rgba(255,255,255,0.94)', borderColor: c.glass.edge }]}>
-            <LinearGradient pointerEvents="none" colors={[c.glass.hi, 'rgba(255,255,255,0)']} locations={[0, 0.7]} style={[StyleSheet.absoluteFill, { borderRadius: size.nav / 2 }]} />
+          <View style={[st.nav, { backgroundColor: c.navFill, borderColor: c.glass.edge }]}>
             {TABS.map(([id, icon]) => (
-              <Pressable key={id} onPress={() => setTab(id)} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} accessibilityLabel={t.tabs[id]}
-                style={[st.tab, tab === id && { backgroundColor: c.dark ? 'rgba(255,255,255,0.12)' : 'rgba(14,16,19,0.07)' }]}>
-                <Icon name={icon} color={tab === id ? c.text : c.muted} />
+              <Pressable key={id} onPress={() => { tick(); setTab(id); }} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} accessibilityLabel={t.tabs[id]}
+                style={[st.tab, tab === id && { backgroundColor: c.navOn }]}>
+                <Icon name={icon} color={tab === id ? c.blue : c.muted} />
                 <Text maxFontSizeMultiplier={fontLimit.tight} numberOfLines={1} style={[st.tabText, { color: tab === id ? c.text : c.muted }]}>{t.tabs[id]}</Text>
               </Pressable>
             ))}
           </View>
         </View>
+        {settings && <View style={StyleSheet.absoluteFill}><StatusBar style={c.dark ? 'light' : 'dark'} /><Rise style={st.fill}><Settings data={data} today={today} top={insets.top} onChange={change} onClose={() => setSettings(false)} onPlus={() => { setSettings(false); setShowPlus(true); }} /></Rise></View>}
+        {openDay && <DaySheet key={openDay} data={data} day={openDay} today={today} now={now} onChange={change} onClose={() => setOpenDay(null)} />}
+        {pattern && <PatternSheet data={data} today={today} onChange={change} onClose={() => setPattern(false)} />}
+        {toast && <Toast key={toast.say + data.v} say={toast.say} bottom={Math.max(insets.bottom, space.s) + size.nav + space.l} onUndo={() => { change(toast.before); setToast(null); }} onGone={() => setToast(null)} />}
       </View>
     </ThemeProvider>
   );

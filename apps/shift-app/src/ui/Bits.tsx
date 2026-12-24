@@ -1,22 +1,13 @@
-/**
- * Shared pieces. Glass ("liquid glass, not too much", Anass 15 Nov): a see-through fill, a thin edge and a soft light
- * on the top half. Lit pieces turn green, like the switches in the phone's control center.
- */
-import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useState } from 'react';
-import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+/** Shared pieces: flat panels with a thin edge, solid main buttons, one kind of switch. */
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { clock } from '../core/dayline';
 import { t } from '../i18n/en';
-import { font, radius, size, space, type, fontLimit } from '../theme/tokens';
+import { font, radius, size, space, type, fontLimit, motion } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { Icon, IconName } from './Icon';
+import { tick } from '../feel';
 import { Text, TextInput } from './Text';
-
-/** The light on the top of a glass piece. */
-function Shine({ r, on }: { r: number; on?: boolean }) {
-  const c = useTheme();
-  return <LinearGradient pointerEvents="none" colors={[on ? 'rgba(255,255,255,0.30)' : c.glass.hi, 'rgba(255,255,255,0)']} locations={[0, 0.6]} style={[StyleSheet.absoluteFill, { borderRadius: r }]} />;
-}
 
 export function Glass({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const c = useTheme();
@@ -34,37 +25,50 @@ export function GlassButton({ icon, label, on, onPress, s = size.glassBtn }: { i
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!on }} hitSlop={4}
       style={({ pressed }) => [st.round, { width: s, height: s, borderRadius: s / 2, backgroundColor: on ? c.glass.on : c.glass.fill, borderColor: on ? c.glass.onEdge : c.glass.edge, transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
-      <Shine r={s / 2} on={on} />
-      <Icon name={icon} color={on ? '#FFFFFF' : c.text} s={s * 0.42} />
+      <Icon name={icon} color={on ? c.onColor : c.text} s={s * 0.44} />
     </Pressable>
   );
 }
 
-/** A glass capsule with a lit circle on the left, like the Focus switch. The main action of a panel. */
+/** The main button of a panel. Green starts something, blue ends or opens it, plain is the second choice, solid is the one action of a page. */
 export function GlassPill({ icon, label, right, onPress, tone = 'green', solid }: { icon: IconName; label: string; right?: string; onPress: () => void; tone?: 'green' | 'blue' | 'plain'; solid?: boolean }) {
   const c = useTheme();
-  const dot = tone === 'green' ? c.glass.on : tone === 'blue' ? c.blue : c.raised;
-  // Solid: the one main action of a page (first-open pages, buying Plus). White on dark, black on light.
-  if (solid) {
-    return (
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={right ? `${label} ${right}` : label}
-        style={({ pressed }) => [st.pill, { backgroundColor: c.primary, borderColor: c.primary, justifyContent: 'center', paddingStart: space.l, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
-        <View style={st.solidWords}>
-          <Text style={[st.solidText, { color: c.onPrimary }]}>{label}</Text>
-          {right && <Text style={[st.pillRight, { color: c.onPrimary, opacity: 0.7 }]}>{right}</Text>}
-        </View>
-      </Pressable>
-    );
-  }
+  const fill = solid ? c.primary : tone === 'green' ? c.fillGreen : tone === 'blue' ? c.fillBlue : c.glass.fill;
+  const ink = solid ? c.onPrimary : tone === 'plain' ? c.text : c.onColor;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={right ? `${label} ${right}` : label}
-      style={({ pressed }) => [st.pill, { backgroundColor: c.glass.fill, borderColor: c.glass.edge, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
-      <Shine r={radius.pill} />
-      <View style={[st.dot, { backgroundColor: dot }]}><Icon name={icon} color={tone === 'plain' ? c.text : '#FFFFFF'} s={size.icon} /></View>
-      <View style={st.pillWords}>
-        <Text style={[st.pillText, { color: c.text }]}>{label}</Text>
-        {right && <Text style={[st.pillRight, { color: c.textSoft }]}>{right}</Text>}
+      style={({ pressed }) => [st.pill, { backgroundColor: fill, borderColor: tone === 'plain' && !solid ? c.glass.edge : fill, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+      {!solid && <Icon name={icon} color={ink} />}
+      <Text style={[st.pillText, { color: ink }]}>{label}</Text>
+      {right && <Text style={[st.pillRight, { color: ink, opacity: 0.82 }]}>{right}</Text>}
+    </Pressable>
+  );
+}
+
+/** A choice among several. Lit when chosen. `mark` shows the sign the day will get on the calendar. */
+export function Chip({ label, on, onPress, mark }: { label: string; on?: boolean; onPress: () => void; mark?: React.ReactNode }) {
+  const c = useTheme();
+  return (
+    <Pressable onPress={() => { tick(); onPress(); }} accessibilityRole="button" accessibilityState={{ selected: !!on }} accessibilityLabel={label}
+      style={({ pressed }) => [st.chip, { backgroundColor: on ? c.blueWash : c.glass.fill, borderColor: on ? c.blue : c.glass.edge, transform: [{ scale: pressed ? 0.96 : 1 }] }]}>
+      {mark}
+      <Text style={[st.chipText, { color: c.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A line that opens something: icon, words, arrow. */
+export function Row({ icon, label, sub, right, onPress, first, tint }: { icon: IconName; label: string; sub?: string; right?: string; onPress: () => void; first?: boolean; tint?: string }) {
+  const c = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={[label, right, sub].filter(Boolean).join(', ')} style={({ pressed }) => [st.row, st.rowGap, { borderTopColor: c.line, borderTopWidth: first ? 0 : 1, opacity: pressed ? 0.6 : 1 }]}>
+      <Icon name={icon} color={tint ?? c.textSoft} />
+      <View style={{ flex: 1 }}>
+        <Text style={[st.label, { color: c.text, fontFamily: font.textBold }]}>{label}</Text>
+        {sub !== undefined && <Text style={[st.sub, { color: c.muted }]}>{sub}</Text>}
       </View>
+      {right !== undefined && <Text style={[st.pillRight, { color: tint ?? c.text }]}>{right}</Text>}
+      <Icon name="right" color={c.muted} s={size.icon - 5} />
     </Pressable>
   );
 }
@@ -75,7 +79,7 @@ export function Segment<T extends string | number>({ options, value, onChange }:
   return (
     <View style={[st.seg, { backgroundColor: c.glass.fill, borderColor: c.glass.edge }]}>
       {options.map(([v, label]) => (
-        <Pressable key={String(v)} onPress={() => onChange(v)} accessibilityRole="button" accessibilityState={{ selected: value === v }} style={[st.segBtn, value === v && { backgroundColor: c.raised }]}>
+        <Pressable key={String(v)} onPress={() => { tick(); onChange(v); }} accessibilityRole="button" accessibilityState={{ selected: value === v }} style={[st.segBtn, value === v && { backgroundColor: c.raised }]}>
           <Text style={[st.segText, { color: value === v ? c.text : c.muted }]}>{label}</Text>
         </Pressable>
       ))}
@@ -83,17 +87,22 @@ export function Segment<T extends string | number>({ options, value, onChange }:
   );
 }
 
-/** A row with a label and a round glass switch. */
+/** A line with a switch. The whole line can be tapped. */
 export function Toggle({ label, sub, icon, on, onChange }: { label: string; sub?: string; icon: IconName; on: boolean; onChange: (on: boolean) => void }) {
   const c = useTheme();
+  const v = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => { Animated.timing(v, { toValue: on ? 1 : 0, duration: motion.quick, useNativeDriver: false }).start(); }, [on, v]);
   return (
-    <View style={[st.row, { borderTopColor: c.line }]}>
-      <View style={{ flex: 1, paddingEnd: space.s }}>
-        <Text style={[st.label, { color: c.text }]}>{label}</Text>
+    <Pressable onPress={() => { tick(); onChange(!on); }} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} style={[st.row, st.rowGap, { borderTopColor: c.line }]}>
+      <Icon name={icon} color={on ? c.green : c.muted} />
+      <View style={{ flex: 1 }}>
+        <Text style={[st.label, { color: c.text, fontFamily: font.textBold }]}>{label}</Text>
         {sub && <Text style={[st.sub, { color: c.muted }]}>{sub}</Text>}
       </View>
-      <GlassButton icon={icon} label={label} on={on} onPress={() => onChange(!on)} s={size.glassIcon + 6} />
-    </View>
+      <Animated.View style={[st.switch, { backgroundColor: v.interpolate({ inputRange: [0, 1], outputRange: [c.trackSolid, c.fillGreen] }) }]}>
+        <Animated.View style={[st.knob, { backgroundColor: c.onColor, transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }] }]} />
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -135,12 +144,12 @@ export function TimeField({ label, value, onChange }: { label: string; value: nu
   useEffect(() => { if (parseTime(digits, pm) !== value) setDigits(digitsOf(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   const ampm = (p: boolean) => (
     <Pressable onPress={() => { const m = parseTime(digits, p); if (m !== null) onChange(m); }} accessibilityRole="button" accessibilityState={{ selected: pm === p }}
-      style={[st.ampm, pm === p && { backgroundColor: c.blue }]}><Text maxFontSizeMultiplier={fontLimit.tight} style={[st.ampmText, { color: pm === p ? '#FFFFFF' : c.textSoft }]}>{p ? 'PM' : 'AM'}</Text></Pressable>
+      style={[st.ampm, pm === p && { backgroundColor: c.fillBlue }]}><Text maxFontSizeMultiplier={fontLimit.tight} style={[st.ampmText, { color: pm === p ? c.onColor : c.textSoft }]}>{p ? 'PM' : 'AM'}</Text></Pressable>
   );
   return (
     <View style={[st.row, { borderTopColor: c.line }]}>
       <Text style={[st.label, { color: c.textSoft, flex: 1 }]}>{label}</Text>
-      <View style={[st.box, { backgroundColor: c.glass.fill, borderColor: c.glass.edge, width: 84 }]}>
+      <View style={[st.box, { backgroundColor: c.glass.fill, borderColor: c.glass.edge, width: 90 }]}>
         <TextInput value={show(digits)} accessibilityLabel={label} keyboardType="number-pad" maxLength={5} selectTextOnFocus
           onChangeText={(v) => { const d = v.replace(/[^0-9]/g, '').slice(0, 4); setDigits(d); const m = parseTime(d, pm); if (m !== null) onChange(m); }}
           style={[st.input, { color: c.text, textAlign: 'center' }]} />
@@ -161,13 +170,14 @@ const st = StyleSheet.create({
   glass: { borderRadius: radius.card, borderWidth: 1, padding: space.l },
   caps: { fontFamily: font.textHeavy, fontSize: type.caps.size, letterSpacing: type.caps.tracking },
   round: { borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  pill: { minHeight: size.button + 8, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingStart: 6, paddingEnd: space.l, overflow: 'hidden' },
-  dot: { width: size.button - 4, height: size.button - 4, borderRadius: (size.button - 4) / 2, alignItems: 'center', justifyContent: 'center' },
-  solidWords: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, alignItems: 'baseline', justifyContent: 'center', columnGap: space.m },
-  pillWords: { flex: 1 },
-  pillText: { fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
-  solidText: { fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
+  pill: { minHeight: size.button, paddingVertical: space.s, borderRadius: radius.inner + 2, borderWidth: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'center', columnGap: space.s, paddingHorizontal: space.m },
+  switch: { width: 50, height: 30, borderRadius: 15, padding: 3 },
+  knob: { width: 24, height: 24, borderRadius: 12 },
+  pillText: { flexShrink: 1, fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
   pillRight: { fontFamily: font.textBold, fontSize: type.body.size },
+  chip: { minHeight: size.chip, borderRadius: radius.pill, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.m, paddingVertical: space.xs },
+  chipText: { fontFamily: font.textBold, fontSize: type.label.size + 1 },
+  rowGap: { gap: space.m, paddingVertical: space.s },
   seg: { flexDirection: 'row', borderRadius: radius.inner, borderWidth: 1, padding: 4 },
   segBtn: { flex: 1, minHeight: size.step, paddingVertical: 4, borderRadius: radius.inner - 4, alignItems: 'center', justifyContent: 'center' },
   segText: { textAlign: 'center', fontFamily: font.textBold, fontSize: type.label.size },

@@ -1,50 +1,53 @@
-/** The first open: one page that says what the app does, then gets out of the way. */
-import { LinearGradient } from 'expo-linear-gradient';
+/** The first open: the sky, one promise, three short lines, one button. */
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { t } from '../i18n/en';
-import { font, onSky, size, skyStops, space, type, fontLimit } from '../theme/tokens';
+import { font, fontLimit, onSky, size, space, type } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
-import { Glass, GlassPill } from '../ui/Bits';
+import { GlassPill } from '../ui/Bits';
 import { Icon } from '../ui/Icon';
+import { Rise } from '../ui/Motion';
+import { Scene } from '../ui/Scene';
 import { Text } from '../ui/Text';
 
 export function Welcome({ top, bottom, onStart }: { top: number; bottom: number; onStart: () => void }) {
   const c = useTheme();
-  const s = c.sky.dawn;
+  const { width, height } = useWindowDimensions();
+  const h = Math.max(380, Math.round(height * 0.56));
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <LinearGradient colors={[s[0], s[1], s[2], c.dark ? 'rgba(10,15,21,0)' : 'rgba(226,232,240,0)']} locations={[...skyStops]} style={[st.sky, { height: size.sky + top }]} />
-      <ScrollView contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.xl, paddingHorizontal: space.m, paddingBottom: space.l, gap: space.m }}>
-        <View style={{ paddingHorizontal: space.s, gap: space.s, marginBottom: space.s }}>
-          <Text maxFontSizeMultiplier={fontLimit.display} style={st.title}>{t.welcome.title}</Text>
-          <Text style={st.sub}>{t.welcome.sub}</Text>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ height: h }}>
+          <Scene width={width} height={h} minutes={5 * 60 + 40} />
+          <Rise style={[st.hero, { paddingTop: top + space.xl }]}>
+            <Text maxFontSizeMultiplier={fontLimit.display} style={st.title} accessibilityRole="header">{t.welcome.title}</Text>
+            <Text style={st.sub}>{t.welcome.sub}</Text>
+          </Rise>
         </View>
-        <Glass style={{ gap: space.l, backgroundColor: c.cardOnSky }}>
-          {t.welcome.points.map(([icon, head, body]) => (
-            <View key={head} style={st.point}>
-              <View style={[st.badge, { backgroundColor: c.raised }]}><Icon name={icon} color={c.blue} /></View>
+        <View style={st.points}>
+          {t.welcome.points.map(([icon, head, body], i) => (
+            <Rise key={head} delay={160 + i * 90} style={st.point}>
+              <Icon name={icon} color={c.blue} s={size.iconBig} />
               <View style={{ flex: 1 }}>
                 <Text style={[st.head, { color: c.text }]}>{head}</Text>
                 <Text style={[st.body, { color: c.textSoft }]}>{body}</Text>
               </View>
-            </View>
+            </Rise>
           ))}
-        </Glass>
+        </View>
       </ScrollView>
-      <View style={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingHorizontal: space.m, paddingBottom: Math.max(bottom, space.m), paddingTop: space.s }}>
-        <GlassPill solid icon="right" label={t.welcome.start} onPress={onStart} />
-      </View>
+      <View style={[st.foot, { paddingBottom: Math.max(bottom, space.m) }]}><GlassPill solid icon="right" label={t.welcome.start} onPress={onStart} /></View>
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  sky: { position: 'absolute', left: 0, right: 0, top: 0 },
-  title: { fontFamily: font.display, fontSize: type.hero.size - 4, lineHeight: type.hero.line - 2, letterSpacing: type.hero.tracking, color: onSky.text },
-  sub: { fontFamily: font.text, fontSize: type.body.size, color: onSky.soft },
+  hero: { position: 'absolute', top: 0, width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingHorizontal: space.l, gap: space.s },
+  title: { fontFamily: font.display, fontSize: type.giant.size - 12, lineHeight: type.giant.line - 8, letterSpacing: type.giant.tracking, color: onSky.text },
+  sub: { fontFamily: font.textBold, fontSize: type.body.size, lineHeight: type.body.line, color: onSky.text },
+  points: { width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingHorizontal: space.l, paddingTop: space.m, paddingBottom: space.m, gap: space.l },
   point: { flexDirection: 'row', gap: space.m, alignItems: 'flex-start' },
-  badge: { width: size.step + 2, height: size.step + 2, borderRadius: (size.step + 2) / 2, alignItems: 'center', justifyContent: 'center' },
-  head: { fontFamily: font.textHeavy, fontSize: type.body.size + 1, marginBottom: 2 },
+  head: { fontFamily: font.textHeavy, fontSize: type.body.size + 1, lineHeight: type.body.line },
   body: { fontFamily: font.text, fontSize: type.label.size + 1, lineHeight: type.body.line },
+  foot: { width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingHorizontal: space.m, paddingTop: space.s },
 });

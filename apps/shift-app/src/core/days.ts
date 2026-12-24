@@ -17,6 +17,10 @@ export interface WorkDay {
   breakMin?: number;
   /** marks the worker puts on a day by hand, used by their own pay rules: "holiday", "night", "call-in"… */
   marks?: string[];
+  /** which of the worker's shifts this is; missing = the usual one */
+  type?: string;
+  /** the times were typed for this one day, so they do not follow the usual shift */
+  own?: boolean;
   /** this one day only: every hour is paid at this extra percentage, whatever the rules say */
   extra?: number;
 }
@@ -29,7 +33,7 @@ export type Day = WorkDay | RestDay;
 export type DayBook = Record<string, Day>;
 
 /** Clock times for the shift letters of a ready rotation. */
-export type ShiftTimes = Partial<Record<ShiftCode, { start: number; end: number; breakMin?: number }>>;
+export type ShiftTimes = Partial<Record<ShiftCode, { start: number; end: number; breakMin?: number; type?: string }>>;
 
 export const DEFAULT_TIMES: ShiftTimes = {
   D: { start: 6 * 60, end: 18 * 60 },
@@ -43,6 +47,8 @@ export interface Plan {
   /** optional: fills the days the worker has not marked */
   rotation?: Rotation;
   times?: ShiftTimes;
+  /** the pattern fills days from this date on; earlier days stay as they were marked */
+  from?: string;
 }
 
 const FAR = 366;
@@ -51,17 +57,26 @@ const FAR = 366;
 export function dayOn(plan: Plan, key: string): Day | null {
   const marked = plan.book[key];
   if (marked) return marked;
-  if (!plan.rotation) return null;
+  if (!plan.rotation || (plan.from && key < plan.from)) return null;
   const code = plannedOn(plan.rotation, key);
   if (code === 'O') return { kind: 'rest' };
   const t = (plan.times ?? DEFAULT_TIMES)[code] ?? DEFAULT_TIMES[code];
-  return t ? { kind: 'work', start: t.start, end: t.end, breakMin: t.breakMin } : null;
+  return t ? { kind: 'work', start: t.start, end: t.end, breakMin: t.breakMin, type: t.type } : null;
 }
 
 /** Minutes from the start of the shift to its end (a shift that ends the next day is handled). */
 export function shiftMinutes(day: WorkDay): number {
   const span = day.end > day.start ? day.end - day.start : day.end - day.start + 24 * 60;
   return span;
+}
+
+/** A night shift: at least three of its hours fall between midnight and 5 AM. A 24-hour shift is not called a night. */
+export function isNight(day: WorkDay): boolean {
+  const len = shiftMinutes(day);
+  if (len >= 20 * 60) return false;
+  const end = day.start + len;
+  const inside = (a: number, b: number) => Math.max(0, Math.min(end, b) - Math.max(day.start, a));
+  return inside(0, 300) + inside(1440, 1740) >= 180;
 }
 
 /** Paid hours of a day: 0 for rest and for days not known yet. */

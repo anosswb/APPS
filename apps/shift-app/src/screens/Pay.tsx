@@ -1,72 +1,66 @@
 /**
- * Pay: clock in and out (or type the time), each day's pay, the week on top and the month under it,
- * a pay-stub check, and the worker's own numbers. Estimates before taxes, never a promise.
+ * Pay: the shift now, one big number for the week, the pay period or the month, what an extra shift is worth, a goal,
+ * every day, and the pay stub check. Estimates before taxes, never a promise.
  */
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { addDays, monthWeeks, weekday } from '../core/dates';
+import { addDays, dayNumber, monthWeeks, weekday } from '../core/dates';
 import { clock } from '../core/dayline';
-import { clockKey } from '../core/now';
+import { dayOn } from '../core/days';
 import { payByRules, RulePay } from '../core/payrules';
+import { goalOf, openShifts } from '../earn';
+import { tick } from '../feel';
 import { t } from '../i18n/en';
-import { LogDay, PayNumbers, paydayFrom, payPlan, periodAround, rulesOf, Saved } from '../store';
-import { font, size, space, type, fontLimit } from '../theme/tokens';
-import { useTheme } from '../theme/useTheme';
 import { AdSlot } from '../money/AdSlot';
 import { hasPlus, PLUS_PREVIEW, PURCHASES_LIVE } from '../money/plus';
-import { Caps, Field, Glass, GlassButton, GlassPill, Link, Segment, TimeField, Toggle } from '../ui/Bits';
+import { GoalSheet } from '../sheets/GoalSheet';
+import { NumbersSheet } from '../sheets/NumbersSheet';
+import { paydayFrom, payPlan, periodAround, planOf, rulesOf, Saved, withoutExtras } from '../store';
+import { font, fontLimit, radius, size, space, type } from '../theme/tokens';
+import { useTheme } from '../theme/useTheme';
+import { Caps, Field, Glass, GlassButton, GlassPill, Link, Row, Segment } from '../ui/Bits';
+import { dollars, money, r1 } from '../ui/money';
+import { Bar, Rise } from '../ui/Motion';
+import { Change, ShiftCard } from '../ui/ShiftCard';
 import { Text } from '../ui/Text';
 
-const money = (n: number) => `$${Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
-const r1 = (n: number) => Math.round(n * 10) / 10;
-const wrap = (m: number) => ((m % 1440) + 1440) % 1440;
+type Span = 'week' | 'period' | 'month';
 const over = (r: RulePay) => r.lines.filter((l) => l.percent > 0).reduce((s, l) => s + l.hours, 0);
 
-export function Pay({ data, today, now, top, onChange, onPlus }: { data: Saved; today: string; now: Date; top: number; onChange: (next: Saved) => void; onPlus: () => void }) {
+export function Pay({ data, today, now, top, onChange, onDay, onPlus }: { data: Saved; today: string; now: Date; top: number; onChange: Change; onDay: (key: string) => void; onPlus: () => void }) {
   const c = useTheme();
   const plus = hasPlus(data);
-  // Without Plus the extras are kept but not counted, so nothing is lost when Plus is turned on.
-  const p = plus ? data.pay : { ...data.pay, nightPercent: 0, saturdayPercent: 0, sundayPercent: 0, holidayPercent: 0 };
-  const [weekOff, setWeekOff] = useState(0);
-  const [open, setOpen] = useState<string | null>(null);
-  const [typing, setTyping] = useState<number | null>(null);
+  const paid = plus ? data : withoutExtras(data);
+  const p = paid.pay;
+  const [span, setSpan] = useState<Span>('week');
+  const [off, setOff] = useState(0);
   const [stubOff, setStubOff] = useState(-1);
-  const minutes = now.getHours() * 60 + now.getMinutes();
-  const rules = rulesOf(p);
-  const opts = { rate: p.rate, weekStarts: 0 };
-  const logged = payPlan(data, today, false);
-  const withPlan = payPlan(data, today, true);
-  const run = (plan: typeof logged, a: string, b: string) => payByRules(plan, rules, opts, a, b);
-
-  const weekStart = addDays(today, -weekday(today) + weekOff * 7);
-  const weekEnd = addDays(weekStart, 6);
-  const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(weekStart, i));
-  const week = run(logged, weekStart, weekEnd), weekAll = run(withPlan, weekStart, weekEnd);
-  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
-  const mk = monthWeeks(y, m).flat().filter((k): k is string => !!k);
-  const month = run(logged, mk[0], mk[mk.length - 1]), monthAll = run(withPlan, mk[0], mk[mk.length - 1]);
-  const perDay = days.map((k) => run(logged, k, k));
-  const maxH = Math.max(12, ...perDay.map((r) => r.hours));
-
-  const setLog = (key: string, v: LogDay | null) => {
-    const log = { ...data.log };
-    if (v) log[key] = v; else delete log[key];
-    onChange({ ...data, log });
-  };
-  const setPay = (patch: Partial<PayNumbers>) => onChange({ ...data, pay: { ...data.pay, ...patch } });
-  const label = (key: string) => `${t.daysShort[weekday(key)]} ${Number(key.slice(8))}`;
+  const [sheet, setSheet] = useState<'numbers' | 'goal' | null>(null);
+  const rules = rulesOf(p), o = { rate: p.rate, weekStarts: 0 };
+  const logged = payPlan(paid, today, false), withPlan = payPlan(paid, today, true);
+  const plan = planOf(data);
+  const run = (plan: typeof logged, a: string, b: string) => payByRules(plan, rules, o, a, b);
   const mon = (key: string) => `${t.monthsShort[Number(key.slice(5, 7)) - 1]} ${Number(key.slice(8))}`;
-  const more = (r: RulePay, all: RulePay) => (all.gross !== null && r.gross !== null && all.gross - r.gross > 0.005 ? t.pay.planned(`+${money(all.gross - r.gross)}`) : '');
-  // A night shift clocked in yesterday stays on this card until clock-out.
-  const ck = clockKey(data.log, today);
-  const todayLog = data.log[ck];
+
+  let from: string, to: string, name: string;
+  if (span === 'week') { from = addDays(today, -weekday(today) + off * 7); to = addDays(from, 6); name = off === 0 ? t.pay.week : t.pay.weekOf(mon(from), mon(to)).toUpperCase(); }
+  else if (span === 'period') { const cur = periodAround(p, today), x = periodAround(p, addDays(cur.start, off * p.periodWeeks * 7)); from = x.start; to = x.end; name = off === 0 ? t.pay.periodNow : t.pay.weekOf(mon(from), mon(to)).toUpperCase(); }
+  else { const n = Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 1 + off; const ks = monthWeeks(Math.floor(n / 12), (n % 12) + 1).flat().filter((k): k is string => !!k); from = ks[0]; to = ks[ks.length - 1]; name = t.months[n % 12].toUpperCase(); }
+  const sum = run(logged, from, to), all = run(withPlan, from, to);
+  const still = sum.gross !== null && all.gross !== null ? all.gross - sum.gross : 0;
+  const days = Array.from({ length: dayNumber(to) - dayNumber(from) + 1 }, (_, i) => addDays(from, i));
+  const each = days.map((k) => run(logged, k, k)), coming = days.map((k, i) => Math.max(0, run(withPlan, k, k).hours - each[i].hours));
+  const tallest = Math.max(12, ...each.map((r, i) => r.hours + coming[i]));
+  const payday = paydayFrom(p, today);
+  const open = plus ? openShifts(paid, today).slice(0, 8) : [];
+  const goal = plus ? goalOf(paid, today) : null;
+  // Only days with something on them: a shift to look at, or a work day still to log.
+  const list = days.filter((k) => k <= today && (data.log[k] || data.tags[k] || dayOn(plan, k)?.kind === 'work')).reverse();
 
   // The pay-stub check: the last finished period by default, arrows to move.
   const cur = periodAround(p, today);
   const per = periodAround(p, addDays(cur.start, stubOff * p.periodWeeks * 7));
   const perRun = run(logged, per.start, per.end);
-  const curRun = run(logged, cur.start, cur.end), curAll = run(withPlan, cur.start, cur.end);
-  const payday = paydayFrom(p, today);
   const stub = data.stubs[per.start];
   const setStub = (patch: Partial<{ hours: number; gross: number }>) => onChange({ ...data, stubs: { ...data.stubs, [per.start]: { hours: stub?.hours ?? 0, gross: stub?.gross ?? 0, ...patch } } });
   let verdict = t.pay.typeStub, good = false;
@@ -81,217 +75,166 @@ export function Pay({ data, today, now, top, onChange, onPlus }: { data: Saved; 
     else verdict = t.pay.moneyOnly(money(dm));
   }
 
-  const dayEditor = (k: string, l: LogDay) => (
-    <View style={{ paddingBottom: space.s }}>
-      <TimeField label={t.pay.in} value={l.in} onChange={(v) => setLog(k, { ...l, in: v })} />
-      <TimeField label={t.pay.out} value={l.out ?? minutes} onChange={(v) => setLog(k, { ...l, out: v })} />
-      <Toggle label={t.pay.holiday} sub={t.pay.holidaySub} icon="flag" on={!!l.holiday} onChange={(on) => setLog(k, { ...l, holiday: on })} />
-      <View style={st.editEnd}>
-        <Link label={t.pay.remove} muted onPress={() => { setLog(k, null); setOpen(null); }} />
-        <Link label={t.pay.close} onPress={() => setOpen(null)} />
-      </View>
-    </View>
-  );
-
   return (
-    <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.l, paddingHorizontal: space.m, paddingBottom: size.navSpace, gap: space.m }}>
-      <Text maxFontSizeMultiplier={fontLimit.display} style={[st.title, { color: c.text }]}>{t.pay.title}</Text>
+    <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: size.maxContent, alignSelf: 'center', paddingTop: top + space.l, paddingBottom: size.navSpace, gap: space.m }}>
+      <View style={[st.pad, st.head]}>
+        <Text maxFontSizeMultiplier={fontLimit.display} style={[st.title, { color: c.text }]} accessibilityRole="header">{t.pay.title}</Text>
+        <GlassButton icon="edit" label={t.pay.mine} onPress={() => setSheet('numbers')} s={size.step} />
+      </View>
 
-      <Glass style={{ gap: space.m }}>
-        <View style={st.clockHead}>
-          <View style={{ flex: 1 }}>
-            <Text maxFontSizeMultiplier={fontLimit.display} style={[st.clockBig, { color: c.text }]}>
-              {!todayLog ? t.pay.notIn : todayLog.out === null ? t.pay.inSince(clock(todayLog.in).text) : t.pay.doneToday(clock(todayLog.in).text, clock(todayLog.out).text)}
-            </Text>
-            {todayLog && todayLog.out === null && <Text style={[st.small, { color: c.textSoft }]}>{t.pay.worked(wrap(minutes - todayLog.in))}</Text>}
-          </View>
-          <GlassButton icon="edit" label={todayLog ? t.pay.edit : t.pay.typeTime} on={typing !== null || open === ck}
-            onPress={() => { if (todayLog) setOpen(open === ck ? null : ck); else setTyping(typing === null ? minutes : null); }} />
-        </View>
-        {typing !== null && !todayLog && (
-          <View>
-            <Text style={[st.small, { color: c.textSoft }]}>{t.pay.forgot}</Text>
-            <TimeField label={t.pay.started} value={typing} onChange={setTyping} />
-            <View style={st.editEnd}>
-              <Link label={t.pay.cancel} muted onPress={() => setTyping(null)} />
-              <Link label={t.pay.save} onPress={() => { setLog(today, { in: typing, out: null }); setTyping(null); }} />
-            </View>
-          </View>
-        )}
-        {open === ck && todayLog && dayEditor(ck, todayLog)}
-        {!todayLog && typing === null && <GlassPill icon="login" label={t.pay.clockIn} right={clock(minutes).text} onPress={() => setLog(today, { in: minutes, out: null })} />}
-        {todayLog && todayLog.out === null && open !== ck && <GlassPill icon="logout" tone="blue" label={t.pay.clockOut} right={clock(minutes).text} onPress={() => setLog(ck, { ...todayLog, out: minutes })} />}
-      </Glass>
-
-      <Glass style={{ gap: space.xs }}>
-        <Caps>{weekOff === 0 ? t.pay.week : t.pay.weekOf(mon(weekStart), mon(weekEnd)).toUpperCase()}</Caps>
-        <Text maxFontSizeMultiplier={fontLimit.display} style={[st.big, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{week.gross !== null ? money(week.gross) : t.pay.hours(r1(week.hours))}</Text>
-        <Text style={[st.small, { color: c.textSoft }]}>{week.gross !== null ? `${t.pay.hours(r1(week.hours))} · ${t.pay.earned}` : t.pay.noRate}</Text>
-        {more(week, weekAll) !== '' && <Text style={[st.small, { color: c.green }]}>{more(week, weekAll)}</Text>}
-        <View style={[st.monthRow, { borderTopColor: c.line }]}>
-          <Text style={[st.monthLabel, { color: c.textSoft }]}>{t.pay.monthName(t.months[m - 1])}</Text>
-          <Text style={[st.monthNum, { color: c.text }]}>{month.gross !== null ? money(month.gross) : t.pay.hours(r1(month.hours))}</Text>
-        </View>
-        {more(month, monthAll) !== '' && <Text style={[st.small, { color: c.green, textAlign: 'right' }]}>{more(month, monthAll)}</Text>}
-      </Glass>
-
-      <Glass style={{ gap: space.xs }}>
-        <Caps>{t.pay.periodNow}</Caps>
-        <Text style={[st.weekText, { color: c.text }]}>{t.pay.weekOf(mon(cur.start), mon(cur.end))}</Text>
-        <Text style={[st.monthNum, { color: c.text }]}>{`${t.pay.hours(r1(curRun.hours))}${curRun.gross !== null ? `  ·  ${money(curRun.gross)}` : ''}`}</Text>
-        {more(curRun, curAll) !== '' && <Text style={[st.small, { color: c.green }]}>{more(curRun, curAll)}</Text>}
-        <View style={[st.payday, { borderTopColor: c.line }]}>
-          {payday ? (
-            <>
-              <Text style={[st.verdictTight, { color: c.text }]}>{t.pay.payday(`${t.daysShort[weekday(payday.day)]}, ${mon(payday.day)}`, payday.inDays)}</Text>
-              {payday.start !== cur.start && <Text style={[st.small, { color: c.textSoft }]}>{t.pay.paydayFor(t.pay.weekOf(mon(payday.start), mon(payday.end)))}</Text>}
-            </>
-          ) : <Text style={[st.small, { color: c.textSoft }]}>{t.pay.noPayday}</Text>}
-        </View>
-      </Glass>
-
-      <Glass style={{ gap: space.s }}>
-        <View style={st.weekNav}>
-          <GlassButton icon="left" label={t.pay.prevWeek} onPress={() => setWeekOff(weekOff - 1)} s={size.glassIcon} />
-          <Text style={[st.weekText, { color: c.text }]}>{t.pay.weekOf(mon(weekStart), mon(weekEnd))}</Text>
-          <GlassButton icon="right" label={t.pay.nextWeek} onPress={() => setWeekOff(Math.min(0, weekOff + 1))} s={size.glassIcon} />
-        </View>
-        <View style={st.legend}>
-          <Caps>{t.pay.chart}</Caps>
-          <View style={{ flex: 1 }} />
-          <View style={[st.key, { backgroundColor: c.blue }]} /><Text style={[st.small, { color: c.textSoft }]}>{t.pay.normal}</Text>
-          <View style={[st.key, { backgroundColor: c.green }]} /><Text style={[st.small, { color: c.textSoft }]}>{t.pay.over}</Text>
-        </View>
-        <View style={[st.chart, { borderBottomColor: c.line }]}>
-          {perDay.map((r, i) => {
-            const ot = over(r), norm = r.hours - ot;
-            return (
-              <View key={days[i]} style={st.col} accessibilityLabel={`${label(days[i])}: ${t.pay.hours(r1(r.hours))}${ot > 0 ? `, ${t.pay.overtime(r1(ot))}` : ''}`}>
-                {ot > 0 && <View style={[st.bar, st.barTop, { height: (ot / maxH) * size.chart, backgroundColor: c.green, marginBottom: 2 }]} />}
-                {norm > 0 && <View style={[st.bar, ot > 0 ? null : st.barTop, { height: (norm / maxH) * size.chart, backgroundColor: c.blue }]} />}
-              </View>
-            );
-          })}
-        </View>
-        <View style={st.letters}>{days.map((k) => <Text key={k} style={[st.letter, { color: k === today ? c.text : c.muted }]}>{t.daysLetter[weekday(k)]}</Text>)}</View>
-
-        {days.map((k, i) => {
-          const l = data.log[k], r = perDay[i], ot = over(r), future = k > today;
-          return (
-            <View key={k} style={[st.dayRow, { borderTopColor: c.line }]}>
-              <Pressable disabled={future} accessibilityRole="button" accessibilityLabel={label(k)} style={st.dayHead}
-                onPress={() => { if (!l) setLog(k, { in: data.shift.start, out: data.shift.end }); setOpen(open === k ? null : k); }}>
-                <Text style={[st.dayName, { color: k === today ? c.text : c.textSoft }]}>{label(k)}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={[st.dayTimes, { color: l ? c.text : c.muted }]}>
-                    {l ? (l.out === null ? t.pay.inSince(clock(l.in).text) : t.pay.doneToday(clock(l.in).text, clock(l.out).text)) : future ? '—' : t.pay.notLogged}
-                  </Text>
-                  {(r1(ot) > 0 || l?.holiday) && <Text style={[st.small, { color: c.green }]}>{[l?.holiday ? t.pay.holiday : '', r1(ot) > 0 ? t.pay.overtime(r1(ot)) : ''].filter(Boolean).join(' · ')}</Text>}
-                </View>
-                {r.hours > 0 && (
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={[st.dayMoney, { color: c.text }]}>{r.gross !== null ? money(r.gross) : t.pay.hours(r1(r.hours))}</Text>
-                    {r.gross !== null && <Text style={[st.small, { color: c.muted }]}>{t.pay.hours(r1(r.hours))}</Text>}
-                  </View>
-                )}
-              </Pressable>
-              {open === k && l && k !== ck && dayEditor(k, l)}
-            </View>
-          );
-        })}
-      </Glass>
-
-      {plus && (
-        <>
-      <Glass style={{ gap: space.s }}>
-        <View style={st.weekNav}>
-          <GlassButton icon="left" label={t.pay.prevPeriod} onPress={() => setStubOff(stubOff - 1)} s={size.glassIcon} />
-          <View style={{ alignItems: 'center' }}>
-            <Caps>{t.pay.stub}</Caps>
-            <Text style={[st.weekText, { color: c.text, marginTop: 4 }]}>{t.pay.weekOf(mon(per.start), mon(per.end))}</Text>
-          </View>
-          <GlassButton icon="right" label={t.pay.nextPeriod} onPress={() => setStubOff(Math.min(0, stubOff + 1))} s={size.glassIcon} />
-        </View>
-        <View style={[st.monthRow, { borderTopColor: c.line, marginTop: space.xs }]}>
-          <Text style={[st.monthLabel, { color: c.textSoft }]}>{t.pay.yourLog}</Text>
-          <Text style={[st.monthNum, { color: c.text }]}>{`${t.pay.hours(r1(perRun.hours))}${perRun.gross !== null ? `  ·  ${money(perRun.gross)}` : ''}`}</Text>
-        </View>
-        <Field label={t.pay.stubHours} value={stub?.hours ?? 0} onChange={(v) => setStub({ hours: v })} suffix="h" max={400} />
-        <Field label={t.pay.stubGross} value={stub?.gross ?? 0} onChange={(v) => setStub({ gross: v })} prefix="$" max={99999} />
-        <Text style={[st.verdict, { color: good ? c.green : c.text }]}>{verdict}</Text>
-      </Glass>
-
-        </>
+      {p.rate <= 0 && (
+        <View style={st.pad}><Glass style={{ gap: space.s }}><Text style={[st.body, { color: c.text }]}>{t.pay.mineEmpty}</Text><GlassPill icon="pay" label={t.pay.noRate.replace(' below', '')} onPress={() => setSheet('numbers')} /></Glass></View>
       )}
-      {!plus && (
+
+      {(p.rate > 0 || Object.keys(data.log).length > 0) && <View style={st.pad}>
         <Glass style={{ gap: space.s }}>
-          <Caps color={c.green}>{t.plus.locked}</Caps>
-          <Text style={[st.monthLabel, { color: c.text }]}>{t.plus.lockedSub}</Text>
-          <GlassPill icon="receipt" label={t.plus.see} onPress={onPlus} />
+          <Segment options={(['week', 'period', 'month'] as Span[]).map((x) => [x, t.pay.tabs[x]] as [Span, string])} value={span} onChange={(v) => { setSpan(v); setOff(0); }} />
+          <View style={st.nav}>
+            <GlassButton icon="left" label={t.pay.prevPeriod} onPress={() => setOff(off - 1)} s={size.glassIcon} />
+            <Caps>{name}</Caps>
+            <GlassButton icon="right" label={t.pay.nextPeriod} onPress={() => setOff(Math.min(0, off + 1))} s={size.glassIcon} />
+          </View>
+          <View style={{ alignItems: 'center' }}>
+            <Text maxFontSizeMultiplier={fontLimit.display} style={[st.big, { color: c.text }]} numberOfLines={1} adjustsFontSizeToFit>{sum.gross !== null ? money(sum.gross) : t.pay.hours(r1(sum.hours))}</Text>
+            <Text style={[st.small, { color: c.textSoft }]}>{sum.gross !== null ? `${t.pay.hours(r1(sum.hours))} · ${t.pay.earned}` : t.pay.noRate}</Text>
+            {still > 0.005 && <Text style={[st.small, { color: c.green, fontFamily: font.textBold }]}>{t.pay.planned(`+${money(still)}`)}</Text>}
+          </View>
+          <View style={[st.chart, { borderBottomColor: c.line }]} accessible accessibilityLabel={days.map((k, i) => (each[i].hours > 0 ? `${t.daysShort[weekday(k)]} ${Number(k.slice(8))}: ${t.pay.hours(r1(each[i].hours))}` : '')).filter(Boolean).join(', ')}>
+            {days.map((k, i) => {
+              const h = (n: number) => (n / tallest) * size.chart * 1.2, x = over(each[i]), w = { width: '100%' as const, maxWidth: size.chartBar };
+              return (
+                <View key={k} style={st.col}>
+                  {coming[i] > 0 && <View style={[w, { height: h(coming[i]), borderRadius: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.muted, opacity: 0.6 }]} />}
+                  {x > 0 && <View style={[w, { height: h(x), borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: c.green }]} />}
+                  {each[i].hours - x > 0 && <View style={[w, { height: h(each[i].hours - x), borderTopLeftRadius: x > 0 ? 0 : 4, borderTopRightRadius: x > 0 ? 0 : 4, backgroundColor: c.blue }]} />}
+                </View>
+              );
+            })}
+          </View>
+          {days.length <= 14 && <View style={{ flexDirection: 'row' }}>{days.map((k) => <Text key={k} maxFontSizeMultiplier={1} style={[st.letter, { color: k === today ? c.text : c.muted }]}>{t.daysLetter[weekday(k)]}</Text>)}</View>}
+          <View style={st.legend}>
+            <View style={[st.key, { backgroundColor: c.blue }]} /><Text style={[st.small, { color: c.textSoft }]}>{t.pay.normal}</Text>
+            <View style={[st.key, { backgroundColor: c.green }]} /><Text style={[st.small, { color: c.textSoft }]}>{t.pay.over}</Text>
+            <View style={[st.key, { borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.muted }]} /><Text style={[st.small, { color: c.textSoft }]}>{t.pay.plannedKey}</Text>
+          </View>
+          {payday
+            ? <Row icon="calendar" tint={c.green} label={t.notes.paydayTitle} sub={`${t.daysShort[weekday(payday.day)]}, ${mon(payday.day)} · ${t.pay.paydayFor(t.pay.weekOf(mon(payday.start), mon(payday.end)))}`} right={payday.inDays === 0 ? t.today.title : payday.inDays === 1 ? t.today.inDays(1) : t.today.days(payday.inDays)} onPress={() => setSheet('numbers')} />
+            : <Link label={t.pay.addPayday} onPress={() => setSheet('numbers')} />}
         </Glass>
+      </View>}
+
+      <View style={st.pad}><ShiftCard data={data} today={today} now={now} onChange={onChange} onDay={onDay} /></View>
+
+      {plus && p.rate > 0 && open.length > 0 && (
+        <Rise>
+          <View style={{ gap: space.s }}>
+            <View style={[st.pad, { gap: 2 }]}><View style={{ paddingHorizontal: space.s }}><Caps>{t.extra.caps}</Caps><Text style={[st.small, { color: c.textSoft }]}>{t.extra.sub}</Text></View></View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s, paddingHorizontal: space.m }}>
+              {open.map((x) => (
+                <Pressable key={x.key} onPress={() => { tick(); onDay(x.key); }} accessibilityRole="button" accessibilityLabel={`${t.days[weekday(x.key)]} ${mon(x.key)}, +${dollars(x.money)}`} style={({ pressed }) => [st.offer, { backgroundColor: c.card, borderColor: c.cardLine, opacity: pressed ? 0.7 : 1 }]}>
+                  <Text style={[st.small, { color: c.textSoft }]}>{`${t.daysShort[weekday(x.key)]} ${Number(x.key.slice(8))}`}</Text>
+                  <Text maxFontSizeMultiplier={fontLimit.display} style={[st.offerBig, { color: c.green }]}>{`+${dollars(x.money)}`}</Text>
+                  <Text style={[st.small, { color: c.muted }]}>{t.extra.week(t.pay.hours(r1(x.weekHours)))}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </Rise>
       )}
-      <Glass style={{ paddingVertical: space.m }}>
-        <Caps>{t.pay.mine}</Caps>
-        <Field label={t.pay.rate} value={p.rate} onChange={(v) => setPay({ rate: v })} prefix="$" max={1000} />
-        <Field label={t.pay.fixed} value={p.dayHours} onChange={(v) => setPay({ dayHours: v })} suffix="h" max={24} />
-        <Field label={t.pay.otExtra} value={p.dayPercent} onChange={(v) => setPay({ dayPercent: v })} suffix="%" max={500} />
-        <Field label={t.pay.weekHours} value={p.weekHours} onChange={(v) => setPay({ weekHours: v })} suffix="h" max={168} />
-        <Field label={t.pay.weekPercent} value={p.weekPercent} onChange={(v) => setPay({ weekPercent: v })} suffix="%" max={500} />
-        {plus && (
-          <>
-        <View style={{ marginTop: space.l }}><Caps>{t.pay.rules}</Caps></View>
-        <Field label={t.pay.nightPct} value={p.nightPercent} onChange={(v) => setPay({ nightPercent: v })} suffix="%" max={500} />
-        <TimeField label={t.pay.nightFrom} value={p.nightFrom} onChange={(v) => setPay({ nightFrom: v })} />
-        <TimeField label={t.pay.nightTo} value={p.nightTo} onChange={(v) => setPay({ nightTo: v })} />
-        <Field label={t.pay.saturday} value={p.saturdayPercent} onChange={(v) => setPay({ saturdayPercent: v })} suffix="%" max={500} />
-        <Field label={t.pay.sunday} value={p.sundayPercent} onChange={(v) => setPay({ sundayPercent: v })} suffix="%" max={500} />
-        <Field label={t.pay.holidayPct} value={p.holidayPercent} onChange={(v) => setPay({ holidayPercent: v })} suffix="%" max={500} />
-        <Text style={[st.small, { color: c.textSoft, marginTop: space.s }]}>{t.pay.highest}</Text>
-          </>
-        )}
-        <View style={{ marginTop: space.l, gap: space.s }}>
-          <Caps>{t.pay.period}</Caps>
-          <Segment options={[[1, t.pay.weekly], [2, t.pay.biweekly]]} value={p.periodWeeks} onChange={(v) => setPay({ periodWeeks: v as 1 | 2 })} />
-          {p.periodWeeks === 2 && <Link label={t.pay.movePeriod} onPress={() => setPay({ periodStart: addDays(p.periodStart, 7) })} />}
-          <Field label={t.pay.paydayAfter} value={p.paydayAfter} onChange={(v) => setPay({ paydayAfter: v })} suffix="days" decimals={false} max={31} />
-          <Text style={[st.small, { color: c.textSoft }]}>{t.pay.paydayHelp}</Text>
+
+      {plus && p.rate > 0 && (
+        <View style={st.pad}>
+          {data.goal && goal ? (
+            <Glass style={{ gap: space.s }}>
+              <View style={st.nav}><Caps>{t.goal.caps}</Caps><GlassButton icon="edit" label={t.goal.title} onPress={() => setSheet('goal')} s={size.glassIcon} /></View>
+              <Text maxFontSizeMultiplier={fontLimit.display} style={[st.goal, { color: c.text }]}>{data.goal.name}</Text>
+              <Bar part={goal.part} color={c.green} track={c.track} height={size.bar + 4} />
+              <View style={st.nav}><Text style={[st.small, { color: c.textSoft }]}>{t.goal.of(dollars(goal.saved), dollars(data.goal.amount))}</Text><Text style={[st.small, { color: c.green, fontFamily: font.textBold }]}>{goal.left <= 0 ? t.goal.reached : goal.shifts !== null ? t.goal.shifts(goal.shifts) : ''}</Text></View>
+              {goal.by && <Text style={[st.small, { color: c.textSoft }]}>{goal.by === today ? t.goal.byToday : t.goal.by(`${t.daysShort[weekday(goal.by)]}, ${mon(goal.by)}`)}</Text>}
+            </Glass>
+          ) : <Glass style={{ paddingVertical: space.xs }}><Row first icon="target" tint={c.green} label={t.goal.start} sub={t.goal.startSub} onPress={() => setSheet('goal')} /></Glass>}
         </View>
-        <Text style={[st.small, { color: c.muted, marginTop: space.m }]}>{t.pay.note}</Text>
-        {PURCHASES_LIVE && data.plus && <Text style={[st.small, { color: c.green, marginTop: space.s }]}>{t.plus.have}</Text>}
+      )}
+
+      {list.length > 0 && (
+        <View style={st.pad}>
+          <Glass style={{ paddingVertical: space.m }}>
+            <Caps>{t.pay.log}</Caps>
+            {list.map((k, i) => {
+              const l = data.log[k], r = each[days.indexOf(k)], x = r1(over(r));
+              const tags = [l?.holiday || data.tags[k] === 'holiday' ? t.pay.holiday : data.tags[k] ? t.day.tags[data.tags[k]] : '', x > 0 ? t.pay.overtime(x) : ''].filter(Boolean).join(' · ');
+              return (
+                <Pressable key={k} onPress={() => onDay(k)} accessibilityRole="button" style={({ pressed }) => [st.day, { borderTopColor: c.line, borderTopWidth: i ? 1 : 0, opacity: pressed ? 0.6 : 1 }]}>
+                  <Text style={[st.dayName, { color: k === today ? c.text : c.textSoft }]}>{`${t.daysShort[weekday(k)]} ${Number(k.slice(8))}`}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[st.times, { color: l ? c.text : c.muted }]}>{l ? (l.out === null ? t.pay.inSince(clock(l.in).text) : t.pay.doneToday(clock(l.in).text, clock(l.out).text)) : dayOn(plan, k)?.kind === 'work' ? t.pay.notLogged : '—'}</Text>
+                    {tags !== '' && <Text style={[st.small, { color: c.green }]}>{tags}</Text>}
+                  </View>
+                  {r.hours > 0 && <View style={{ alignItems: 'flex-end' }}><Text style={[st.dayMoney, { color: c.text }]}>{r.gross !== null ? money(r.gross) : t.pay.hours(r1(r.hours))}</Text>{r.gross !== null && <Text style={[st.small, { color: c.muted }]}>{t.pay.hours(r1(r.hours))}</Text>}</View>}
+                </Pressable>
+              );
+            })}
+          </Glass>
+        </View>
+      )}
+
+      {plus ? (
+        <View style={st.pad}>
+          <Glass style={{ gap: space.s }}>
+            <View style={st.nav}>
+              <GlassButton icon="left" label={t.pay.prevPeriod} onPress={() => setStubOff(stubOff - 1)} s={size.glassIcon} />
+              <View style={{ alignItems: 'center' }}><Caps>{t.pay.stub}</Caps><Text style={[st.body, { color: c.text }]}>{t.pay.weekOf(mon(per.start), mon(per.end))}</Text></View>
+              <GlassButton icon="right" label={t.pay.nextPeriod} onPress={() => setStubOff(Math.min(0, stubOff + 1))} s={size.glassIcon} />
+            </View>
+            <View style={[st.nav, { marginTop: space.s }]}><Text style={[st.small, { color: c.textSoft }]}>{t.pay.yourLog}</Text><Text style={[st.dayMoney, { color: c.text }]}>{`${t.pay.hours(r1(perRun.hours))}${perRun.gross !== null ? `  ·  ${money(perRun.gross)}` : ''}`}</Text></View>
+            <View>
+              <Field label={t.pay.stubHours} value={stub?.hours ?? 0} onChange={(v) => setStub({ hours: v })} suffix="h" max={400} />
+              <Field label={t.pay.stubGross} value={stub?.gross ?? 0} onChange={(v) => setStub({ gross: v })} prefix="$" max={99999} />
+            </View>
+            <Text style={[st.body, { color: good ? c.green : c.text }]}>{verdict}</Text>
+          </Glass>
+        </View>
+      ) : (
+        <View style={st.pad}>
+          <Glass style={{ gap: space.s }}>
+            <Caps color={c.green}>{t.plus.locked}</Caps>
+            <Text style={[st.body, { color: c.text }]}>{t.plus.lockedSub}</Text>
+            <GlassPill icon="receipt" label={t.plus.see} onPress={onPlus} />
+          </Glass>
+        </View>
+      )}
+
+      <View style={st.pad}>
+        <Glass style={{ paddingVertical: space.xs }}><Row first icon="edit" label={t.pay.mine.charAt(0) + t.pay.mine.slice(1).toLowerCase()} sub={p.rate > 0 ? t.pay.mineSub(money(p.rate)) : t.pay.mineEmpty} onPress={() => setSheet('numbers')} /></Glass>
+        <Text style={[st.small, { color: c.muted, padding: space.s }]}>{t.pay.note}</Text>
+        {PURCHASES_LIVE && data.plus && <Text style={[st.small, { color: c.green, paddingHorizontal: space.s }]}>{t.plus.have}</Text>}
         {PLUS_PREVIEW && <Link label={t.plus.see} onPress={onPlus} />}
-      </Glass>
-      <AdSlot />
+        <AdSlot />
+      </View>
+      {sheet === 'numbers' && <NumbersSheet data={data} today={today} onChange={onChange} onClose={() => setSheet(null)} onPlus={() => { setSheet(null); onPlus(); }} />}
+      {sheet === 'goal' && <GoalSheet data={data} today={today} onChange={onChange} onClose={() => setSheet(null)} />}
     </ScrollView>
   );
 }
 
-
 const st = StyleSheet.create({
-  title: { fontFamily: font.display, fontSize: type.title.size, letterSpacing: type.title.tracking, paddingHorizontal: space.s },
-  clockHead: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-  clockBig: { fontFamily: font.display, fontSize: type.big.size, letterSpacing: type.big.tracking },
-  big: { fontFamily: font.display, fontSize: type.hero.size - 6, lineHeight: type.hero.line - 4, letterSpacing: type.hero.tracking, marginTop: space.xs },
-  monthRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.s, alignItems: 'baseline', justifyContent: 'space-between', borderTopWidth: 1, marginTop: space.m, paddingTop: space.m },
-  monthLabel: { fontFamily: font.text, fontSize: type.body.size - 1 },
-  monthNum: { fontFamily: font.textHeavy, fontSize: type.body.size + 1 },
-  small: { fontFamily: font.text, fontSize: type.small.size, lineHeight: type.small.line },
-  payday: { borderTopWidth: 1, marginTop: space.s, paddingTop: space.s },
-  verdictTight: { fontFamily: font.textBold, fontSize: type.body.size, lineHeight: type.body.line },
-  verdict: { fontFamily: font.textBold, fontSize: type.body.size - 1, lineHeight: type.body.line, marginTop: space.s },
-  weekNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  weekText: { fontFamily: font.textBold, fontSize: type.body.size },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs, marginTop: space.s },
-  key: { width: 8, height: 8, borderRadius: 2, marginStart: space.xs },
-  chart: { height: size.chart + 4, flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1 },
-  col: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  bar: { width: size.chartBar },
-  barTop: { borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  letters: { flexDirection: 'row', marginBottom: space.xs },
+  pad: { paddingHorizontal: space.m },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { fontFamily: font.display, fontSize: type.hero.size - 8, lineHeight: type.hero.line - 6, letterSpacing: type.hero.tracking, paddingHorizontal: space.s },
+  nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s },
+  big: { fontFamily: font.display, fontSize: type.giant.size - 8, lineHeight: type.giant.line, letterSpacing: type.giant.tracking, fontVariant: ['tabular-nums'] },
+  small: { fontFamily: font.text, fontSize: type.small.size + 1, lineHeight: type.body.line - 2 },
+  body: { fontFamily: font.textBold, fontSize: type.body.size, lineHeight: type.body.line },
+  chart: { height: size.chart * 1.2 + 6, flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: 1, marginTop: space.s },
+  col: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 1.5, paddingHorizontal: 1.5 },
   letter: { flex: 1, textAlign: 'center', fontFamily: font.textBold, fontSize: type.small.size },
-  dayRow: { borderTopWidth: 1 },
-  dayHead: { flexDirection: 'row', alignItems: 'center', minHeight: size.tap + 10, gap: space.s },
-  dayName: { minWidth: 62, flexShrink: 0, fontFamily: font.textHeavy, fontSize: type.label.size },
-  dayTimes: { fontFamily: font.text, fontSize: type.label.size + 1 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space.xs },
+  key: { width: 9, height: 9, borderRadius: 2.5, marginStart: space.s },
+  offer: { minWidth: 112, borderRadius: radius.inner, borderWidth: 1, padding: space.m, gap: 2 },
+  offerBig: { fontFamily: font.display, fontSize: type.title.size, lineHeight: type.title.line, letterSpacing: type.title.tracking },
+  goal: { fontFamily: font.display, fontSize: type.big.size + 2, lineHeight: type.title.line },
+  day: { flexDirection: 'row', alignItems: 'center', minHeight: size.tap + 10, gap: space.s },
+  dayName: { minWidth: 56, flexShrink: 0, fontFamily: font.textHeavy, fontSize: type.label.size },
+  times: { fontFamily: font.text, fontSize: type.label.size + 1 },
   dayMoney: { fontFamily: font.textHeavy, fontSize: type.body.size },
-  editEnd: { flexDirection: 'row', justifyContent: 'space-between' },
 });

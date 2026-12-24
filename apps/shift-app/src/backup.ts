@@ -33,7 +33,7 @@ export async function saveBackup(d: Saved, now: Date = new Date()): Promise<void
   const file = new File(Paths.cache, name);
   if (file.exists) file.delete();
   file.create();
-  file.write(backupText(d, now));
+  await file.write(backupText(d, now)); // must be on disk before the share screen reads it
   await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: name });
 }
 

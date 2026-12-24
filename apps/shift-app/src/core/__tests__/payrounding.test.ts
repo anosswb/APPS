@@ -22,7 +22,7 @@ const logged: Plan = {
 const withPlan: Plan = { book: { ...logged.book, '2026-12-17': work(360, 1080), '2026-12-18': work(360, 1080) } };
 const pay = (p: Plan, a: string, b: string) => payByRules(p, rules, o, a, b).gross!;
 /** what is shown: whole cents */
-const cents = (n: number) => Math.round(n * 100);
+const cents = (n: number) => Math.round(Math.round(n * 1e4) / 100);
 
 test('the week and the pay period say the same "still planned" for the same days', () => {
   const week = pay(withPlan, '2026-12-13', '2026-12-19') - pay(logged, '2026-12-13', '2026-12-19');

@@ -3,7 +3,7 @@ jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn() }));
 import { planNotes } from '../../notify';
 import { FRESH, Saved } from '../../store';
 
-const base: Saved = { ...FRESH, remind: { lunch: true, twoLeft: true }, shift: { start: 6 * 60, end: 18 * 60 } };
+const base: Saved = { ...FRESH, remind: { ...FRESH.remind, lunch: true, twoLeft: true }, shift: { start: 6 * 60, end: 18 * 60 } };
 const hm = (d: Date) => `${d.getDate()} ${d.getHours()}:${`${d.getMinutes()}`.padStart(2, '0')}`;
 
 describe('work-day notes', () => {
@@ -24,7 +24,7 @@ describe('work-day notes', () => {
   });
 
   test('nothing when both switches are off, and nothing on rest days', () => {
-    expect(planNotes({ ...base, remind: { lunch: false, twoLeft: false }, book: { '2026-11-18': { kind: 'work', start: 0, end: 0 } } }, new Date(2026, 10, 18, 5))).toEqual([]);
+    expect(planNotes({ ...base, remind: FRESH.remind, book: { '2026-11-18': { kind: 'work', start: 0, end: 0 } } }, new Date(2026, 10, 18, 5))).toEqual([]);
     expect(planNotes({ ...base, book: { '2026-11-18': { kind: 'rest' } } }, new Date(2026, 10, 18, 5))).toEqual([]);
   });
 });
