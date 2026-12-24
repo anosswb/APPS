@@ -74,3 +74,16 @@ export function getHint(p: Puzzle, marks: ArrayLike<number>): Hint {
   }
   return { kind: 'solved' };
 }
+
+/** The help paid with tokens in a challenge: a mistake if there is one, otherwise the next tent that logic can reach. */
+export function tentHint(p: Puzzle, marks: ArrayLike<number>): Hint {
+  const first = getHint(p, marks);
+  if (first.kind === 'mistake' || first.kind === 'solved') return first;
+  const work = workMarks(p, marks);
+  for (let step = findStep(p, work); step; step = findStep(p, work)) {
+    if (step.mark === TENT) return { kind: 'reveal', cells: [step.cells[0]], mark: TENT };
+    for (const i of step.cells) work[i] = step.mark;
+  }
+  const left = p.solution.findIndex((tent, i) => tent && marks[i] !== TENT);
+  return { kind: 'reveal', cells: [left], mark: TENT };
+}

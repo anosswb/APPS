@@ -80,3 +80,13 @@ export function Stopwatch({ size, color, accent }: { size: number; color: string
     </Svg>
   );
 }
+
+/** A token: a round coin with a pine on it. */
+export function Token({ size, color, paper }: { size: number; color: string; paper: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M12 1.5a10.5 10.5 0 1 1 0 21a10.5 10.5 0 0 1 0-21z" fill={color} />
+      <Path d="M11.2 16.5h1.6V19h-1.6zM12 5l3.4 4.6h-1.5l3 3.7h-2l2.6 3.6h-11l2.6-3.6h-2l3-3.7H8.6z" fill={paper} />
+    </Svg>
+  );
+}

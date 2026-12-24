@@ -3,8 +3,9 @@ import { AppState, Pressable, ScrollView, StyleSheet, useWindowDimensions, View 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BOTTLE_DROPS, BOTTLE_MS } from '../config/money';
+import { HINT_COST, ROOM_COST, ROOM_DROPS, ROOM_MS } from '../game/career';
 import { INK_EXTRA, MAX_CONTINUES, raceExtraMs } from '../game/challenge';
-import { getHint, Hint, isSolved, visibleProblems } from '../game/hints';
+import { getHint, Hint, isSolved, tentHint, visibleProblems } from '../game/hints';
 import { pick, praiseFor } from '../game/praise';
 import { bestNews } from '../game/records';
 import { GRASS, Puzzle, TENT, UNKNOWN } from '../game/types';
@@ -36,6 +37,8 @@ interface Props {
   nextLabel?: string;
   /** a quiet line above the buttons once the puzzle is solved */
   afterLine?: string;
+  /** what the win earned, shown right under the praise (a postcard layer) */
+  reward?: React.ReactNode;
   /** a small notice under that line (the daily-reminder question) */
   afterExtra?: React.ReactNode;
   /** the player's best clean time for this grid size, before this puzzle */
@@ -52,12 +55,15 @@ interface Props {
   /** ink bottles the player holds; one gives a lost challenge more room without a video */
   bottles?: number;
   onBottle?: () => void;
+  /** tokens the player holds, spent on help inside a challenge */
+  tokens?: number;
+  onSpend?: (cost: number, what: 'hint' | 'room') => void;
   /** opens the bottle shop (iPhone, when buying works). The attempt waits, nothing is counted as lost */
   onShop?: () => void;
   /** a challenge attempt saved earlier: the ink used, the extra room, a lost state. Marks and time come in `initial` */
-  resume?: { used: number; extra: number; continues: number; failed: boolean; lossCounted: boolean };
+  resume?: { used: number; extra: number; continues: number; failed: boolean; lossCounted: boolean; tools?: number };
   /** keeps the challenge attempt on the phone at every change; null = nothing to keep (won, or started again) */
-  onKeepRun?: (run: { marks: number[]; ms: number; used: number; extra: number; continues: number; failed: boolean; lossCounted: boolean } | null) => void;
+  onKeepRun?: (run: { marks: number[]; ms: number; used: number; extra: number; continues: number; failed: boolean; lossCounted: boolean; tools: number } | null) => void;
   onKeep: (game: GameSave) => void;
   /** helped = solved only after extra time or ink (challenges) */
   onSolved: (ms: number, hints: number, helped: boolean) => void;
@@ -66,11 +72,13 @@ interface Props {
   /** for the anonymous numbers: which kind of hint was shown */
   onHint?: (kind: string, what?: string) => void;
   onNext?: () => void;
+  /** "Back to the front page" under a solved puzzle (defaults to onExit) */
+  onDone?: () => void;
   onExit: () => void;
   onRules: () => void;
 }
 
-export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLabel, afterLine, afterExtra, bestBefore, challenge, canContinue, onContinue, onRetry, onLost, bottles = 0, onBottle, onShop, resume, onKeepRun, onKeep, onSolved, onHint: reportHint, onStuck, onNext, onExit, onRules }: Props) {
+export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLabel, afterLine, reward, afterExtra, bestBefore, challenge, canContinue, onContinue, onRetry, onLost, bottles = 0, onBottle, tokens = 0, onSpend, onShop, resume, onKeepRun, onKeep, onSolved, onHint: reportHint, onStuck, onNext, onDone, onExit, onRules }: Props) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -128,6 +136,8 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
   const [failed, setFailed] = useState(resume?.failed ?? false);
   const [extra, setExtra] = useState(resume?.extra ?? 0); // ms or drops added by "keep playing"
   const [continues, setContinues] = useState(resume?.continues ?? 0);
+  const [tools, setTools] = useState(resume?.tools ?? 0); // times tokens were spent
+  const helped = continues > 0 || tools > 0;
   const [used, setUsed] = useState(resume?.used ?? 0); // drops of ink used
   const [leftMs, setLeftMs] = useState(challenge?.kind === 'race' ? challenge.room : 0);
   const [busy, setBusy] = useState(false);
@@ -168,9 +178,9 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
   keepRun.current = () => {
     if (!challenge || !onKeepRun) return;
     if (solved || startedAgain.current) onKeepRun(null);
-    else onKeepRun({ marks, ms: elapsed(), used, extra, continues, failed, lossCounted: lostTold.current });
+    else onKeepRun({ marks, ms: elapsed(), used, extra, continues, failed, lossCounted: lostTold.current, tools });
   };
-  useEffect(() => keepRun.current(), [marks, used, extra, continues, failed, solved]);
+  useEffect(() => keepRun.current(), [marks, used, extra, continues, failed, solved, tools]);
   // Going to the shop is not giving up: the attempt waits there, and nothing is counted as lost.
   const toShop = useRef(false);
   useEffect(
@@ -220,7 +230,7 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
 
   // Personal best: compared with the best time the player had when this puzzle was opened.
   const bestAtStart = useRef(bestBefore);
-  const news = freshWin.current && challenge?.kind !== 'ink' && !(challenge && continues > 0) ? bestNews(bestAtStart.current, finalMs, hints) : null;
+  const news = freshWin.current && challenge?.kind !== 'ink' && !(challenge && helped) ? bestNews(bestAtStart.current, finalMs, hints) : null;
   const bestLine =
     news === 'first'
       ? t.records.first(puzzle.n, clock(finalMs))
@@ -240,7 +250,7 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
       hints,
       bestBefore: bestAtStart.current,
       challenge: challenge
-        ? { kind: challenge.kind, room, left: challenge.kind === 'ink' ? inkLeft : Math.max(0, room - finalMs), helped: continues > 0 }
+        ? { kind: challenge.kind, room, left: challenge.kind === 'ink' ? inkLeft : Math.max(0, room - finalMs), helped }
         : undefined,
     });
     const line = pick<string | ((mark: string) => string)>(t.praise.lines[p.kind], puzzle.id);
@@ -263,10 +273,10 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
         setHint(null);
         haptic.stamp();
         sound.win();
-        onSolved(ms, hintCount, continues > 0);
+        onSolved(ms, hintCount, helped);
       }
     },
-    [continues, elapsed, onKeep, onSolved, puzzle, solved],
+    [elapsed, helped, onKeep, onSolved, puzzle, solved],
   );
 
   const onStrokeStart = useCallback(
@@ -340,8 +350,49 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
     setUndo((u) => [...u.slice(-199), marks]);
     setHint(null);
     sound.tick();
+    if (challenge?.kind === 'ink') {
+      // A tent pitched by a hint uses a drop, like any other tent.
+      const drops = next.filter((m, i) => m === TENT && marks[i] !== TENT).length;
+      setUsed(used + drops);
+      if (drops && used + drops >= room && !isSolved(puzzle, next)) setFailed(true);
+    }
     commit(next, hints);
-  }, [commit, hint, hints, marks]);
+  }, [challenge?.kind, commit, hint, hints, marks, puzzle, room, used]);
+
+  // Help paid with tokens, in the challenges only (hints stay free everywhere else).
+  const buyHint = () => {
+    if (!onSpend || tokens < HINT_COST || hint) return;
+    onSpend(HINT_COST, 'hint');
+    setTools((n) => n + 1);
+    const h = tentHint(puzzle, marks);
+    setHint(h);
+    reportHint?.(h.kind, h.kind === 'mistake' ? h.reason : undefined);
+  };
+  const buyRoom = () => {
+    if (!onSpend || !challenge || tokens < ROOM_COST) return;
+    onSpend(ROOM_COST, 'room');
+    setTools((n) => n + 1);
+    setExtra((e) => e + (challenge.kind === 'race' ? ROOM_MS : ROOM_DROPS));
+  };
+
+  // A tap on a number whose line already has all its tents fills the rest of that line with grass.
+  const onLine = useCallback(
+    (kind: 'row' | 'col', index: number) => {
+      if (solved || failed) return;
+      const cells = Array.from({ length: puzzle.n }, (_, k) => (kind === 'row' ? index * puzzle.n + k : k * puzzle.n + index));
+      const have = cells.filter((i) => marks[i] === TENT).length;
+      const open = cells.filter((i) => !puzzle.trees[i] && marks[i] === UNKNOWN);
+      if (have !== (kind === 'row' ? puzzle.rows[index] : puzzle.cols[index]) || !open.length) return;
+      const next = marks.slice();
+      for (const i of open) next[i] = GRASS;
+      setUndo((u) => [...u.slice(-199), marks]);
+      setHint(null);
+      haptic.mark();
+      sound.tick();
+      commit(next, hints);
+    },
+    [commit, failed, hints, marks, puzzle, solved],
+  );
 
   const problems = useMemo(() => visibleProblems(puzzle, marks), [puzzle, marks]);
   const focus = hint?.kind === 'step' ? hint.step.cells : hint?.kind === 'reveal' || hint?.kind === 'mistake' ? hint.cells : undefined;
@@ -360,6 +411,13 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
   const [viewHeight, setViewHeight] = useState(0);
   const [pageHeight, setPageHeight] = useState(0);
   const overflows = pageHeight > viewHeight + 1;
+  // After a win the page moves, so the reward is on screen when it happens.
+  const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (!solved || !freshWin.current || !reward) return;
+    const timer = setTimeout(() => page.current?.scrollToEnd({ animated: true }), 800);
+    return () => clearTimeout(timer);
+  }, [solved]); // eslint-disable-line react-hooks/exhaustive-deps
   const empty = !marks.some((m) => m === GRASS || m === TENT);
 
   const tentsWanted = useMemo(() => puzzle.solution.filter(Boolean).length, [puzzle]);
@@ -368,15 +426,16 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
   return (
     <View style={[styles.screen, { backgroundColor: c.bg }]}>
       <ScrollView
+        ref={page}
         style={styles.screen}
-        contentContainerStyle={[styles.page, { paddingHorizontal: margin, paddingTop: insets.top + space.s, paddingBottom: space.xl + (solved || failed ? insets.bottom : 0) }]}
+        contentContainerStyle={[styles.page, { paddingHorizontal: margin, paddingTop: insets.top + space.s, paddingBottom: space.xl + (failed ? insets.bottom : 0) }]}
         scrollEnabled={solved || failed || !!hint || overflows}
         onLayout={(e) => setViewHeight(e.nativeEvent.layout.height)}
         onContentSizeChange={(_, height) => setPageHeight(height - space.xl)}
       >
         <View style={[styles.column, { width: boardWidth }]}>
           <View style={styles.bar}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t.game.back} onPress={onExit} hitSlop={8} style={styles.back}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t.game.back} onPress={solved ? (onDone ?? onExit) : onExit} hitSlop={8} style={styles.back}>
               <Chevron size={20} color={c.text} />
               <Type variant="label">{t.game.back}</Type>
             </Pressable>
@@ -417,6 +476,7 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
               overLines={problems.over}
               onStrokeStart={onStrokeStart}
               onStrokeMove={onStrokeMove}
+              onLine={onLine}
             />
             {solved ? (
               <View style={styles.stampOver} pointerEvents="none">
@@ -439,6 +499,7 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
                     ? t.challenge.won.ink(inkLeft)
                     : t.game.solvedLine(clock(finalMs), hints)}
               </Type>
+              {reward}
               {bestLine ? (
                 <Type tone={news === 'new' ? 'accent' : 'muted'} style={[styles.center, styles.afterBtn]}>
                   {bestLine}
@@ -450,8 +511,6 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
                 </Type>
               ) : null}
               {afterExtra}
-              {onNext ? <Btn label={nextLabel ?? t.game.next} onPress={onNext} style={styles.afterBtn} /> : null}
-              <Btn label={t.game.home} kind="outline" onPress={onExit} style={styles.afterBtn} />
             </View>
           ) : failed && challenge ? (
             <View style={styles.after} accessibilityLiveRegion="polite">
@@ -504,11 +563,36 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
         </View>
       </ScrollView>
 
-      {solved || failed ? null : (
+      {solved ? (
         <View style={[styles.dock, { borderTopColor: c.rule, backgroundColor: c.bg, paddingBottom: insets.bottom + space.m }]}>
+          <View style={[styles.tools, { width: boardWidth }]}>
+            {onNext ? <Btn label={nextLabel ?? t.game.next} onPress={onNext} style={styles.tool} /> : <Btn label={t.game.home} onPress={onDone ?? onExit} style={styles.tool} />}
+          </View>
+        </View>
+      ) : failed ? null : (
+        <View style={[styles.dock, { borderTopColor: c.rule, backgroundColor: c.bg, paddingBottom: insets.bottom + space.m }]}>
+          {challenge && onSpend ? (
+            <Type variant="label" tone="muted" style={[styles.tokens, { width: boardWidth }]}>
+              {t.career.tokens(tokens)}
+            </Type>
+          ) : null}
           <View style={[styles.tools, { width: boardWidth }]}>
             <Btn label={t.game.undo} kind="outline" onPress={onUndo} disabled={!undo.length} style={styles.tool} />
             {challenge ? null : <Btn label={stuck ? t.game.hintNudge : t.game.hint} kind={stuck ? 'ink' : 'outline'} onPress={onHint} style={styles.tool} />}
+            {challenge && onSpend ? (
+              <>
+                <Btn label={t.game.hint} cost={HINT_COST} spoken={t.career.buyHint(HINT_COST)} kind="outline" onPress={buyHint} disabled={tokens < HINT_COST || !!hint} style={styles.tool} />
+                <Btn
+                  label={challenge.kind === 'race' ? t.career.time(ROOM_MS / 1000) : t.career.ink(ROOM_DROPS)}
+                  cost={ROOM_COST}
+                  spoken={challenge.kind === 'race' ? t.career.buyTime(ROOM_MS / 1000, ROOM_COST) : t.career.buyInk(ROOM_DROPS, ROOM_COST)}
+                  kind="outline"
+                  onPress={buyRoom}
+                  disabled={tokens < ROOM_COST}
+                  style={styles.tool}
+                />
+              </>
+            ) : null}
           </View>
         </View>
       )}
@@ -518,8 +602,8 @@ export function Game({ puzzle, title, initial, alreadySolved, showLegend, nextLa
 
 /** Height of the back bar, title, size line and the Undo/Hint bar together (measured in the web build). */
 const CHROME_HEIGHT = 236;
-/** Height of the ink or clock gauge in a challenge. */
-const GAUGE_HEIGHT = 72;
+/** Height of the ink or clock gauge and the token line in a challenge. */
+const GAUGE_HEIGHT = 96;
 /** How much of that height is words, and so grows with the phone's text size. */
 const CHROME_TEXT_SHARE = 0.6;
 /** Phones narrower than this are "narrow". */
@@ -539,7 +623,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   dock: { alignItems: 'center', paddingTop: space.m, paddingHorizontal: space.l, borderTopWidth: hairline },
   tools: { flexDirection: 'row', gap: space.m, maxWidth: 520 },
-  tool: { flex: 1 },
+  tool: { flex: 1, paddingHorizontal: space.xs },
+  tokens: { marginBottom: space.s },
   note: { marginTop: space.l },
   noteText: { marginTop: space.m },
   noteActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.s, marginVertical: space.xs },

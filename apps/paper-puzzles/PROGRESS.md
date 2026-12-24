@@ -79,7 +79,14 @@ Seen working on his phone: the app opens and does not close, touch and play ("I 
 - **Store build:** ran with a throwaway key (run 51458208056). No microphone, overlay or storage permission in it. Unshrunk code is about 35 MB.
 
 
+## Done (24 Dec 2026): the big upgrade
+- Hidden algorithm (`src/game/flow.ts`), postcards and album, tokens, three assignments a day, job titles, days in a row.
+- New front page: one picture, one Play button. "Next" always on screen after a win. Tap a finished number to fill its line. Tents land with a small press.
+- Ads: none before 20 levels, then one per 5 games; two new optional videos for a bottle. Continue-by-video on an empty pot is the main button on Android when the player has no bottle.
+- Save format 11. 126 tests green. Seen in a browser at 360 and 390 wide, day and night, normal and large text. Store pictures and text redone.
+
 ## Not checked
+- **Everything from 24 Dec on a real phone:** speed of the postcard drawing, the tent animation, token prices (too cheap? too dear?), how it feels to lose twice.
 - **On a real phone:** the daily reminder (does the note come, how late, does a tap open today's puzzle; steps in `docs/builds.md`) · the ink bottles and the foldable layout · TalkBack · large text (only imitated in a browser) · a real small phone · a real foldable or tablet.
 - **Signed store build:** the workflow has only run with a throwaway key. Play Console has never seen a file from it.
 - **On iPhone:** nothing has run. No iPhone build exists, and there is no iPhone build workflow yet (needs the Apple account).

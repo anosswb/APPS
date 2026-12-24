@@ -19,7 +19,9 @@ export const EVENTS = {
   reminder_open: [],
   stuck_nudge: ['kind', 'size', 'grade'],
   challenge_start: ['kind', 'level', 'size', 'grade', 'room'],
-  challenge_end: ['kind', 'result', 'level', 'size', 'grade', 'seconds', 'closeness', 'helped'],
+  challenge_end: ['kind', 'result', 'level', 'size', 'grade', 'seconds', 'closeness', 'helped', 'ease'],
+  bottle_video: ['from', 'result'],
+  token_spent: ['kind', 'what'],
 } as const;
 
 export type EventName = keyof typeof EVENTS;
@@ -37,6 +39,7 @@ const WORDS = new Set([
   'system', 'light', 'dark', 'on', 'off',
   'reminder', 'morning', 'noon', 'evening', 'yes', 'no', 'blocked',
   'race', 'ink', 'won', 'lost',
+  'double', 'desk', 'hint', 'room',
 ]);
 
 export type Props = Record<string, string | number | boolean | undefined>;

@@ -20,11 +20,15 @@ export type ChallengeKind = 'race' | 'ink';
 
 export interface RaceState {
   level: number;
+  /** losses in a row on this level */
+  fails?: number;
   /** time allowed = usual time × factor */
   factor: number;
 }
 export interface InkState {
   level: number;
+  /** losses in a row on this level */
+  fails?: number;
   /** drops of ink beyond the number of tents: the "N" */
   slack: number;
 }
@@ -40,6 +44,8 @@ export interface ChallengeSave {
  */
 export interface ChallengeRun {
   level: number;
+  /** which version of the level's puzzle this attempt is on */
+  ease?: number;
   room: number;
   marks: number[];
   /** time spent on this attempt, counted only while it was open */
@@ -52,25 +58,33 @@ export interface ChallengeRun {
   failed: boolean;
   /** the loss was already counted (it is counted once, when the player leaves or tries again) */
   lossCounted: boolean;
+  /** times tokens were spent on this attempt */
+  tools?: number;
 }
 
 export const RACE = { start: 3, min: 1, max: 4, win: 0.92, loss: 1.2 } as const;
 export const INK = { start: 4, min: 1, max: 6, win: -1, loss: 2 } as const;
 
 export function freshChallenges(): ChallengeSave {
-  return { race: { level: 1, factor: RACE.start }, ink: { level: 1, slack: INK.start } };
+  return { race: { level: 1, fails: 0, factor: RACE.start }, ink: { level: 1, fails: 0, slack: INK.start } };
 }
 
 /** Challenge puzzles grow like the book does, with their own puzzles. */
-export function challengeSpec(level: number): { n: number; grade: Grade } {
-  const { n, grade } = bookSpec(level);
+export function challengeSpec(level: number, ease = 0): { n: number; grade: Grade } {
+  const spec = bookSpec(level);
+  let { n, grade } = spec;
+  if (ease >= 1) grade = grade === 'hard' ? 'medium' : 'easy';
+  if (ease >= 2) n = Math.max(5, n - 1);
+  if (ease <= -1) grade = grade === 'easy' ? 'medium' : 'hard';
   return { n, grade };
 }
 
-export function challengePuzzle(kind: ChallengeKind, level: number): Puzzle {
-  const spec = challengeSpec(level);
-  const p = generate(spec.n, hashString(`${kind}-${level}`), spec.grade);
-  return { ...p, id: `${kind}-${level}` };
+/** `ease` picks a gentler or tougher puzzle for this level (flow.ts). 0 is the level as written. */
+export function challengePuzzle(kind: ChallengeKind, level: number, ease = 0): Puzzle {
+  const spec = challengeSpec(level, ease);
+  const name = ease ? `${kind}-${level}-${ease}` : `${kind}-${level}`;
+  const p = generate(spec.n, hashString(name), spec.grade);
+  return { ...p, id: name };
 }
 
 /** The clock for a race, rounded to five seconds, never under half a minute. */
@@ -90,13 +104,13 @@ const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x
  * but the clock is not tightened for it.
  */
 export function afterRace(state: RaceState, won: boolean, helped = false): RaceState {
-  if (won) return { level: state.level + 1, factor: helped ? state.factor : clamp(state.factor * RACE.win, RACE.min, RACE.max) };
-  return { level: state.level, factor: clamp(state.factor * RACE.loss, RACE.min, RACE.max) };
+  if (won) return { level: state.level + 1, fails: 0, factor: helped ? state.factor : clamp(state.factor * RACE.win, RACE.min, RACE.max) };
+  return { level: state.level, fails: (state.fails ?? 0) + 1, factor: clamp(state.factor * RACE.loss, RACE.min, RACE.max) };
 }
 
 export function afterInk(state: InkState, won: boolean, helped = false): InkState {
-  if (won) return { level: state.level + 1, slack: helped ? state.slack : clamp(state.slack + INK.win, INK.min, INK.max) };
-  return { level: state.level, slack: clamp(state.slack + INK.loss, INK.min, INK.max) };
+  if (won) return { level: state.level + 1, fails: 0, slack: helped ? state.slack : clamp(state.slack + INK.win, INK.min, INK.max) };
+  return { level: state.level, fails: (state.fails ?? 0) + 1, slack: clamp(state.slack + INK.loss, INK.min, INK.max) };
 }
 
 /** What one "keep playing" gives. */

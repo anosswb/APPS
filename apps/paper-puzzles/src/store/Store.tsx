@@ -3,8 +3,10 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 
 import { SAVE_KEY } from '../config/app';
 import { bookSpec, nextPace } from '../game/book';
+import { deskAfterSolve, deskFor, rankOf, runAfterSolve, Solved, today, tokensFor, totalSolved } from '../game/career';
 import { afterInk, afterRace, ChallengeKind, ChallengeRun } from '../game/challenge';
 import { dailySpec } from '../game/daily';
+import { CARD_TOKENS, finishesCard } from '../game/postcards';
 import { recordChallenge, recordSolve } from '../game/records';
 import { ReminderState } from '../reminder/plan';
 import { ThemeChoice } from '../theme/ThemeContext';
@@ -26,11 +28,31 @@ interface StoreApi {
   setStatsOn: (on: boolean) => void;
   setReminder: (change: Partial<ReminderState>) => void;
   /** a challenge attempt ended. helped = won only after extra time or ink */
-  finishChallenge: (kind: ChallengeKind, won: boolean, helped: boolean, raceSolve?: { n: number; ms: number }) => void;
+  finishChallenge: (kind: ChallengeKind, won: boolean, helped: boolean, n: number, raceMs?: number) => void;
   /** keep (or with null, clear) the challenge attempt in progress */
   keepRun: (kind: ChallengeKind, run: ChallengeRun | null) => void;
   /** add bought bottles, or spend one (-1) */
   changeBottles: (by: number) => void;
+  /** pay for help inside a challenge */
+  spendTokens: (n: number) => void;
+  /** a bottle for watching a video: 'double' the assignments' pay, or one from the front page */
+  videoBottle: (from: 'double' | 'desk') => void;
+}
+
+/** What every solved puzzle counts toward: days in a row and today's assignments (a bottle when all three are done). */
+function credit(before: Save, s: Save, solve: Solved & { n: number; helped: boolean; bonus?: number }): Save {
+  const day = today();
+  const { desk, reward } = deskAfterSolve(s.desk, day, solve);
+  // one bottle for the three assignments, and one for a new job title
+  const promoted = rankOf(totalSolved(s)).index > rankOf(totalSolved(before)).index;
+  const tokens = tokensFor(solve.n, solve.helped) + (solve.bonus ?? 0);
+  return {
+    ...s,
+    desk: { ...desk, last: { tokens, promoted } },
+    run: runAfterSolve(s.run, day),
+    bottles: s.bottles + (reward ? 1 : 0) + (promoted ? 1 : 0),
+    tokens: s.tokens + tokens,
+  };
 }
 
 const Ctx = createContext<StoreApi | null>(null);
@@ -77,7 +99,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const finishDaily = useCallback((key: string, ms: number, hints: number) => {
     setSave((s) => {
       if (s.daily[key]) return s;
-      return { ...s, daily: { ...s.daily, [key]: { ms, hints } }, records: recordSolve(s.records, dailySpec(key).n, ms, hints) };
+      return credit(s, { ...s, daily: { ...s.daily, [key]: { ms, hints } }, records: recordSolve(s.records, dailySpec(key).n, ms, hints) }, { mode: key === today() ? 'daily' : 'past', hints, n: dailySpec(key).n, helped: hints > 0 });
     });
   }, []);
 
@@ -85,7 +107,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSave((s) => {
       const games = { ...s.games };
       delete games[id];
-      return {
+      return credit(s, {
         ...s,
         games,
         records: recordSolve(s.records, bookSpec(s.book.level, s.book.relief).n, ms, hints),
@@ -94,7 +116,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           solved: s.book.solved + 1,
           ...nextPace({ relief: s.book.relief, fast: s.book.fast }, bookSpec(s.book.level, s.book.relief), hints, ms),
         },
-      };
+      }, { mode: 'book', hints, n: bookSpec(s.book.level, s.book.relief).n, helped: hints > 0 });
     });
   }, []);
 
@@ -130,16 +152,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSave((s) => ({ ...s, reminder: { ...s.reminder, ...change } }));
   }, []);
 
-  const finishChallenge = useCallback((kind: ChallengeKind, won: boolean, helped: boolean, raceSolve?: { n: number; ms: number }) => {
-    setSave((s) => ({
-      ...s,
-      // a race won without extra time also counts for the best-time list
-      records: recordChallenge(raceSolve && !helped ? recordSolve(s.records, raceSolve.n, raceSolve.ms, 0) : s.records, kind, won, helped),
-      challenge:
-        kind === 'race'
-          ? { ...s.challenge, race: afterRace(s.challenge.race, won, helped) }
-          : { ...s.challenge, ink: afterInk(s.challenge.ink, won, helped) },
-    }));
+  const finishChallenge = useCallback((kind: ChallengeKind, won: boolean, helped: boolean, n: number, raceMs?: number) => {
+    setSave((s) => {
+      const next: Save = {
+        ...s,
+        // a race won without extra time also counts for the best-time list
+        records: recordChallenge(raceMs !== undefined && !helped ? recordSolve(s.records, n, raceMs, 0) : s.records, kind, won, helped),
+        challenge:
+          kind === 'race'
+            ? { ...s.challenge, race: afterRace(s.challenge.race, won, helped) }
+            : { ...s.challenge, ink: afterInk(s.challenge.ink, won, helped) },
+      };
+      return won ? credit(s, next, { mode: kind, hints: 0, n, helped, bonus: kind === 'ink' && finishesCard(s.challenge.ink.level) ? CARD_TOKENS : 0 }) : next;
+    });
   }, []);
 
   const keepRun = useCallback((kind: ChallengeKind, run: ChallengeRun | null) => {
@@ -155,12 +180,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSave((s) => ({ ...s, bottles: Math.max(0, s.bottles + by) }));
   }, []);
 
+  const spendTokens = useCallback((n: number) => {
+    setSave((s) => ({ ...s, tokens: Math.max(0, s.tokens - n) }));
+  }, []);
+
+  const videoBottle = useCallback((from: 'double' | 'desk') => {
+    setSave((s) => {
+      const desk = deskFor(s.desk, today());
+      if (from === 'double' && (!desk.paid || desk.doubled)) return s;
+      return { ...s, bottles: s.bottles + 1, desk: from === 'double' ? { ...desk, doubled: true } : { ...desk, videos: desk.videos + 1 } };
+    });
+  }, []);
+
   const markAdShown = useCallback((now: number) => {
     setSave((s) => ({ ...s, money: { ...s.money, lastAdAt: now } }));
   }, []);
 
   return (
-    <Ctx.Provider value={{ save, ready, keepGame, finishDaily, finishBook, setTheme, setHapticsOn, setSoundOn, setSeenRules, unlockDay, setFullEdition, markAdShown, setStatsOn, setReminder, finishChallenge, keepRun, changeBottles }}>{children}</Ctx.Provider>
+    <Ctx.Provider value={{ save, ready, keepGame, finishDaily, finishBook, setTheme, setHapticsOn, setSoundOn, setSeenRules, unlockDay, setFullEdition, markAdShown, setStatsOn, setReminder, finishChallenge, keepRun, changeBottles, spendTokens, videoBottle }}>{children}</Ctx.Provider>
   );
 }
 
