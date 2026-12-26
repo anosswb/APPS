@@ -44,19 +44,19 @@ Same stack as `apps/pickleball`: Expo SDK 58, React Native 0.88, React 19, TypeS
 - No emoji as icons. One icon set.
 - Every screen: first time, empty, loading, error, offline, success. Light and dark (or one mode, chosen in docs/world.md). Small and large phones. Largest font size. Reduce Motion.
 - Tap targets 44 pt or more. `accessibilityLabel` on every icon button.
-- No medical, money or "guaranteed" claims. No guilt words. No competitor or brand names anywhere.
+- No medical, money or "guaranteed" claims. No guilt words. No competitor app names. Store names appear only to say whose price it is.
 - Rating prompt: system prompt only, after a clear success, never in the first session, once per version.
 - Notifications: local, at most one a day, asked after the first success, with an off switch.
 - Analytics: anonymous, closed event list, never typed text, one switch off.
 - Only art, sound, fonts and code we may sell. Log each in `RIGHTS.md` or `THIRD_PARTY.md`.
 - No silent `catch`. Timers use end time, not ticks.
-- Ask before: `git push`, any build that leaves the computer, any spending, deleting a feature.
+- Git, pull requests and test builds follow the root `CLAUDE.md`. Ask before any spending, a store submission, or deleting a feature.
 
 ## How to work
 - Plan in `PROGRESS.md` first for anything bigger than an hour.
 - Game logic and rules are pure functions with tests, built before the UI.
 - One screen fully finished (all states, screenshot, `/slop-check`) before the next.
-- After each block: type check, lint, tests, run the app, screenshot. Then 3–5 lines to Anass with what to try on his phone.
+- A block is done when it types, its tests pass, and you have seen the changed screen at phone size. Then tell Anass what changed and what to try on his phone, with a screenshot.
 - Say what you could not check (haptics, sound, real gestures) and give the 30-second phone test.
 - Log choices in `DECISIONS.md`. End sessions with `/wrap-up`.
 - Mechanical work (tests, checks, search) goes to a cheaper model or a subagent.

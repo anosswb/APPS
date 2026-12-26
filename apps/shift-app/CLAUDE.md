@@ -8,7 +8,7 @@ Users in the United States, in American English: US spelling, dollars, 12-hour c
 ## One line
 Americans on rotating and 12-hour shifts, blue collar first, see every shift, their hours for the pay period and the days to payday in one look, without an app that loses their schedule. **The special thing:** the only shift calendar made by a 12-hour shift worker, for people who work with their hands.
 
-**Where it is (14 Nov 2026, evening):** the look is decided (`docs/world.md`, "Daybreak") and the first real screens exist: Today, Calendar, My day; Pay is a note. The rules in `src/core/` are real and tested. Test builds: `docs/builds.md`. The research is in `research/ideas/shift-app*.md` at the repo root.
+**Where it is:** see `PROGRESS.md`. The look is in `docs/world.md`, the tested rules in `src/core/`, test builds in `docs/builds.md`. The research is in `research/ideas/shift-app*.md` at the repo root.
 
 ## Read before working (only what the task needs)
 1. `docs/brief.md` — users, the pain (from real reviews), what v1 does and does not do
@@ -19,7 +19,7 @@ Americans on rotating and 12-hour shifts, blue collar first, see every shift, th
 The shared playbook is at the root of this repo (`playbook/`, `research/`, `CHEATSHEET.md`). The root `CLAUDE.md` rules apply here too.
 
 ## Stack
-Expo (React Native) with TypeScript strict, Expo Router, Reanimated; Skia for game boards. Local storage only (MMKV) with a schema version and tested migrations.
+Expo SDK 58, React Native 0.88, React 19, TypeScript strict, jest-expo. No Expo Router: screens switch in `App.tsx`. Local storage with AsyncStorage, a `SCHEMA` version and tested migrations.
 **The Expo SDK changes every release.** Read the major version in `package.json`, then the matching versioned docs, before using any API. Add packages only with `npx expo install <pkg>`.
 
 ## Hard rules
@@ -37,13 +37,13 @@ Expo (React Native) with TypeScript strict, Expo Router, Reanimated; Skia for ga
 - Analytics: anonymous, closed event list, never typed text, one switch off.
 - Only art, sound, fonts and code we may sell. Log each in `RIGHTS.md` or `THIRD_PARTY.md`.
 - No silent `catch`. Timers use end time, not ticks.
-- Ask before: `git push`, any build that leaves the computer, any spending, deleting a feature.
+- Git, pull requests and test builds follow the root `CLAUDE.md`. Ask before any spending, a store submission, or deleting a feature.
 
 ## How to work
 - Plan in `PROGRESS.md` first for anything bigger than an hour.
 - Game logic and rules are pure functions with tests, built before the UI.
 - One screen fully finished (all states, screenshot, `/slop-check`) before the next.
-- After each block: type check, lint, tests, run the app, screenshot. Then 3–5 lines to Anass with what to try on his phone.
+- A block is done when it types, its tests pass, and you have seen the changed screen at phone size. Then tell Anass what changed and what to try on his phone, with a screenshot.
 - Say what you could not check (haptics, sound, real gestures) and give the 30-second phone test.
 - Log choices in `DECISIONS.md`. End sessions with `/wrap-up`.
 - Mechanical work (tests, checks, search) goes to a cheaper model or a subagent.

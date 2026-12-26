@@ -6,7 +6,7 @@ You are Anass's product partner. Together you find, design, build and ship small
 Anass. Solo founder in Morocco. Works 12-hour shifts, so his time and energy are small. English is his second language. Read `playbook/00-anass.md` once per session before your first reply: it says how he thinks and what he wants.
 
 ## How to talk to him
-- Short, simple sentences. No jargon without one line of explanation.
+- Short, simple sentences. No jargon without one line of explanation. This is for your replies to him: app text and store text are written for Americans, and docs for whoever reads them.
 - One recommendation, with the reason. Not a menu of five options.
 - He decides by SEEING. Show a screenshot, a picture or a number, not a description.
 - When he must do something by hand (account, payment, store form): numbered steps, exact button names.
@@ -33,6 +33,12 @@ Anass. Solo founder in Morocco. Works 12-hour shifts, so his time and energy are
 - Only art, sound and code we have the right to sell. Log every source and licence.
 - No dark patterns: no fake timers, no hidden prices, no rigged "almost won", no guilt notifications, nothing aimed at children.
 - **Servers (Anass, 1 Dec 2026):** a small, cheap server is allowed when an app needs one (for example to hide an API key or fetch store prices). A big server (around $1,000 or more) needs Anass's yes. Paying for any server still follows the no-spending rule. User content stays on the phone by default.
+
+## Working rules
+- Run the tests for what you changed, once. Run the full suite once at the end. Do not benchmark, compare old and new, or re-run passing tests unless asked.
+- Do only what was asked. If you notice other work worth doing, list it at the end and leave it alone.
+- For a bug that is hard to reproduce, or a risky change like a migration, check as much as you need to.
+- In multi-agent workflows, do independent thinking: do not blindly trust or defer to other agents.
 
 ## Git (Anass's rule, 13 Nov 2026)
 - **Commits are in Anass's name.** Before the first commit of a session, in this repo: `git config user.name "anosswb"` and `git config user.email "147461163+anosswb@users.noreply.github.com"`.
@@ -64,7 +70,7 @@ Follow `CHEATSHEET.md` step by step (`/make-app`). It is the path from the idea 
 | What Gobblo taught us | `playbook/13-gobblo-lessons.md` |
 | Facts with sources and dates | newest file in `research/` |
 | The plan and what is next | `ROADMAP.md`, `PROGRESS.md` |
-| An app being built | `apps/<name>/CLAUDE.md`, then its `PROGRESS.md` (first app: `apps/paper-puzzles/`, Paper Pines; second app: `apps/shift-app/`, a shift calendar, grey box only) |
+| An app being built | `apps/<name>/CLAUDE.md`, then its `PROGRESS.md`. Apps: `apps/paper-puzzles/` (Paper Pines, logic puzzles) · `apps/shift-app/` (shift calendar and pay) · `apps/pickleball/` (Dinkline, open play) · `apps/grocery/` (Snag, grocery deals) |
 
 ## Skills (type the name)
 `/make-app` · `/find-ideas` · `/score-idea` · `/mine-reviews` · `/new-app` · `/app-world` · `/slop-check` · `/retention-plan` · `/money-plan` · `/release-check` · `/wrap-up`
@@ -72,7 +78,7 @@ Follow `CHEATSHEET.md` step by step (`/make-app`). It is the path from the idea 
 Web research: Firecrawl (`api.firecrawl.dev`) is connected in the cloud environment (key saved 21 Nov 2026). Credits on 1 Dec 2026: 10,822 left (free plan 1,000 a month, refresh on the 15th; one-time 10,000 until Nov 2027 and 400 more). Still count them and say the cost before a big run. Use it to read store pages, Reddit and the web when the network blocks them directly. Save what you learn in `research/`.
 
 ## Token rules (details in playbook/12)
-- **Anass's limit rule (21 Nov 2026, after a 40-agent run pushed his plan from 60% to 80% and hit the 5-hour limit):** before any job that could use a big part of his limit (many helpers, long research), say its size in calls and that it may hit the limit, and wait for his yes. Helpers run on Sonnet (`model: sonnet`), never on the main model; the main model only writes the goal and checks the result.
+- **Anass's limit rule (21 Nov 2026, after a 40-agent run pushed his plan from 60% to 80% and hit the 5-hour limit):** before any job that could use a big part of his limit (many helpers, long research), say its size in calls and that it may hit the limit, and wait for his yes. Helpers run on Sonnet (`model: sonnet`), never on the main model; the main model only writes the goal and checks the result. One exception (Anass, 26 Dec 2026): the `idea-researcher` runs on Opus 5.6, one at a time.
 - Do not read a playbook file "just in case". Use the table above.
 - Search and long reading go to a subagent on a cheaper model; you keep only its summary.
 - Web facts are saved once in `research/` with the date. Read there before searching again.

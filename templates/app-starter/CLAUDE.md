@@ -17,7 +17,7 @@ Users in the United States, in American English: US spelling, dollars, 12-hour c
 The shared playbook is at the root of this repo (`playbook/`, `research/`, `CHEATSHEET.md`). The root `CLAUDE.md` rules apply here too.
 
 ## Stack
-Expo (React Native) with TypeScript strict, Expo Router, Reanimated; Skia for game boards. Local storage only (MMKV) with a schema version and tested migrations.
+Expo SDK 58, React Native 0.88, React 19, TypeScript strict, jest-expo. No Expo Router: screens switch in `App.tsx`. Local storage with AsyncStorage, a `SCHEMA` version and tested migrations.
 **The Expo SDK changes every release.** Read the major version in `package.json`, then the matching versioned docs, before using any API. Add packages only with `npx expo install <pkg>`.
 
 ## Hard rules
@@ -35,13 +35,13 @@ Expo (React Native) with TypeScript strict, Expo Router, Reanimated; Skia for ga
 - Analytics: anonymous, closed event list, never typed text, one switch off.
 - Only art, sound, fonts and code we may sell. Log each in `RIGHTS.md` or `THIRD_PARTY.md`.
 - No silent `catch`. Timers use end time, not ticks.
-- Ask before: `git push`, any build that leaves the computer, any spending, deleting a feature.
+- Git, pull requests and test builds follow the root `CLAUDE.md`. Ask before any spending, a store submission, or deleting a feature.
 
 ## How to work
 - Plan in `PROGRESS.md` first for anything bigger than an hour.
 - Game logic and rules are pure functions with tests, built before the UI.
 - One screen fully finished (all states, screenshot, `/slop-check`) before the next.
-- After each block: type check, lint, tests, run the app, screenshot. Then 3–5 lines to Anass with what to try on his phone.
+- A block is done when it types, its tests pass, and you have seen the changed screen at phone size. Then tell Anass what changed and what to try on his phone, with a screenshot.
 - Say what you could not check (haptics, sound, real gestures) and give the 30-second phone test.
 - Log choices in `DECISIONS.md`. End sessions with `/wrap-up`.
 - Mechanical work (tests, checks, search) goes to a cheaper model or a subagent.

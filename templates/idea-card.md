@@ -5,7 +5,7 @@
 **Date / by:** 
 
 ## Proof (links required)
-- Search phrases people type (5+, 2 languages):
+- Search phrases people type in the US store (5+):
 - Competitors that earn (3) and how they earn:
 - What their users hate (themes with counts, 2 quotes each):
 - The gap in one sentence: "They all … and nobody …"
