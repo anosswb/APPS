@@ -35,14 +35,14 @@ Expo SDK 58 (React Native 0.88, React 19, TypeScript 6 strict). Read `AGENTS.md`
 | `store/` | Drafts: listing text, privacy policy, terms |
 | `src/ui/` | Board, glyphs, stamp, buttons, text |
 | `src/screens/` | Home (front page), Game, Rules, Archive (past puzzles), Settings, FullEdition, Licenses |
-| `scripts/gen-sounds.py` | Makes the three sounds in `assets/sounds/` |
+| `scripts/gen-sounds.py` | Makes the sounds in `assets/sounds/` |
 | `scripts/make-licences.js` | Makes `src/config/licences.json` for the licences page. Run it after adding or updating a package |
 | `scripts/make-icons.js` | Draws the icon and opening-screen art in `assets/` |
 | `docs/builds.md` | How Anass gets a test app on his phone (GitHub builds it) |
 
 ## Hard rules for this app
 - **Every puzzle has exactly one answer and can be finished by logic.** A puzzle is kept only if `solveLogic` finishes it. `engine.test.ts` proves it by brute force. Never weaken these tests.
-- **Nothing interrupts a move.** No ad, pop-up or animation over the board while a puzzle is open. No lives, no countdown, no "game over".
+- **Nothing interrupts a move.** No ad, pop-up or animation over the board while a puzzle is open. The daily puzzle and Free play have no lives, no countdown and no "game over". Only the two challenge modes (clock, ink) can be lost.
 - **Hints are free and explain the step.** A hint first points at a mistake, then names the next deduction. New solver techniques need a sentence in `en.ts` and a soundness test.
 - Solver deductions must be forced by the rules. The test "every single step agrees with the solution" must stay green.
 - Colours, sizes, fonts only from `tokens.ts`. Text only from `en.ts`. `start`/`end`, never `left`/`right`.

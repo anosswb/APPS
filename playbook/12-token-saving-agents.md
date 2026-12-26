@@ -25,7 +25,8 @@ If a command is missing in your version, ask "how do I … in Claude Code" and i
 ## Which model for which job
 | Job | Model |
 |---|---|
-| Choosing an idea, the app's world, the retention and money plan, a hard bug, reviewing a finished feature | the strongest model (Opus) |
+| Choosing an idea, the app's world, the retention and money plan, a hard bug, reviewing a finished feature | Opus 5.6 (`claude-opus-5-6`) |
+| Finding and proving new app ideas | Opus 5.6, through the `idea-researcher` agent, one at a time (Anass, 26 Dec 2026) |
 | Building a screen from a clear spec, tests, refactors, store text from a brief | Sonnet |
 | Searching the web or the repo, reading many reviews, checking licences, listing files, formatting | Haiku |
 Effort: medium by default. High only for a real design or architecture choice.
@@ -33,6 +34,7 @@ Effort: medium by default. High only for a real design or architecture choice.
 ## The agents in this repo (`.claude/agents/`)
 | Agent | Model | Job | Returns |
 |---|---|---|---|
+| `idea-researcher` | Opus 5.6 | finds and proves app ideas with store data | at most 5 ideas with numbers, links and scores |
 | `scout` | haiku | web and store research for one question | a table with links and dates, under 40 lines |
 | `review-miner` | sonnet | reads competitor reviews, groups the complaints | themes with counts and 2 real quotes each |
 | `license-checker` | haiku | opens LICENSE files and asset credits of a repo | licence table: can use / cannot / unclear |

@@ -1,8 +1,8 @@
 ---
 paths:
-  - "src/app/**/*.tsx"
+  - "App.tsx"
   - "src/screens/**/*.tsx"
-  - "src/components/**/*.tsx"
+  - "src/ui/**/*.tsx"
 ---
 # Screen rules
 - Colours, sizes, radii and durations only from the token file. No hex, no magic numbers.
